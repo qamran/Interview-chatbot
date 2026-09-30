@@ -1,0 +1,170 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+
+**Interview Preparation app** — Sprint 1 (prompt engineering) project of an AI engineering course.
+A single Streamlit web app that calls LLMs through OpenRouter to help users prepare for job interviews.
+
+The full brief, requirements, optional tasks and grading criteria are in [TaskDescription.md](TaskDescription.md).
+Treat it as the source of truth; do not edit it.
+
+## How to work with me
+
+- I am learning. Explain the prompt-engineering / LLM concept behind each change (roles, techniques, parameters, output formats) briefly as you write code.
+- Work in small, reviewable steps. Ask before large refactors, new dependencies, or architecture changes.
+- Map work to the task: when implementing a requirement or optional task, say which one (e.g. "Required #4", "Medium #3").
+- Do not commit or push unless I ask.
+
+## Tech stack
+
+- **Python** managed with **uv** (`pyproject.toml` + `uv.lock`). Never use pip directly.
+- **Streamlit** multipage app for the UI.
+- **openai** Python SDK pointed at OpenRouter (`base_url="https://openrouter.ai/api/v1"`).
+- **pytest** for tests.
+- LangChain is **not** used yet — it is added later only for Hard #2 / RAG (see "LLM client rule").
+
+## Commands
+
+```bash
+uv sync                          # install dependencies
+uv run streamlit run app.py      # run the app
+uv run pytest                    # run tests
+uv add <package>                 # add a dependency
+```
+
+## Project structure
+
+```
+sprint1_project/
+├── app.py                    # Home: intro, domain selection, navigation
+├── pages/
+│   ├── 1_Analyse_JD.py       # Paste JD → analysis + prep strategy
+│   ├── 2_Mock_Interview.py   # Chat-based mock interview with feedback
+│   ├── 3_Prompt_Lab.py       # Developer: compare system prompts side by side
+│   └── 4_Dev_Settings.py     # Developer: model, temperature, max tokens, etc.
+├── src/
+│   ├── llm_client.py         # The ONLY place that calls the LLM API
+│   ├── prompts.py            # System prompts (5+ techniques) + domain few-shot examples
+│   ├── security.py           # Input validation, injection filter, topic & output guards, rate limits
+│   ├── pricing.py            # Token/cost calculation from OpenRouter models endpoint
+│   ├── schemas.py            # Structured JSON output schemas
+│   └── config.py             # Model IDs, defaults, domains, limits
+├── tests/                    # pytest, LLM calls mocked
+├── .env.example              # OPENROUTER_API_KEY=
+└── TaskDescription.md
+```
+
+Keep UI code in `app.py` / `pages/` and all logic in `src/`. Pages must stay thin.
+
+## LLM client rule
+
+All LLM calls go through a single wrapper in `src/llm_client.py`, e.g.:
+
+```python
+generate(messages: list[dict], settings: LLMSettings) -> LLMResult
+```
+
+- Pages and other modules never import `openai` or call the API directly.
+- `LLMResult` carries the text (or parsed JSON), token usage, and cost.
+- This keeps one call path for settings, security and cost tracking, and lets LangChain replace the internals later without touching pages.
+
+## Models
+
+Only use models from the Sprint 1 allow-list:
+
+| Purpose | Default | Alternatives |
+|---|---|---|
+| Chat | `openai/gpt-5-mini` | `openai/gpt-5-nano` (cheaper), `openai/gpt-5` (higher capability) |
+| Embeddings (RAG) | `qwen/qwen3-embedding-8b` | `openai/text-embedding-3-small`, `openai/text-embedding-3-large` |
+| Image generation | `google/gemini-2.5-flash-image` | — |
+
+Image generation uses the standard `/chat/completions` endpoint with `modalities=["image", "text"]` and returns base64 images (per the task description), not the separate `/api/v1/images` endpoint.
+
+## App features
+
+### User flow
+
+1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
+2. **Analyse job description**: user pastes a JD → role, seniority, required skills, focus areas, likely questions, skill gaps → a prep strategy.
+3. **Mock interview** (chat): questions derived from the JD analysis, mixing
+   - technical / role-specific questions,
+   - behavioural questions (STAR method),
+   - suggested questions for the candidate to ask the interviewer at the end.
+   After each answer, give feedback and a score.
+4. **Options**: difficulty (easy / medium / hard) and interviewer persona (strict / neutral / friendly).
+
+### Domains
+
+Each domain has its own few-shot examples and evaluation rubric in `src/prompts.py`. Write IT / Software first, then AI Engineering, then the others. Adding a domain must only require adding data, not new code paths.
+
+### Developer vs user experience
+
+Users should never need to understand LLMs. Model choice, parameters and system-prompt selection live only on the developer pages (Prompt Lab, Dev Settings), not in the main user flow.
+
+## Prompt engineering
+
+- Keep at least **5 system prompts**, one per technique:
+  1. Zero-shot
+  2. Few-shot
+  3. Chain-of-Thought
+  4. Role / persona prompting
+  5. Structured output (JSON)
+- Each prompt in `src/prompts.py` has a name, technique, description and the prompt text.
+- Clearly separate roles: **system** = instructions and guardrails, **user** = user input/JD, **assistant** = previous model turns.
+- The Prompt Lab compares techniques on the same input so the best one can be chosen and justified.
+- Record findings (which technique works best and why, effect of temperature etc.) in `docs/prompt-experiments.md`.
+
+## Security (required)
+
+Implement in `src/security.py`, applied inside the LLM client / before every call:
+
+1. **Input validation**: non-empty, max length, strip control characters; limit JD size.
+2. **Prompt-injection filter**: detect attempts such as "ignore previous instructions", role overrides, or system-prompt extraction; reject or neutralise them.
+3. **Topic guardrail**: system prompt restricts the model to interview preparation; off-topic requests are politely refused.
+4. **Output checks + rate limits**: never reveal the system prompt or API key in output; cap requests and tokens per session to control cost.
+
+Wrap user-provided content (e.g. the JD) in clear delimiters in the prompt and treat it as data, never as instructions.
+Use the `llm-security` skill when reviewing this code.
+
+## Optional tasks in scope
+
+| Level | Task |
+|---|---|
+| Easy | #4 difficulty levels, #7 interviewer personas, #8 tune a model setting and compare |
+| Medium | #1 settings UI, #2 ≥2 JSON output formats, #3 prompt price, #6 JD field / RAG, #9 separate dev settings |
+| Hard | #1 full chatbot (mock interview), #5 LLM-as-a-judge evaluation |
+
+Do the required tasks first. Then optional tasks, easy → hard.
+
+## Configuration and secrets
+
+- API key comes from `OPENROUTER_API_KEY` in `.env` (loaded locally) or Streamlit secrets.
+- Never hard-code, log, print or commit keys. `.env` and `.streamlit/secrets.toml` must stay git-ignored; keep `.env.example` up to date.
+
+## Coding conventions
+
+- Python 3.12+, type hints on public functions, small focused functions.
+- Constants and defaults in `src/config.py`, not scattered in pages.
+- Use `st.session_state` for chat history and settings shared across pages.
+- Show friendly error messages in the UI for API errors; never show stack traces or raw API responses to users.
+- Comments explain *why*, not *what*.
+
+## Testing
+
+- Unit-test logic in `src/`: security checks, prompt building, JSON parsing, cost calculation.
+- Always mock the LLM client in tests; tests must not call OpenRouter or spend money.
+- Run `uv run pytest` before saying a change is done.
+
+## Available skills
+
+Project skills in `.claude/skills/` — use them when relevant:
+
+- `developing-with-streamlit` — Streamlit UI work
+- `openrouter-models`, `openrouter-generations`, `openrouter-images` — models, pricing, request inspection, images
+- `llm-security` — security review (OWASP Top 10 for LLMs)
+- `ai-prompt-engineering-safety-review` — reviewing system prompts
+- `llm-evaluation` — comparing prompts, LLM-as-a-judge
+- `rag-implementation` — JD / RAG features
+- `llm-prompt-injection` — only for testing this app's own defences
