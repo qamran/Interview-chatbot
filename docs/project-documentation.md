@@ -84,6 +84,11 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-09-30 | Domain selector (IT, AI Eng, Data Sci, PM) | JD drives content; domain adds tuned examples and rubrics (Easy #2). |
 | 2026-09-30 | Core 5 prompting techniques | Covers Required #4 with clearly different techniques. |
 | 2026-09-30 | Four security guards | Defence in depth for Required #5 / Easy #3. |
+| 2026-09-30 | JD by paste or file upload (.txt/.pdf/.docx) | Users often have JDs as files; validated by type, size and content. |
+| 2026-09-30 | `st.navigation` + `app_pages/` instead of `pages/` | Streamlit's current recommended multipage pattern; legacy `pages/` auto-discovery can conflict. |
+| 2026-09-30 | Service layer `src/interview.py` | Keeps pages thin and runs every call through the same security pipeline. |
+| 2026-09-30 | `role_persona` as default prompt | Placeholder until Prompt lab experiments pick the best technique. |
+| 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
 
