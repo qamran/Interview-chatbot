@@ -117,6 +117,14 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `format_candidate_answer` | `format_candidate_answer(answer) -> str` | Wraps an answer in `<candidate_answer>` before it goes into history. |
 | `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona) -> list[dict]` | System prompt + JD analysis (as data), the hidden start message, then the chat history. |
 
+### `src/jd_loader.py`
+
+Tests: `tests/test_jd_loader.py`.
+
+| Function | Signature | Description |
+|---|---|---|
+| `load_jd_file` | `load_jd_file(filename: str, data: bytes) -> str` | Extracts text from `.txt` (UTF-8, cp1252 fallback), `.pdf` (`pypdf`) or `.docx` (`python-docx`). Rejects unsupported extensions, empty files, files over `MAX_UPLOAD_BYTES`, content that doesn't match the extension (magic bytes), encrypted PDFs, unreadable files and files with no text (e.g. scanned PDFs). Raises `ValidationError`. |
+
 ### `src/security.py`
 
 Tests: `tests/test_security.py`. All errors subclass `SecurityError`; their messages are safe to show to users.
@@ -243,3 +251,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 2: `config.py` constants and `llm_client.py` (`generate` wrapper) with tests. |
 | 2026-09-30 | Step 3: `security.py` guards (validation, injection filter, topic guardrail, output check, rate limit) with tests. |
 | 2026-09-30 | Step 4: five system prompts, domain guides, message builders (`prompts.py`) and strict JSON schemas (`schemas.py`) with tests. |
+| 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
