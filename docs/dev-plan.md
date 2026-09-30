@@ -13,7 +13,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 2 | Config + LLM client | `src/config.py`, `src/llm_client.py` (`LLMSettings`, `LLMResult`, `generate`), tests with mocked SDK | Req #3 | ✅ |
 | 3 | Security guards | `src/security.py`: input validation, injection filter, topic guardrail, output check, rate limit; tests | Req #5 | ✅ |
 | 4 | Prompts + schemas | `src/prompts.py`: 5 system prompts (zero-shot, few-shot, CoT, role/persona, structured JSON), 4 domains' examples, `build_messages`; `src/schemas.py`; tests | Req #4 | ✅ |
-| 5 | JD file loading | `src/jd_loader.py`: .txt / .pdf / .docx parsing with type and size checks; tests | Req #5 (file validation) | ⬜ |
+| 5 | JD file loading | `src/jd_loader.py`: .txt / .pdf / .docx parsing with type and size checks; tests | Req #5 (file validation) | ✅ |
 | 6 | Home + Analyse JD page | `app.py` (domain selection, session state), `pages/1_Analyse_JD.py` (paste/upload → analysis + strategy) | Req #1, #2 | ⬜ |
 | 7 | Mock Interview page | `pages/2_Mock_Interview.py`: chat interview (technical, behavioural STAR, questions to ask), feedback + score per answer | Req #1, #2 | ⬜ |
 | 8 | Developer pages | `pages/4_Dev_Settings.py` (model, temperature, max tokens, reasoning effort, prompt), `pages/3_Prompt_Lab.py` (compare prompts side by side) | Req #4 | ⬜ |
