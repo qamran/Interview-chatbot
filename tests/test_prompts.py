@@ -1,0 +1,94 @@
+import pytest
+
+from src import config
+from src.prompts import (
+    DOMAIN_GUIDES,
+    START_INTERVIEW_MESSAGE,
+    SYSTEM_PROMPTS,
+    build_interview_messages,
+    build_jd_analysis_messages,
+    build_system_prompt,
+    format_candidate_answer,
+)
+from src.schemas import (
+    INTERVIEW_TURN_SCHEMA,
+    JD_ANALYSIS_SCHEMA,
+    interview_turn_to_markdown,
+    jd_analysis_to_markdown,
+)
+from src.security import GUARDRAIL_INSTRUCTIONS
+
+
+def test_at_least_five_distinct_techniques():
+    techniques = {p.technique for p in SYSTEM_PROMPTS.values()}
+    assert len(techniques) >= 5
+
+
+def test_every_domain_has_a_guide():
+    assert set(DOMAIN_GUIDES) == set(config.DOMAINS)
+
+
+@pytest.mark.parametrize("prompt_name", list(SYSTEM_PROMPTS))
+@pytest.mark.parametrize("domain", config.DOMAINS)
+def test_every_prompt_builds_for_every_domain(prompt_name, domain):
+    text = build_system_prompt(prompt_name, domain, "hard", "strict")
+    assert domain in text
+    assert GUARDRAIL_INSTRUCTIONS in text
+    assert "{" not in text.replace("{}", "")  # no unfilled placeholders
+
+
+def test_few_shot_contains_domain_example():
+    text = build_system_prompt("few_shot", "AI Engineering")
+    assert DOMAIN_GUIDES["AI Engineering"]["example"]["question"] in text
+
+
+def test_jd_messages_roles_and_delimiters():
+    messages = build_jd_analysis_messages("Senior Python developer role")
+    assert [m["role"] for m in messages] == ["system", "user"]
+    assert "<job_description>" in messages[1]["content"]
+    assert "Senior Python developer role" in messages[1]["content"]
+
+
+def test_interview_messages_include_history():
+    history = [
+        {"role": "assistant", "content": "Question 1?"},
+        {"role": "user", "content": format_candidate_answer("My answer")},
+    ]
+    messages = build_interview_messages("analysis text", history)
+    assert messages[0]["role"] == "system"
+    assert "analysis text" in messages[0]["content"]
+    assert messages[1] == {"role": "user", "content": START_INTERVIEW_MESSAGE}
+    assert messages[2:] == history
+    assert "<candidate_answer>" in messages[3]["content"]
+
+
+def _assert_strict(schema: dict):
+    if schema.get("type") in ("object", ["object", "null"]):
+        assert schema["additionalProperties"] is False
+        assert set(schema["required"]) == set(schema["properties"])
+        for child in schema["properties"].values():
+            _assert_strict(child)
+
+
+@pytest.mark.parametrize("schema", [JD_ANALYSIS_SCHEMA, INTERVIEW_TURN_SCHEMA])
+def test_schemas_are_strict(schema):
+    _assert_strict(schema["schema"])
+
+
+def test_jd_analysis_markdown():
+    md = jd_analysis_to_markdown(
+        {"role_summary": "Build APIs", "seniority": "Senior", "key_skills": ["Python"], "prep_strategy": ["Revise SQL"]}
+    )
+    assert "Build APIs" in md and "- Python" in md and "1. Revise SQL" in md
+
+
+def test_interview_turn_markdown():
+    md = interview_turn_to_markdown(
+        {
+            "feedback": {"score": 7, "strengths": ["clear"], "improvements": ["depth"], "better_answer": "X"},
+            "next_question": {"type": "technical", "text": "What is REST?"},
+            "finished": False,
+            "summary": None,
+        }
+    )
+    assert "Score: 7/10" in md and "What is REST?" in md

@@ -1,0 +1,111 @@
+"""Structured JSON output schemas and their Markdown renderers.
+
+Schemas follow OpenAI strict structured-output rules: every property is
+required and `additionalProperties` is false; optional values are nullable.
+"""
+
+from typing import Any
+
+
+def _string_list(description: str) -> dict:
+    return {"type": "array", "items": {"type": "string"}, "description": description}
+
+
+JD_ANALYSIS_SCHEMA = {
+    "name": "jd_analysis",
+    "schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": [
+            "role_summary", "seniority", "key_skills", "focus_areas",
+            "likely_technical_questions", "likely_behavioural_questions",
+            "skill_gaps_to_prepare", "questions_to_ask_interviewer", "prep_strategy",
+        ],
+        "properties": {
+            "role_summary": {"type": "string", "description": "2-3 sentence summary of the role."},
+            "seniority": {"type": "string", "description": "e.g. Junior, Mid, Senior, Lead."},
+            "key_skills": _string_list("Most important skills from the JD."),
+            "focus_areas": _string_list("Topics the interview will most likely focus on."),
+            "likely_technical_questions": _string_list("Role-specific questions."),
+            "likely_behavioural_questions": _string_list("Behavioural questions (STAR)."),
+            "skill_gaps_to_prepare": _string_list("Areas a candidate should revise."),
+            "questions_to_ask_interviewer": _string_list("Smart questions for the end."),
+            "prep_strategy": _string_list("Ordered preparation steps."),
+        },
+    },
+}
+
+INTERVIEW_TURN_SCHEMA = {
+    "name": "interview_turn",
+    "schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["feedback", "next_question", "finished", "summary"],
+        "properties": {
+            "feedback": {
+                "type": ["object", "null"],
+                "description": "Feedback on the candidate's last answer; null before the first question.",
+                "additionalProperties": False,
+                "required": ["score", "strengths", "improvements", "better_answer"],
+                "properties": {
+                    "score": {"type": "integer", "description": "1-10"},
+                    "strengths": _string_list("What was good."),
+                    "improvements": _string_list("What to improve."),
+                    "better_answer": {"type": "string", "description": "A short model answer."},
+                },
+            },
+            "next_question": {
+                "type": ["object", "null"],
+                "description": "The next question; null when the interview is finished.",
+                "additionalProperties": False,
+                "required": ["type", "text"],
+                "properties": {
+                    "type": {"type": "string", "enum": ["technical", "behavioural"]},
+                    "text": {"type": "string"},
+                },
+            },
+            "finished": {"type": "boolean"},
+            "summary": {
+                "type": ["string", "null"],
+                "description": "Final summary with overall score and questions to ask the interviewer; null until finished.",
+            },
+        },
+    },
+}
+
+
+def _bullets(items: list[str]) -> str:
+    return "\n".join(f"- {item}" for item in items) if items else "- —"
+
+
+def jd_analysis_to_markdown(data: dict[str, Any]) -> str:
+    sections = [
+        f"### Role summary\n{data.get('role_summary', '')}\n\n**Seniority:** {data.get('seniority', '')}",
+        f"### Key skills\n{_bullets(data.get('key_skills', []))}",
+        f"### Focus areas\n{_bullets(data.get('focus_areas', []))}",
+        f"### Likely technical questions\n{_bullets(data.get('likely_technical_questions', []))}",
+        f"### Likely behavioural questions\n{_bullets(data.get('likely_behavioural_questions', []))}",
+        f"### Skill gaps to prepare\n{_bullets(data.get('skill_gaps_to_prepare', []))}",
+        f"### Questions to ask the interviewer\n{_bullets(data.get('questions_to_ask_interviewer', []))}",
+        "### Preparation strategy\n"
+        + "\n".join(f"{i}. {step}" for i, step in enumerate(data.get("prep_strategy", []), 1)),
+    ]
+    return "\n\n".join(sections)
+
+
+def interview_turn_to_markdown(data: dict[str, Any]) -> str:
+    parts = []
+    feedback = data.get("feedback")
+    if feedback:
+        parts.append(
+            f"**Score: {feedback.get('score', '?')}/10**\n\n"
+            f"**Strengths**\n{_bullets(feedback.get('strengths', []))}\n\n"
+            f"**To improve**\n{_bullets(feedback.get('improvements', []))}\n\n"
+            f"**Stronger answer**\n{feedback.get('better_answer', '')}"
+        )
+    question = data.get("next_question")
+    if question:
+        parts.append(f"**Next question ({question.get('type', '')}):**\n\n{question.get('text', '')}")
+    if data.get("finished") and data.get("summary"):
+        parts.append(f"### Interview summary\n{data['summary']}")
+    return "\n\n---\n\n".join(parts)

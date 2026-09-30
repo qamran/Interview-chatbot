@@ -99,14 +99,23 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 | `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
 | `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`, rejects empty output, parses JSON (tolerates code fences). `client` is injectable for tests. |
 
-### `src/prompts.py` *(Planned)*
+### `src/prompts.py`
+
+Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD analysis + mock interview) so they can be compared fairly; only the technique differs.
 
 | Function / object | Signature | Description |
 |---|---|---|
-| `SystemPrompt` | dataclass: `name, technique, description, text` | One system prompt definition. |
-| `SYSTEM_PROMPTS` | `dict[str, SystemPrompt]` | ≥5 prompts: zero-shot, few-shot, CoT, role/persona, structured JSON. |
-| `DOMAIN_EXAMPLES` | `dict[str, list[dict]]` | Few-shot examples and rubrics per domain. |
-| `build_messages` | `build_messages(prompt_name, user_input, domain, history=None, **options) -> list[dict]` | Builds the system/user/assistant message list; wraps user data in delimiters. |
+| `SystemPrompt` | frozen dataclass: `name, technique, description, template, uses_json` | One system prompt; `template` has `{placeholders}`; `uses_json` means a JSON schema must be requested. |
+| `SYSTEM_PROMPTS` | `dict[str, SystemPrompt]` | `zero_shot`, `few_shot`, `chain_of_thought`, `role_persona`, `structured_json`. |
+| `DEFAULT_PROMPT` | `"role_persona"` | Prompt used in the user flow until experiments pick the best one. |
+| `DOMAIN_GUIDES` | `dict[str, dict]` | Per domain: `focus`, `rubric`, and a few-shot `example` (question, weak answer, feedback). Adding a domain = adding an entry here + to `config.DOMAINS`. |
+| `DIFFICULTY_GUIDES` / `PERSONA_GUIDES` | `dict[str, str]` | Instructions inserted for difficulty and interviewer tone. |
+| `INTERVIEW_LENGTH` | `6` | Questions per mock interview. |
+| `START_INTERVIEW_MESSAGE` | `"Start the interview."` | Hidden first user message that starts the interview. |
+| `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona) -> str` | Fills the template and appends `GUARDRAIL_INSTRUCTIONS`. |
+| `build_jd_analysis_messages` | `build_jd_analysis_messages(jd_text, prompt_name, domain, difficulty, persona) -> list[dict]` | `[system, user]` with the JD wrapped in `<job_description>`. |
+| `format_candidate_answer` | `format_candidate_answer(answer) -> str` | Wraps an answer in `<candidate_answer>` before it goes into history. |
+| `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona) -> list[dict]` | System prompt + JD analysis (as data), the hidden start message, then the chat history. |
 
 ### `src/security.py`
 
@@ -134,12 +143,16 @@ Tests: `tests/test_security.py`. All errors subclass `SecurityError`; their mess
 | `get_model_pricing` | `get_model_pricing(model: str) -> dict` | Fetches (and caches) per-token prices from the OpenRouter models endpoint. |
 | `calculate_cost` | `calculate_cost(usage, pricing) -> float` | Cost in USD for a call. |
 
-### `src/schemas.py` *(Planned)*
+### `src/schemas.py`
+
+Strict JSON schemas (all fields required, `additionalProperties: false`, optional values nullable), used when the `structured_json` prompt is selected. Tests: `tests/test_prompts.py`.
 
 | Object | Description |
 |---|---|
-| `JDAnalysis` | JSON schema: role, seniority, skills, focus areas, likely questions, gaps, strategy. |
-| `AnswerFeedback` | JSON schema: score, strengths, improvements, model answer. |
+| `JD_ANALYSIS_SCHEMA` | `role_summary, seniority, key_skills, focus_areas, likely_technical_questions, likely_behavioural_questions, skill_gaps_to_prepare, questions_to_ask_interviewer, prep_strategy`. |
+| `INTERVIEW_TURN_SCHEMA` | `feedback {score, strengths, improvements, better_answer} \| null`, `next_question {type: technical\|behavioural, text} \| null`, `finished`, `summary \| null`. |
+| `jd_analysis_to_markdown(data) -> str` | Renders a parsed JD analysis for the UI. |
+| `interview_turn_to_markdown(data) -> str` | Renders a parsed interview turn (feedback, next question, summary). |
 
 ### `src/config.py`
 
@@ -183,7 +196,7 @@ Constants only, no logic. See **Configuration** below.
 | Key | Type | Description |
 |---|---|---|
 | `domain` | `str` | Selected domain. |
-| `jd_text` / `jd_analysis` | `str` / `JDAnalysis` | Pasted JD and its analysis. |
+| `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Pasted JD and its analysis. |
 | `messages` | `list[dict]` | Mock interview chat history. |
 | `llm_settings` | `LLMSettings` | Settings from Dev Settings. |
 | `usage` | `dict` | Request/token/cost counters for rate limiting and display. |
@@ -229,3 +242,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 1: uv project, dependencies, folder skeleton, env files. |
 | 2026-09-30 | Step 2: `config.py` constants and `llm_client.py` (`generate` wrapper) with tests. |
 | 2026-09-30 | Step 3: `security.py` guards (validation, injection filter, topic guardrail, output check, rate limit) with tests. |
+| 2026-09-30 | Step 4: five system prompts, domain guides, message builders (`prompts.py`) and strict JSON schemas (`schemas.py`) with tests. |
