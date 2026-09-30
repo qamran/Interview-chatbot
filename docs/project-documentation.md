@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/qamran/sprint1_project
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-09-30
+**Last updated:** 2026-09-30 (V1)
 
 ## 1. Overview
 
@@ -52,8 +52,8 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | 1 | Research the interview-prep approach | ✅ | JD analysis → strategy → mock interview; 4 domains. |
 | 2 | Plan the front-end | ✅ | Streamlit multipage app. |
 | 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
-| 4 | ≥5 system prompts with different techniques | 🟨 | Zero-shot, few-shot, CoT, role/persona, structured JSON. |
-| 5 | ≥1 security guard | 🟨 | Input validation, injection filter, topic guardrail, output checks + rate limit. |
+| 4 | ≥5 system prompts with different techniques | 🟨 | Zero-shot, few-shot, CoT, role/persona, structured JSON. Implemented + Prompt lab; live comparison still to run. |
+| 5 | ≥1 security guard | ✅ | Input validation, injection filter, topic guardrail, output checks + rate limit. |
 
 ### Optional (in scope)
 
@@ -62,12 +62,12 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Easy | 4 | Difficulty levels | ⬜ |
 | Easy | 7 | Interviewer personas | ⬜ |
 | Easy | 8 | Tune a model setting and compare | ⬜ |
-| Medium | 1 | Model settings UI | ⬜ |
-| Medium | 2 | ≥2 structured JSON output formats | ⬜ |
+| Medium | 1 | Model settings UI | 🟨 |
+| Medium | 2 | ≥2 structured JSON output formats | 🟨 |
 | Medium | 3 | Prompt price calculation | ⬜ |
 | Medium | 6 | JD field / RAG | ⬜ |
-| Medium | 9 | Separate developer settings from user experience | ⬜ |
-| Hard | 1 | Full chatbot (mock interview) | ⬜ |
+| Medium | 9 | Separate developer settings from user experience | 🟨 |
+| Hard | 1 | Full chatbot (mock interview) | 🟨 |
 | Hard | 5 | LLM-as-a-judge evaluation | ⬜ |
 
 Bonus target: ≥2 medium + ≥1 hard.
@@ -92,7 +92,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 
 ## 7. Prompt experiments
 
-Findings on which technique and settings work best, and why, are recorded in [prompt-experiments.md](prompt-experiments.md) *(created when experiments start)*.
+Findings on which technique and settings work best, and why, are recorded in [prompt-experiments.md](prompt-experiments.md).
 
 ## 8. Setup and running
 
