@@ -85,14 +85,19 @@ sprint1_project/
 | `pages/3_Prompt_Lab.py` | Developer: run multiple system prompts on the same input and compare. | *(Planned)* |
 | `pages/4_Dev_Settings.py` | Developer: model, temperature, max tokens, reasoning effort, prompt choice. | *(Planned)* |
 
-### `src/llm_client.py` *(Planned)*
+### `src/llm_client.py`
+
+The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
-| `LLMSettings` | dataclass: `model, temperature, max_tokens, reasoning_effort, response_format` | Per-call model settings. |
-| `LLMResult` | dataclass: `text, parsed, usage, cost, model` | Normalised result of a call. |
-| `generate` | `generate(messages: list[dict], settings: LLMSettings) -> LLMResult` | Single entry point for all LLM calls; applies security checks and cost calculation. |
-| `get_client` | `get_client() -> OpenAI` | Creates the OpenAI client with the OpenRouter base URL and API key. |
+| `LLMError` | `Exception` | Raised for any failed call; the message is safe to show to users. |
+| `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default. |
+| `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. |
+| `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
+| `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
+| `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
+| `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`, rejects empty output, parses JSON (tolerates code fences). `client` is injectable for tests. |
 
 ### `src/prompts.py` *(Planned)*
 
@@ -127,9 +132,9 @@ sprint1_project/
 | `JDAnalysis` | JSON schema: role, seniority, skills, focus areas, likely questions, gaps, strategy. |
 | `AnswerFeedback` | JSON schema: score, strengths, improvements, model answer. |
 
-### `src/config.py` *(Planned)*
+### `src/config.py`
 
-See **Configuration** below.
+Constants only, no logic. See **Configuration** below.
 
 ## 5. Configuration
 
@@ -139,23 +144,30 @@ See **Configuration** below.
 |---|---|---|
 | `OPENROUTER_API_KEY` | Yes | OpenRouter API key. Set in `.env` locally or `.streamlit/secrets.toml`. Never committed. |
 
-### `src/config.py` constants *(Planned)*
+### `src/config.py` constants
 
 | Constant | Default | Description |
 |---|---|---|
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | API base URL. |
+| `APP_TITLE` | `Interview Prep Coach` | App name in the UI. |
 | `DEFAULT_MODEL` | `openai/gpt-5-mini` | Default chat model. |
-| `ALLOWED_MODELS` | `gpt-5-mini`, `gpt-5-nano`, `gpt-5` (`openai/` prefix) | Sprint 1 allow-list. |
-| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | For RAG features. |
-| `IMAGE_MODEL` | `google/gemini-2.5-flash-image` | For image generation. |
-| `DEFAULT_TEMPERATURE` | TBD | Default sampling temperature. |
-| `DEFAULT_MAX_TOKENS` | TBD | Default output token cap. |
-| `DOMAINS` | IT / Software, AI Engineering, Data Science / Analytics, Product Management | Domain selector options. |
-| `DIFFICULTIES` | easy, medium, hard | Difficulty options. |
-| `PERSONAS` | strict, neutral, friendly | Interviewer personas. |
-| `MAX_INPUT_CHARS` | TBD | Max user input length. |
-| `MAX_JD_CHARS` | TBD | Max job description length. |
-| `MAX_REQUESTS_PER_SESSION` | TBD | Rate limit. |
+| `ALLOWED_MODELS` | `openai/gpt-5-mini`, `openai/gpt-5-nano`, `openai/gpt-5` | Sprint 1 allow-list; `build_request` rejects anything else. |
+| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | For RAG features (V2). |
+| `IMAGE_MODEL` | `google/gemini-2.5-flash-image` | For image generation (V2). |
+| `DEFAULT_TEMPERATURE` | `None` | `None` = model default. GPT-5 models are reasoning models and may ignore temperature. |
+| `DEFAULT_MAX_TOKENS` | `4000` | Output cap; for reasoning models it includes hidden reasoning tokens, so it needs headroom. |
+| `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
+| `REASONING_EFFORTS` | minimal, low, medium, high | Options in Dev Settings. |
+| `REQUEST_TIMEOUT_SECONDS` | `90` | SDK request timeout. |
+| `DOMAINS` / `DEFAULT_DOMAIN` | IT / Software, AI Engineering, Data Science / Analytics, Product Management / `IT / Software` | Domain selector. |
+| `DIFFICULTIES` / `DEFAULT_DIFFICULTY` | easy, medium, hard / `medium` | Difficulty options. |
+| `PERSONAS` / `DEFAULT_PERSONA` | friendly, neutral, strict / `neutral` | Interviewer personas. |
+| `MAX_INPUT_CHARS` | `4000` | Max length of one chat answer. |
+| `MAX_JD_CHARS` / `MIN_JD_CHARS` | `15000` / `100` | Job description length bounds. |
+| `MAX_UPLOAD_BYTES` | 2 MB | Max uploaded file size. |
+| `ALLOWED_UPLOAD_TYPES` | txt, pdf, docx | Accepted JD file types. |
+| `MAX_REQUESTS_PER_SESSION` | `60` | Rate limit: LLM calls per browser session. |
+| `MAX_TOKENS_PER_SESSION` | `300000` | Rate limit: total tokens per session. |
 
 ### Session state keys *(Planned)*
 
@@ -204,3 +216,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 |---|---|
 | 2026-09-30 | Initial technical design documented. |
 | 2026-09-30 | Step 1: uv project, dependencies, folder skeleton, env files. |
+| 2026-09-30 | Step 2: `config.py` constants and `llm_client.py` (`generate` wrapper) with tests. |

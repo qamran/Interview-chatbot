@@ -1,0 +1,43 @@
+"""Central configuration: models, defaults, options and limits."""
+
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+APP_TITLE = "Interview Prep Coach"
+
+# Sprint 1 allow-list (see TaskDescription.md, requirement #3).
+DEFAULT_MODEL = "openai/gpt-5-mini"
+ALLOWED_MODELS = [
+    "openai/gpt-5-mini",
+    "openai/gpt-5-nano",
+    "openai/gpt-5",
+]
+EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
+IMAGE_MODEL = "google/gemini-2.5-flash-image"
+
+# Model settings. GPT-5 models are reasoning models: max_tokens includes the
+# hidden reasoning tokens, so it needs headroom beyond the visible answer.
+DEFAULT_TEMPERATURE: float | None = None  # None = use the model's default
+DEFAULT_MAX_TOKENS = 4000
+DEFAULT_REASONING_EFFORT = "low"
+REASONING_EFFORTS = ["minimal", "low", "medium", "high"]
+REQUEST_TIMEOUT_SECONDS = 90
+
+DOMAINS = [
+    "IT / Software",
+    "AI Engineering",
+    "Data Science / Analytics",
+    "Product Management",
+]
+DEFAULT_DOMAIN = "IT / Software"
+DIFFICULTIES = ["easy", "medium", "hard"]
+DEFAULT_DIFFICULTY = "medium"
+PERSONAS = ["friendly", "neutral", "strict"]
+DEFAULT_PERSONA = "neutral"
+
+# Security limits.
+MAX_INPUT_CHARS = 4000        # a single chat answer / question
+MAX_JD_CHARS = 15000          # pasted or extracted job description
+MIN_JD_CHARS = 100
+MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+ALLOWED_UPLOAD_TYPES = ["txt", "pdf", "docx"]
+MAX_REQUESTS_PER_SESSION = 60
+MAX_TOKENS_PER_SESSION = 300_000
