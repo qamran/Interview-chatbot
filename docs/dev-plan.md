@@ -14,9 +14,9 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 3 | Security guards | `src/security.py`: input validation, injection filter, topic guardrail, output check, rate limit; tests | Req #5 | ✅ |
 | 4 | Prompts + schemas | `src/prompts.py`: 5 system prompts (zero-shot, few-shot, CoT, role/persona, structured JSON), 4 domains' examples, `build_messages`; `src/schemas.py`; tests | Req #4 | ✅ |
 | 5 | JD file loading | `src/jd_loader.py`: .txt / .pdf / .docx parsing with type and size checks; tests | Req #5 (file validation) | ✅ |
-| 6 | Home + Analyse JD page | `app.py` (domain selection, session state), `pages/1_Analyse_JD.py` (paste/upload → analysis + strategy) | Req #1, #2 | ⬜ |
-| 7 | Mock Interview page | `pages/2_Mock_Interview.py`: chat interview (technical, behavioural STAR, questions to ask), feedback + score per answer | Req #1, #2 | ⬜ |
-| 8 | Developer pages | `pages/4_Dev_Settings.py` (model, temperature, max tokens, reasoning effort, prompt), `pages/3_Prompt_Lab.py` (compare prompts side by side) | Req #4 | ⬜ |
+| 6 | Home + Analyse JD page | `src/interview.py` service layer, `src/ui.py`, `app.py` (navigation, session state), `app_pages/home.py`, `app_pages/analyse_jd.py` (paste/upload → analysis + strategy) | Req #1, #2 | ✅ |
+| 7 | Mock Interview page | `app_pages/mock_interview.py`: chat interview (technical, behavioural STAR, questions to ask), feedback + score per answer | Req #1, #2 | ✅ |
+| 8 | Developer pages | `app_pages/dev_settings.py` (model, temperature, max tokens, reasoning effort, prompt), `app_pages/prompt_lab.py` (compare prompts side by side), AppTest UI tests | Req #4 | ✅ |
 | 9 | V1 QA + release | Full test run, app boot smoke test, docs review, `docs/prompt-experiments.md` template, tag `v1.0` | All | ⬜ |
 
 ## Version 2 — optional tasks (after V1 testing)

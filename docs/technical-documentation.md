@@ -8,26 +8,26 @@
 ## 1. Architecture
 
 ```
- Streamlit UI (app.py, pages/)
+ Streamlit UI (app.py + app_pages/, helpers in src/ui.py)
         │  user input, settings (st.session_state)
         ▼
- src/security.py ── validate input, detect injection, check topic
+ src/interview.py ── use cases: analyse_jd(), interview_turn()
+        │
+        ├─ src/jd_loader.py ── text from uploaded .txt/.pdf/.docx
+        ├─ src/security.py ── validate input, detect injection, JD topic check, rate limit
+        ├─ src/prompts.py  ── system prompt + domain guide + delimited user data
+        ▼
+ src/llm_client.py ── generate() ── OpenRouter /chat/completions (openai SDK)
         │
         ▼
- src/prompts.py ── build messages: system prompt + domain few-shot + delimited user data
+ src/security.py ── check output (no system prompt / key leakage), record usage
+ src/schemas.py  ── render JSON output as Markdown (structured_json prompt)
         │
         ▼
- src/llm_client.py ── generate()  ── OpenRouter /chat/completions (openai SDK)
-        │
-        ▼
- src/security.py ── check output (no system prompt / key leakage)
- src/pricing.py  ── compute cost from token usage
-        │
-        ▼
- Streamlit UI ── render result, feedback, cost
+ Streamlit UI ── render result / chat turn
 ```
 
-**Rule:** only `src/llm_client.py` talks to the LLM API. Pages never import `openai`.
+**Rules:** only `src/llm_client.py` talks to the LLM API. Pages call `src/interview.py` and never import `openai` or build prompts themselves.
 
 ## 2. Tech stack
 
@@ -45,21 +45,24 @@
 
 ```
 sprint1_project/
-├── app.py
-├── pages/
-│   ├── 1_Analyse_JD.py
-│   ├── 2_Mock_Interview.py
-│   ├── 3_Prompt_Lab.py
-│   └── 4_Dev_Settings.py
+├── app.py                  # entry point: st.navigation
+├── app_pages/
+│   ├── home.py
+│   ├── analyse_jd.py
+│   ├── mock_interview.py
+│   ├── prompt_lab.py       # developer
+│   └── dev_settings.py     # developer
 ├── src/
+│   ├── config.py
 │   ├── llm_client.py
+│   ├── interview.py
 │   ├── prompts.py
-│   ├── security.py
-│   ├── pricing.py
 │   ├── schemas.py
+│   ├── security.py
 │   ├── jd_loader.py
-│   └── config.py
-├── tests/
+│   ├── ui.py
+│   └── pricing.py          # (Planned, V2)
+├── tests/                  # one test file per module + test_app.py (AppTest)
 ├── docs/
 │   ├── project-documentation.md
 │   ├── technical-documentation.md
@@ -77,13 +80,44 @@ sprint1_project/
 
 ### UI
 
-| File | Purpose | Status |
+Multipage app using `st.navigation` with an `app_pages/` folder (Streamlit's recommended pattern; the legacy `pages/` folder is not used). Navigation is at the top: user pages first, then a **Developer** section. UI tests: `tests/test_app.py` (`streamlit.testing.v1.AppTest`, LLM patched).
+
+| File | Purpose |
+|---|---|
+| `app.py` | Entry point. Page config, `init_state()`, navigation, page title. |
+| `app_pages/home.py` | Intro, field (domain) selection, how it works. Changing the field resets the interview. |
+| `app_pages/analyse_jd.py` | Paste text or upload a file → `analyse_jd()` → preparation plan; button to start the interview. |
+| `app_pages/mock_interview.py` | Chat interview via `interview_turn()`: start, answer one question at a time, progress counter, restart, completion message. Requires a JD analysis. |
+| `app_pages/prompt_lab.py` | Developer: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
+| `app_pages/dev_settings.py` | Developer: prompt technique, model, reasoning effort, max tokens, optional temperature; session usage metrics. |
+
+### `src/ui.py`
+
+Streamlit helpers shared by the pages.
+
+| Function / object | Signature | Description |
 |---|---|---|
-| `app.py` | Home: intro, domain selection, navigation, session-state initialisation. | *(Planned)* |
-| `pages/1_Analyse_JD.py` | Paste JD → analysis + prep strategy. | *(Planned)* |
-| `pages/2_Mock_Interview.py` | Chat-based mock interview with feedback and score; difficulty and persona options. | *(Planned)* |
-| `pages/3_Prompt_Lab.py` | Developer: run multiple system prompts on the same input and compare. | *(Planned)* |
-| `pages/4_Dev_Settings.py` | Developer: model, temperature, max tokens, reasoning effort, prompt choice. | *(Planned)* |
+| `DEFAULTS` | `dict` | Default values for session-state keys. |
+| `init_state` | `init_state() -> None` | Initialises all session-state keys once per session. |
+| `current_options` | `current_options(prompt_name=None) -> PrepOptions` | Builds `PrepOptions` from session state (optionally overriding the prompt). |
+| `reset_interview` | `reset_interview() -> None` | Clears interview history and the finished flag. |
+| `handle_errors` | context manager | Shows `SecurityError`/`LLMError` messages with `st.error`; any other exception shows a generic message (no stack traces). |
+
+### `src/interview.py`
+
+Use cases called by the pages. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. Tests: `tests/test_interview.py`.
+
+| Function / class | Signature | Description |
+|---|---|---|
+| `PrepOptions` | dataclass: `prompt_name, domain, difficulty, persona` | Which prompt and tailoring to use. |
+| `Turn` | dataclass: `raw, display, parsed, usage, cost, finished, blocked` | One model response. `raw` goes back into conversation history; `display` is Markdown for the UI; `blocked` = output check replaced it. |
+| `prepare_jd` | `prepare_jd(text) -> str` | Validates JD length (`MIN_JD_CHARS`–`MAX_JD_CHARS`), injection and that it looks like a job posting. |
+| `analyse_jd` | `analyse_jd(jd_text, options, settings, usage, client=None) -> Turn` | JD analysis + prep strategy. Requests `JD_ANALYSIS_SCHEMA` when the prompt uses JSON. |
+| `interview_turn` | `interview_turn(jd_analysis, history, options, settings, usage, answer=None, client=None) -> tuple[list[dict], Turn]` | Starts the interview (`answer=None`) or submits an answer; returns the new history. Finished when the JSON says so, or after `INTERVIEW_LENGTH` answers. |
+| `api_history` | `api_history(history) -> list[dict]` | Strips display-only fields before sending history to the model. |
+| `answers_given` | `answers_given(history) -> int` | Number of candidate answers so far. |
+
+The output check compares against the base system prompt only (not the JD analysis added to the interview prompt), so the model quoting the JD is not treated as a leak.
 
 ### `src/llm_client.py`
 
@@ -199,15 +233,21 @@ Constants only, no logic. See **Configuration** below.
 | `MAX_REQUESTS_PER_SESSION` | `60` | Rate limit: LLM calls per browser session. |
 | `MAX_TOKENS_PER_SESSION` | `300000` | Rate limit: total tokens per session. |
 
-### Session state keys *(Planned)*
+### Session state keys
+
+Initialised in `src/ui.py::init_state()`.
 
 | Key | Type | Description |
 |---|---|---|
-| `domain` | `str` | Selected domain. |
-| `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Pasted JD and its analysis. |
-| `messages` | `list[dict]` | Mock interview chat history. |
-| `llm_settings` | `LLMSettings` | Settings from Dev Settings. |
-| `usage` | `dict` | Request/token/cost counters for rate limiting and display. |
+| `domain` | `str` | Selected field (Home). |
+| `prompt_name` | `str` | Selected system prompt (Dev settings); default `role_persona`. |
+| `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral` (UI controls in V2). |
+| `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
+| `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`. |
+| `interview_finished` | `bool` | Interview complete; chat input hidden. |
+| `lab_results` | `list[dict]` | Prompt lab results: `name, display, tokens, cost, seconds`. |
+| `llm_settings` | `LLMSettings` | Model settings from Dev settings. |
+| `usage` | `dict` | `requests`, `tokens`, `cost` counters for rate limiting and display. |
 
 ## 6. Security
 
@@ -227,6 +267,7 @@ The regex filters are heuristic and can be bypassed; the layers are meant to wor
 
 - `uv run pytest`
 - Tests live in `tests/`, mirroring `src/` (e.g. `tests/test_security.py`).
+- `tests/test_app.py` renders every page headlessly with `AppTest` and runs the analyse → interview flow with `src.interview.generate` patched.
 - The LLM client is always mocked; tests never call OpenRouter.
 
 ## 8. Dependencies
@@ -252,3 +293,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 3: `security.py` guards (validation, injection filter, topic guardrail, output check, rate limit) with tests. |
 | 2026-09-30 | Step 4: five system prompts, domain guides, message builders (`prompts.py`) and strict JSON schemas (`schemas.py`) with tests. |
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
+| 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
