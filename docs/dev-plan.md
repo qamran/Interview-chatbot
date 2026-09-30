@@ -17,7 +17,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 6 | Home + Analyse JD page | `src/interview.py` service layer, `src/ui.py`, `app.py` (navigation, session state), `app_pages/home.py`, `app_pages/analyse_jd.py` (paste/upload → analysis + strategy) | Req #1, #2 | ✅ |
 | 7 | Mock Interview page | `app_pages/mock_interview.py`: chat interview (technical, behavioural STAR, questions to ask), feedback + score per answer | Req #1, #2 | ✅ |
 | 8 | Developer pages | `app_pages/dev_settings.py` (model, temperature, max tokens, reasoning effort, prompt), `app_pages/prompt_lab.py` (compare prompts side by side), AppTest UI tests | Req #4 | ✅ |
-| 9 | V1 QA + release | Full test run, app boot smoke test, docs review, `docs/prompt-experiments.md` template, tag `v1.0` | All | ⬜ |
+| 9 | V1 QA + release | Full test run, app boot smoke test, docs review, `docs/prompt-experiments.md` template, tag `v1.0` | All | ✅ |
 
 ## Version 2 — optional tasks (after V1 testing)
 

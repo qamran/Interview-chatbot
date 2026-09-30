@@ -294,3 +294,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 4: five system prompts, domain guides, message builders (`prompts.py`) and strict JSON schemas (`schemas.py`) with tests. |
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
+| 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
