@@ -32,3 +32,17 @@ desktop.ini
 dist/
 build/
 coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node (skill helper scripts)
+node_modules/
+
+# Streamlit secrets
+.streamlit/secrets.toml

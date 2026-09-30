@@ -33,14 +33,13 @@
 
 | Component | Choice | Version |
 |---|---|---|
-| Language | Python | 3.12+ |
-| Package manager | uv | — |
-| UI | Streamlit (multipage) | — |
-| LLM API | OpenRouter via `openai` SDK | — |
-| Env loading | `python-dotenv` | — |
-| Tests | pytest | — |
-
-Fill in versions from `pyproject.toml` once the project is initialised.
+| Language | Python | 3.12+ (developed on 3.14) |
+| Package manager | uv | 0.12 |
+| UI | Streamlit (multipage) | ≥1.64 |
+| LLM API | OpenRouter via `openai` SDK | ≥3.22 |
+| Env loading | `python-dotenv` | ≥1.2 |
+| File parsing | `pypdf`, `python-docx` | ≥6.19, ≥1.2 |
+| Tests | pytest | ≥9.1 |
 
 ## 3. Directory structure
 
@@ -58,15 +57,18 @@ sprint1_project/
 │   ├── security.py
 │   ├── pricing.py
 │   ├── schemas.py
+│   ├── jd_loader.py
 │   └── config.py
 ├── tests/
 ├── docs/
 │   ├── project-documentation.md
 │   ├── technical-documentation.md
+│   ├── dev-plan.md
 │   └── prompt-experiments.md
 ├── .claude/skills/
 ├── .env.example
-├── pyproject.toml
+├── pyproject.toml          # dependencies + pytest config
+├── uv.lock
 ├── CLAUDE.md
 └── TaskDescription.md
 ```
@@ -187,13 +189,18 @@ User content is always wrapped in delimiters and treated as data.
 
 | Package | Purpose |
 |---|---|
-| `streamlit` | UI *(Planned)* |
-| `openai` | OpenRouter client *(Planned)* |
-| `python-dotenv` | Load `.env` *(Planned)* |
-| `pytest` (dev) | Tests *(Planned)* |
+| `streamlit` | UI |
+| `openai` | OpenRouter client (OpenAI-compatible API) |
+| `python-dotenv` | Load `.env` |
+| `pypdf` | Extract text from uploaded PDF job descriptions |
+| `python-docx` | Extract text from uploaded DOCX job descriptions |
+| `pytest` (dev) | Tests |
+
+Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new ones with `uv add <package>`.
 
 ## 9. Changelog
 
 | Date | Change |
 |---|---|
 | 2026-09-30 | Initial technical design documented. |
+| 2026-09-30 | Step 1: uv project, dependencies, folder skeleton, env files. |
