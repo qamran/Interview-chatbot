@@ -10,7 +10,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | # | Step | Deliverables | Covers | Status |
 |---|---|---|---|---|
 | 1 | Project setup | `uv init`, dependencies, folder skeleton, `.env.example`, `.env` skeleton, `.gitignore` check | — | ✅ |
-| 2 | Config + LLM client | `src/config.py`, `src/llm_client.py` (`LLMSettings`, `LLMResult`, `generate`), tests with mocked SDK | Req #3 | ⬜ |
+| 2 | Config + LLM client | `src/config.py`, `src/llm_client.py` (`LLMSettings`, `LLMResult`, `generate`), tests with mocked SDK | Req #3 | ✅ |
 | 3 | Security guards | `src/security.py`: input validation, injection filter, topic guardrail, output check, rate limit; tests | Req #5 | ⬜ |
 | 4 | Prompts + schemas | `src/prompts.py`: 5 system prompts (zero-shot, few-shot, CoT, role/persona, structured JSON), 4 domains' examples, `build_messages`; `src/schemas.py`; tests | Req #4 | ⬜ |
 | 5 | JD file loading | `src/jd_loader.py`: .txt / .pdf / .docx parsing with type and size checks; tests | Req #5 (file validation) | ⬜ |

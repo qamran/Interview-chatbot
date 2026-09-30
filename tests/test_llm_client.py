@@ -1,0 +1,88 @@
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import openai
+import pytest
+
+from src import config
+from src.llm_client import LLMError, LLMSettings, build_request, generate
+
+MESSAGES = [
+    {"role": "system", "content": "You are an interview coach."},
+    {"role": "user", "content": "Give me one question."},
+]
+
+
+def fake_client(content="Hello", usage=True):
+    response = SimpleNamespace(
+        model="openai/gpt-5-mini",
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15, cost=0.0001)
+        if usage
+        else None,
+    )
+    client = MagicMock()
+    client.chat.completions.create.return_value = response
+    return client
+
+
+def test_build_request_defaults():
+    request = build_request(MESSAGES, LLMSettings())
+    assert request["model"] == config.DEFAULT_MODEL
+    assert request["max_tokens"] == config.DEFAULT_MAX_TOKENS
+    assert "temperature" not in request
+    assert request["extra_body"]["reasoning"] == {"effort": "low"}
+
+
+def test_build_request_optional_fields():
+    schema = {"name": "x", "schema": {"type": "object"}}
+    request = build_request(
+        MESSAGES, LLMSettings(temperature=0.2, reasoning_effort=None, json_schema=schema)
+    )
+    assert request["temperature"] == 0.2
+    assert "reasoning" not in request["extra_body"]
+    assert request["response_format"]["json_schema"]["strict"] is True
+
+
+def test_build_request_rejects_unknown_model():
+    with pytest.raises(LLMError):
+        build_request(MESSAGES, LLMSettings(model="some/other-model"))
+
+
+def test_generate_returns_text_usage_and_cost():
+    result = generate(MESSAGES, client=fake_client("A question"))
+    assert result.text == "A question"
+    assert result.usage["total_tokens"] == 15
+    assert result.cost == 0.0001
+    assert result.parsed is None
+
+
+def test_generate_parses_json_including_code_fence():
+    settings = LLMSettings(json_schema={"name": "x", "schema": {"type": "object"}})
+    result = generate(MESSAGES, settings, client=fake_client('```json\n{"a": 1}\n```'))
+    assert result.parsed == {"a": 1}
+
+
+def test_generate_invalid_json_raises():
+    settings = LLMSettings(json_schema={"name": "x", "schema": {"type": "object"}})
+    with pytest.raises(LLMError):
+        generate(MESSAGES, settings, client=fake_client("not json"))
+
+
+def test_generate_empty_text_raises():
+    with pytest.raises(LLMError):
+        generate(MESSAGES, client=fake_client(""))
+
+
+def test_generate_wraps_api_errors():
+    client = MagicMock()
+    client.chat.completions.create.side_effect = openai.APIConnectionError(request=MagicMock())
+    with pytest.raises(LLMError):
+        generate(MESSAGES, client=client)
+
+
+def test_missing_api_key_raises(monkeypatch):
+    monkeypatch.setattr("src.llm_client.load_dotenv", lambda: None)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(LLMError):
+        generate(MESSAGES)
