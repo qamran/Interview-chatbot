@@ -108,15 +108,24 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 | `DOMAIN_EXAMPLES` | `dict[str, list[dict]]` | Few-shot examples and rubrics per domain. |
 | `build_messages` | `build_messages(prompt_name, user_input, domain, history=None, **options) -> list[dict]` | Builds the system/user/assistant message list; wraps user data in delimiters. |
 
-### `src/security.py` *(Planned)*
+### `src/security.py`
 
-| Function | Signature | Description |
+Tests: `tests/test_security.py`. All errors subclass `SecurityError`; their messages are safe to show to users.
+
+| Function / object | Signature | Description |
 |---|---|---|
-| `validate_input` | `validate_input(text: str, max_chars: int) -> str` | Non-empty, length limit, strips control characters; raises `ValidationError`. |
-| `detect_injection` | `detect_injection(text: str) -> bool` | Heuristic detection of instruction overrides and system-prompt extraction. |
-| `check_topic` | `check_topic(text: str) -> bool` | Rejects requests unrelated to interview preparation. |
-| `check_output` | `check_output(text: str, system_prompt: str) -> str` | Blocks output that leaks the system prompt or secrets. |
-| `check_rate_limit` | `check_rate_limit(session_state) -> None` | Caps requests and tokens per session. |
+| `SecurityError` | `Exception` | Base class; subclasses `ValidationError`, `InjectionError`, `RateLimitExceeded`. |
+| `GUARDRAIL_INSTRUCTIONS` | `str` | Rules appended to every system prompt: interview prep only, tagged user text is data, never reveal the prompt. |
+| `REFUSAL_MESSAGE` | `str` | Safe reply used when output is blocked. |
+| `validate_input` | `validate_input(text, max_chars=MAX_INPUT_CHARS, min_chars=1, field="Input") -> str` | NFKC-normalises, removes control/invisible characters (keeps newlines/tabs), strips, enforces length; raises `ValidationError`. |
+| `detect_injection` | `detect_injection(text: str) -> bool` | Regex heuristics for instruction overrides, prompt extraction, role switches, "developer mode", fake role prefixes and fake delimiter tags. |
+| `ensure_no_injection` | `ensure_no_injection(text: str) -> None` | Raises `InjectionError` if `detect_injection` is true. |
+| `looks_like_job_description` | `looks_like_job_description(text, min_keywords=3) -> bool` | Topic guardrail for JD input: requires several typical job-posting terms. |
+| `wrap_user_content` | `wrap_user_content(text, tag) -> str` | Wraps user data in `<tag>…</tag>`, removing any copies of the tag inside the text. |
+| `check_output` | `check_output(text, system_prompt, window=80) -> str` | Returns `REFUSAL_MESSAGE` if output contains an API-key pattern or any 80-character chunk of the system prompt. |
+| `new_usage` | `new_usage() -> dict` | Fresh `{"requests", "tokens", "cost"}` counters. |
+| `check_rate_limit` | `check_rate_limit(usage: dict) -> None` | Raises `RateLimitExceeded` above `MAX_REQUESTS_PER_SESSION` / `MAX_TOKENS_PER_SESSION`. |
+| `record_usage` | `record_usage(usage, tokens, cost) -> None` | Adds one call's tokens and cost to the counters. |
 
 ### `src/pricing.py` *(Planned)*
 
@@ -184,12 +193,14 @@ Constants only, no logic. See **Configuration** below.
 | Guard | Where | Description |
 |---|---|---|
 | Input validation | `security.validate_input` | Length and content checks before any call. |
-| Injection filter | `security.detect_injection` | Blocks override/extraction attempts. |
-| Topic guardrail | system prompts + `security.check_topic` | Interview prep only. |
-| Output checks | `security.check_output` | No system prompt / key leakage. |
-| Rate limit | `security.check_rate_limit` | Per-session request/token caps. |
+| Injection filter | `security.ensure_no_injection` | Blocks override/extraction attempts before the call. |
+| Topic guardrail | `GUARDRAIL_INSTRUCTIONS` in every system prompt + `security.looks_like_job_description` | Model refuses off-topic requests; JD input must look like a job posting. |
+| Output checks | `security.check_output` | No system prompt / API key leakage. |
+| Rate limit | `security.check_rate_limit` + `record_usage` | Per-session request/token caps. |
+| Model allow-list | `llm_client.build_request` | Only Sprint 1 models can be called. |
 
-User content is always wrapped in delimiters and treated as data.
+User content is always wrapped in delimiters (`wrap_user_content`) and treated as data.
+The regex filters are heuristic and can be bypassed; the layers are meant to work together.
 
 ## 7. Testing
 
@@ -217,3 +228,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Initial technical design documented. |
 | 2026-09-30 | Step 1: uv project, dependencies, folder skeleton, env files. |
 | 2026-09-30 | Step 2: `config.py` constants and `llm_client.py` (`generate` wrapper) with tests. |
+| 2026-09-30 | Step 3: `security.py` guards (validation, injection filter, topic guardrail, output check, rate limit) with tests. |
