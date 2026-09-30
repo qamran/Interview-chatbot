@@ -1,0 +1,162 @@
+"""Use cases called by the UI: analyse a JD and run the mock interview.
+
+Each call runs the full pipeline: validate input -> check injection ->
+check rate limit -> build messages -> generate -> check output -> render.
+"""
+
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from src import config, security
+from src.llm_client import LLMSettings, generate
+from src.prompts import (
+    DEFAULT_PROMPT,
+    INTERVIEW_LENGTH,
+    SYSTEM_PROMPTS,
+    build_interview_messages,
+    build_jd_analysis_messages,
+    build_system_prompt,
+    format_candidate_answer,
+)
+from src.schemas import (
+    INTERVIEW_TURN_SCHEMA,
+    JD_ANALYSIS_SCHEMA,
+    interview_turn_to_markdown,
+    jd_analysis_to_markdown,
+)
+
+
+@dataclass
+class PrepOptions:
+    prompt_name: str = DEFAULT_PROMPT
+    domain: str = config.DEFAULT_DOMAIN
+    difficulty: str = config.DEFAULT_DIFFICULTY
+    persona: str = config.DEFAULT_PERSONA
+
+
+@dataclass
+class Turn:
+    """One model response, ready to store in history and display."""
+
+    raw: str                 # what the model returned (kept for conversation context)
+    display: str             # Markdown shown to the user
+    parsed: Any = None
+    usage: dict = field(default_factory=dict)
+    cost: float | None = None
+    finished: bool = False
+    blocked: bool = False    # output check replaced the response
+
+
+def prepare_jd(text: str | None) -> str:
+    """Validate a pasted or extracted job description."""
+    jd = security.validate_input(
+        text, max_chars=config.MAX_JD_CHARS, min_chars=config.MIN_JD_CHARS, field="Job description"
+    )
+    security.ensure_no_injection(jd)
+    if not security.looks_like_job_description(jd):
+        raise security.ValidationError(
+            "This doesn't look like a job description. Paste the full job posting "
+            "(role, responsibilities, requirements)."
+        )
+    return jd
+
+
+def _call(
+    messages: list[dict],
+    system_prompt: str,
+    options: PrepOptions,
+    settings: LLMSettings,
+    usage: dict,
+    schema: dict,
+    render,
+    client=None,
+) -> Turn:
+    security.check_rate_limit(usage)
+    uses_json = SYSTEM_PROMPTS[options.prompt_name].uses_json
+    call_settings = replace(settings, json_schema=schema if uses_json else None)
+
+    result = generate(messages, call_settings, client=client)
+    security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
+
+    checked = security.check_output(result.text, system_prompt)
+    if checked != result.text:
+        return Turn(raw=checked, display=checked, usage=result.usage, cost=result.cost, blocked=True)
+
+    display = render(result.parsed) if result.parsed is not None else result.text
+    return Turn(
+        raw=result.text,
+        display=display,
+        parsed=result.parsed,
+        usage=result.usage,
+        cost=result.cost,
+    )
+
+
+def _base_system_prompt(options: PrepOptions) -> str:
+    # The output check compares against the instructions only, not the user's
+    # JD analysis, so quoting the JD back is not treated as a leak.
+    return build_system_prompt(options.prompt_name, options.domain, options.difficulty, options.persona)
+
+
+def analyse_jd(
+    jd_text: str,
+    options: PrepOptions,
+    settings: LLMSettings,
+    usage: dict,
+    client=None,
+) -> Turn:
+    jd = prepare_jd(jd_text)
+    messages = build_jd_analysis_messages(
+        jd, options.prompt_name, options.domain, options.difficulty, options.persona
+    )
+    return _call(
+        messages, _base_system_prompt(options), options, settings, usage,
+        JD_ANALYSIS_SCHEMA, jd_analysis_to_markdown, client,
+    )
+
+
+def api_history(history: list[dict]) -> list[dict]:
+    """Strip display-only fields before sending history to the model."""
+    return [{"role": item["role"], "content": item["content"]} for item in history]
+
+
+def answers_given(history: list[dict]) -> int:
+    return sum(1 for item in history if item["role"] == "user")
+
+
+def interview_turn(
+    jd_analysis: str,
+    history: list[dict],
+    options: PrepOptions,
+    settings: LLMSettings,
+    usage: dict,
+    answer: str | None = None,
+    client=None,
+) -> tuple[list[dict], Turn]:
+    """Start the interview (answer=None) or submit an answer.
+
+    Returns the new history (with the answer and the coach's reply appended)
+    and the coach's Turn. History items are
+    {"role", "content" (sent to the model), "display" (shown in the UI)}.
+    """
+    history = list(history)
+    if answer is not None:
+        cleaned = security.validate_input(answer, field="Answer")
+        security.ensure_no_injection(cleaned)
+        history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
+
+    messages = build_interview_messages(
+        jd_analysis, api_history(history),
+        options.prompt_name, options.domain, options.difficulty, options.persona,
+    )
+    turn = _call(
+        messages, _base_system_prompt(options), options, settings, usage,
+        INTERVIEW_TURN_SCHEMA, interview_turn_to_markdown, client,
+    )
+    if turn.parsed is not None:
+        turn.finished = bool(turn.parsed.get("finished"))
+    else:
+        turn.finished = answers_given(history) >= INTERVIEW_LENGTH
+
+    history.append({"role": "assistant", "content": turn.raw, "display": turn.display})
+    return history, turn

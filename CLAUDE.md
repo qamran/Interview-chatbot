@@ -38,18 +38,22 @@ uv add <package>                 # add a dependency
 
 ```
 sprint1_project/
-├── app.py                    # Home: intro, domain selection, navigation
-├── pages/
-│   ├── 1_Analyse_JD.py       # Paste JD → analysis + prep strategy
-│   ├── 2_Mock_Interview.py   # Chat-based mock interview with feedback
-│   ├── 3_Prompt_Lab.py       # Developer: compare system prompts side by side
-│   └── 4_Dev_Settings.py     # Developer: model, temperature, max tokens, etc.
+├── app.py                    # Entry point: page config, session state, st.navigation
+├── app_pages/                # NOT pages/ (legacy auto-discovery); registered in app.py
+│   ├── home.py               # Intro, domain selection
+│   ├── analyse_jd.py         # Paste/upload JD → analysis + prep strategy
+│   ├── mock_interview.py     # Chat-based mock interview with feedback
+│   ├── prompt_lab.py         # Developer: compare system prompts side by side
+│   └── dev_settings.py       # Developer: model, temperature, max tokens, etc.
 ├── src/
 │   ├── llm_client.py         # The ONLY place that calls the LLM API
+│   ├── interview.py          # Use cases the pages call (analyse_jd, interview_turn)
 │   ├── prompts.py            # System prompts (5+ techniques) + domain few-shot examples
 │   ├── security.py           # Input validation, injection filter, topic & output guards, rate limits
-│   ├── pricing.py            # Token/cost calculation from OpenRouter models endpoint
-│   ├── schemas.py            # Structured JSON output schemas
+│   ├── schemas.py            # Structured JSON output schemas + Markdown renderers
+│   ├── jd_loader.py          # Text extraction from uploaded .txt/.pdf/.docx
+│   ├── ui.py                 # Streamlit helpers: session state, error display
+│   ├── pricing.py            # (V2) Token/cost calculation from OpenRouter models endpoint
 │   └── config.py             # Model IDs, defaults, domains, limits
 ├── tests/                    # pytest, LLM calls mocked
 ├── docs/                     # project + technical documentation, prompt experiments
@@ -57,7 +61,7 @@ sprint1_project/
 └── TaskDescription.md
 ```
 
-Keep UI code in `app.py` / `pages/` and all logic in `src/`. Pages must stay thin.
+Keep UI code in `app.py` / `app_pages/` and all logic in `src/`. Pages must stay thin: they call `src/interview.py`.
 
 ## LLM client rule
 
