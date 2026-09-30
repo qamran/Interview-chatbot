@@ -52,6 +52,7 @@ sprint1_project/
 │   ├── schemas.py            # Structured JSON output schemas
 │   └── config.py             # Model IDs, defaults, domains, limits
 ├── tests/                    # pytest, LLM calls mocked
+├── docs/                     # project + technical documentation, prompt experiments
 ├── .env.example              # OPENROUTER_API_KEY=
 └── TaskDescription.md
 ```
@@ -151,11 +152,26 @@ Do the required tasks first. Then optional tasks, easy → hard.
 - Show friendly error messages in the UI for API errors; never show stack traces or raw API responses to users.
 - Comments explain *why*, not *what*.
 
+## Documentation (required)
+
+Keep two living documents in `docs/` up to date **in the same change** as the code — a change is not done until the docs match:
+
+- [docs/project-documentation.md](docs/project-documentation.md) — overview, features, user flow, **requirements tracker** (update task status), **decisions log** (add a row for every notable decision), limitations, setup.
+- [docs/technical-documentation.md](docs/technical-documentation.md) — architecture, directory structure, **major files and public functions** (name, signature, purpose), **configuration** (env vars, `config.py` constants, session-state keys), security guards, dependencies, changelog.
+
+Rules:
+- New/renamed/removed file, public function, constant, env var, session-state key or dependency → update the technical doc.
+- Implemented a planned item → remove its *(Planned)* marker and correct the signature to match the code.
+- Finished or started a task → update the requirements tracker status.
+- Update "Last updated" dates and add a changelog row.
+- Prompt experiment results go in `docs/prompt-experiments.md`.
+
 ## Testing
 
 - Unit-test logic in `src/`: security checks, prompt building, JSON parsing, cost calculation.
 - Always mock the LLM client in tests; tests must not call OpenRouter or spend money.
 - Run `uv run pytest` before saying a change is done.
+- A change is also not done until `docs/` is updated (see "Documentation").
 
 ## Available skills
 

@@ -1,0 +1,111 @@
+# Project Documentation — Interview Preparation App
+
+> Keep this document current. Update it in the same change as any feature, scope or decision change.
+> Technical details (files, functions, configuration) live in [technical-documentation.md](technical-documentation.md).
+
+**Course:** AI Engineering — Sprint 1 (Prompt Engineering)
+**Repository:** https://github.com/qamran/sprint1_project
+**Brief:** [TaskDescription.md](../TaskDescription.md)
+**Last updated:** 2026-09-30
+
+## 1. Overview
+
+A single-page Streamlit web app that helps users prepare for job interviews using LLMs via OpenRouter.
+The user pastes a job description, gets an analysis and preparation strategy, then practises in a chat-based mock interview with feedback.
+
+## 2. Goals
+
+- Practise interviews efficiently for a specific job description and domain.
+- Demonstrate prompt-engineering techniques and compare them (at least 5 system prompts).
+- Use LLM settings (temperature, max tokens, reasoning effort) deliberately and explain their effect.
+- Keep the app safe from misuse with security guards.
+
+## 3. Users
+
+| User | Needs |
+|---|---|
+| **Candidate** (end user) | Simple flow; no LLM knowledge required. |
+| **Developer** (me) | Pick models, tune settings, compare system prompts, inspect cost. |
+
+## 4. Features
+
+### User flow
+
+1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
+2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
+3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer.
+4. **Options**: difficulty (easy / medium / hard), interviewer persona (strict / neutral / friendly).
+
+### Developer pages
+
+- **Prompt Lab**: run several system prompts on the same input and compare results.
+- **Dev Settings**: model, temperature, max tokens, reasoning effort, prompt selection, cost display.
+
+## 5. Requirements tracker
+
+Status: ⬜ Not started · 🟨 In progress · ✅ Done
+
+### Required
+
+| # | Requirement | Status | Notes |
+|---|---|---|---|
+| 1 | Research the interview-prep approach | ✅ | JD analysis → strategy → mock interview; 4 domains. |
+| 2 | Plan the front-end | ✅ | Streamlit multipage app. |
+| 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
+| 4 | ≥5 system prompts with different techniques | ⬜ | Zero-shot, few-shot, CoT, role/persona, structured JSON. |
+| 5 | ≥1 security guard | ⬜ | Input validation, injection filter, topic guardrail, output checks + rate limit. |
+
+### Optional (in scope)
+
+| Level | # | Task | Status |
+|---|---|---|---|
+| Easy | 4 | Difficulty levels | ⬜ |
+| Easy | 7 | Interviewer personas | ⬜ |
+| Easy | 8 | Tune a model setting and compare | ⬜ |
+| Medium | 1 | Model settings UI | ⬜ |
+| Medium | 2 | ≥2 structured JSON output formats | ⬜ |
+| Medium | 3 | Prompt price calculation | ⬜ |
+| Medium | 6 | JD field / RAG | ⬜ |
+| Medium | 9 | Separate developer settings from user experience | ⬜ |
+| Hard | 1 | Full chatbot (mock interview) | ⬜ |
+| Hard | 5 | LLM-as-a-judge evaluation | ⬜ |
+
+Bonus target: ≥2 medium + ≥1 hard.
+
+## 6. Decisions log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-09-30 | Streamlit (not Next.js) | Python-only; fast UI building. |
+| 2026-09-30 | uv for dependencies | Fast, reproducible (`uv.lock`). |
+| 2026-09-30 | Multipage layout | Clean split of user flow and developer pages (Medium #9); Prompt Lab for Required #4. |
+| 2026-09-30 | `openai/gpt-5-mini` default | Course recommendation; good quality/cost balance. |
+| 2026-09-30 | openai SDK behind one wrapper; LangChain later | Transparent roles/parameters for learning; one file to change if LangChain is added. |
+| 2026-09-30 | Domain selector (IT, AI Eng, Data Sci, PM) | JD drives content; domain adds tuned examples and rubrics (Easy #2). |
+| 2026-09-30 | Core 5 prompting techniques | Covers Required #4 with clearly different techniques. |
+| 2026-09-30 | Four security guards | Defence in depth for Required #5 / Easy #3. |
+
+## 7. Prompt experiments
+
+Findings on which technique and settings work best, and why, are recorded in [prompt-experiments.md](prompt-experiments.md) *(created when experiments start)*.
+
+## 8. Setup and running
+
+```bash
+uv sync
+cp .env.example .env              # then set OPENROUTER_API_KEY
+uv run streamlit run app.py
+uv run pytest
+```
+
+## 9. Known limitations and risks
+
+- LLM output can be wrong or inconsistent; feedback is guidance, not a verdict.
+- Prompt-injection filters are heuristic and can be bypassed; defence relies on multiple layers.
+- API usage costs money; rate limits cap spend per session.
+
+## 10. Future improvements
+
+- LangChain chains/agents (Hard #2) and vector DB for repeated-question detection (Hard #3).
+- Image generation (Medium #8).
+- Additional domains (Finance, HR / Communication).
