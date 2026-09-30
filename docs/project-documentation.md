@@ -52,7 +52,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | 1 | Research the interview-prep approach | ✅ | JD analysis → strategy → mock interview; 4 domains. |
 | 2 | Plan the front-end | ✅ | Streamlit multipage app. |
 | 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
-| 4 | ≥5 system prompts with different techniques | ⬜ | Zero-shot, few-shot, CoT, role/persona, structured JSON. |
+| 4 | ≥5 system prompts with different techniques | 🟨 | Zero-shot, few-shot, CoT, role/persona, structured JSON. |
 | 5 | ≥1 security guard | 🟨 | Input validation, injection filter, topic guardrail, output checks + rate limit. |
 
 ### Optional (in scope)
