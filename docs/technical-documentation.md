@@ -87,7 +87,7 @@ Multipage app using `st.navigation` with an `app_pages/` folder (Streamlit's rec
 |---|---|
 | `app.py` | Entry point. Page config, `init_state()`, global language selector (before navigation so titles use the new language), translated navigation, page title. |
 | `app_pages/home.py` | Intro, field (domain) selection, how it works. Changing the field resets the interview. |
-| `app_pages/analyse_jd.py` | Paste text or upload a file → `analyse_jd()` → preparation plan; button to start the interview. |
+| `app_pages/analyse_jd.py` | Paste text or upload a file → `analyse_jd()` → preparation plan; button to start the interview. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language and page switches. |
 | `app_pages/mock_interview.py` | Chat interview via `interview_turn()`: start, answer one question at a time, progress counter, restart, completion message. Requires a JD analysis. |
 | `app_pages/prompt_lab.py` | Developer: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
 | `app_pages/dev_settings.py` | Developer: prompt technique, model, reasoning effort, max tokens, optional temperature; session usage metrics. |
@@ -164,10 +164,10 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; JSON keys and `technical`/`behavioural` stay English. |
 | `INTERVIEW_LENGTH` | `6` | Questions per mock interview. |
 | `START_INTERVIEW_MESSAGE` | `"Start the interview."` | Hidden first user message that starts the interview. |
-| `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona, language) -> str` | Fills the template and appends `GUARDRAIL_INSTRUCTIONS` and `LANGUAGE_RULE`. |
+| `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona, language, context=None) -> str` | Template, then optional `context` (e.g. the JD analysis), then `GUARDRAIL_INSTRUCTIONS`, then `LANGUAGE_RULE` — the language rule is always the last thing the model reads. |
 | `build_jd_analysis_messages` | `build_jd_analysis_messages(jd_text, prompt_name, domain, difficulty, persona, language) -> list[dict]` | `[system, user]` with the JD wrapped in `<job_description>`. |
 | `format_candidate_answer` | `format_candidate_answer(answer) -> str` | Wraps an answer in `<candidate_answer>` before it goes into history. |
-| `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona, language) -> list[dict]` | System prompt + JD analysis (as data), the hidden start message, then the chat history. |
+| `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona, language) -> list[dict]` | System prompt with the JD analysis as `context` (as data, before the rules), the hidden start message, then the chat history. |
 
 ### `src/jd_loader.py`
 
@@ -264,6 +264,9 @@ Initialised in `src/ui.py::init_state()`.
 | `prompt_name` | `str` | Selected system prompt (Dev settings); default `role_persona`. |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral` (UI controls in V2). |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
+| `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
+| `jd_source` / `jd_draft` / `jd_file` | widget keys | Analyse page inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
+| `lab_prompts` / `lab_jd` | widget keys | Prompt lab inputs; persist for the session. `lab_jd` is prefilled from `jd_text`. |
 | `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`. |
 | `interview_finished` | `bool` | Interview complete; chat input hidden. |
 | `lab_results` | `list[dict]` | Prompt lab results: `name, display, tokens, cost, seconds`. |
@@ -318,4 +321,5 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 10 fixes: unsubmitted inputs survive language/page switches (stable keys + `persist_state`); JD analysis moved before the rules in the interview prompt so the language rule stays last; re-analyse notice for plans in another language. 297 tests. |
 | 2026-10-01 | Step 10: language support (en, de, fr, es, ur, ar) for AI responses and all UI text: `i18n.py`, `LocalizedError`, language rule in prompts, translated renderers, multilingual JD keywords and injection patterns, script-safe input cleaning. 287 tests. |

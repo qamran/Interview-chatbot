@@ -106,6 +106,41 @@ def test_language_switch_resets_interview(fake_llm):
     assert at.session_state.interview == []
 
 
+def test_unsubmitted_inputs_survive_language_and_page_switch(fake_llm):
+    at = new_app()
+    at.switch_page("app_pages/analyse_jd.py").run()
+    at.text_area[0].set_value("draft JD text").run()
+    selectbox(at, "Language").select("de").run()
+    assert at.text_area[0].value == "draft JD text"
+
+    at.switch_page("app_pages/home.py").run()
+    at.switch_page("app_pages/analyse_jd.py").run()
+    assert at.text_area[0].value == "draft JD text"
+
+    at.switch_page("app_pages/prompt_lab.py").run()
+    at.text_area[0].set_value("lab JD").run()
+    at.pills[0].set_value(["few_shot"]).run()
+    selectbox(at, "Sprache").select("fr").run()
+    assert at.text_area[0].value == "lab JD"
+    assert at.pills[0].value == ["few_shot"]
+
+
+def test_stale_analysis_notice_and_reanalyse(fake_llm):
+    at = new_app()
+    at.switch_page("app_pages/analyse_jd.py").run()
+    at.text_area[0].set_value(JD).run()
+    next(b for b in at.button if b.label == "Analyse job description").click().run()
+    assert not at.warning
+
+    selectbox(at, "Language").select("ar").run()
+    assert at.warning  # plan is in English, UI is Arabic
+    next(b for b in at.button if b.label == "أعد التحليل").click().run()
+    assert not at.exception
+    assert at.session_state.jd_analysis_language == "ar"
+    assert "Write every response in Arabic" in fake_llm[-1][0]["content"]
+    assert not at.warning
+
+
 def test_errors_are_translated(fake_llm):
     at = new_app()
     selectbox(at, "Language").select("es").run()

@@ -87,6 +87,15 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "analyse.button": {"en": "Analyse job description", "de": "Stellenbeschreibung analysieren", "fr": "Analyser l'offre d'emploi", "es": "Analizar la oferta", "ur": "ملازمت کی تفصیل کا تجزیہ کریں", "ar": "حلّل وصف الوظيفة"},
     "analyse.spinner": {"en": "Analysing the job description…", "de": "Stellenbeschreibung wird analysiert…", "fr": "Analyse de l'offre en cours…", "es": "Analizando la oferta…", "ur": "ملازمت کی تفصیل کا تجزیہ ہو رہا ہے…", "ar": "جارٍ تحليل وصف الوظيفة…"},
+    "analyse.stale": {
+        "en": "This plan was created in another language. Re-analyse to get it in the selected language.",
+        "de": "Dieser Plan wurde in einer anderen Sprache erstellt. Analysiere erneut, um ihn in der gewählten Sprache zu erhalten.",
+        "fr": "Ce plan a été créé dans une autre langue. Relancez l'analyse pour l'obtenir dans la langue choisie.",
+        "es": "Este plan se creó en otro idioma. Vuelve a analizar para obtenerlo en el idioma seleccionado.",
+        "ur": "یہ منصوبہ کسی اور زبان میں بنایا گیا تھا۔ منتخب زبان میں حاصل کرنے کے لیے دوبارہ تجزیہ کریں۔",
+        "ar": "أُنشئت هذه الخطة بلغة أخرى. أعد التحليل للحصول عليها باللغة المحددة.",
+    },
+    "analyse.reanalyse": {"en": "Re-analyse", "de": "Erneut analysieren", "fr": "Relancer l'analyse", "es": "Volver a analizar", "ur": "دوبارہ تجزیہ کریں", "ar": "أعد التحليل"},
     "analyse.plan": {"en": "Your preparation plan", "de": "Dein Vorbereitungsplan", "fr": "Votre plan de préparation", "es": "Tu plan de preparación", "ur": "آپ کا تیاری کا منصوبہ", "ar": "خطة التحضير الخاصة بك"},
     "analyse.start_interview": {"en": "Start mock interview", "de": "Probeinterview starten", "fr": "Commencer l'entretien blanc", "es": "Empezar la entrevista simulada", "ur": "فرضی انٹرویو شروع کریں", "ar": "ابدأ المقابلة التجريبية"},
 

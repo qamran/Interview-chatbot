@@ -15,19 +15,25 @@ def technique(name: str) -> str:
 
 
 prompt_names = list(SYSTEM_PROMPTS)
+# Stable keys + session persistence keep inputs across language and page switches.
 selected = st.pills(
     tr("lab.prompts"),
     prompt_names,
     selection_mode="multi",
     default=prompt_names,
     format_func=label_func("technique."),
+    key="lab_prompts",
+    persist_state="session",
 )
+if not st.session_state.get("lab_jd"):
+    st.session_state.lab_jd = st.session_state.jd_text
 jd_text = st.text_area(
     tr("analyse.jd_label"),
-    value=st.session_state.jd_text,
     height=200,
     max_chars=config.MAX_JD_CHARS,
     help=tr("lab.jd_help"),
+    key="lab_jd",
+    persist_state="session",
 )
 st.caption(
     tr(

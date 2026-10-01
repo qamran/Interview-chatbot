@@ -123,6 +123,18 @@ def test_non_english_jd_not_flagged_as_injection(text):
     assert not detect_injection(text)
 
 
+@pytest.mark.parametrize("lang", LANGS)
+def test_interview_prompt_ends_with_language_rule(lang):
+    from src.prompts import build_interview_messages
+
+    analysis = "Plan written in another language: Rollenübersicht …"
+    system = build_interview_messages(analysis, [], language=lang)[0]["content"]
+    name = config.LANGUAGES[lang]
+    assert analysis in system
+    assert system.index(analysis) < system.index("## Language")
+    assert system.rstrip().endswith(f"write all other text values in {name}.")
+
+
 def test_prep_options_has_language():
     assert PrepOptions(language="ar").language == "ar"
     assert re.search("Arabic", build_system_prompt(language="ar"))

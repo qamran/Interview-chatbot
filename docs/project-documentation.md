@@ -115,6 +115,8 @@ uv run pytest
 - Urdu and Arabic text is shown left-aligned (Streamlit has no built-in right-to-left layout); words render correctly but alignment is not RTL.
 - The model is instructed to answer in the selected language; this is not enforced by code, so occasional mixed-language output is possible.
 - Prompt-injection detection is strongest in English; other languages have basic patterns only.
+- The job-description check is looser with multilingual keywords (e.g. `poste`, `profil`, `candidat` also match inside English words); the system-prompt guardrail still refuses off-topic requests.
+- A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements
 

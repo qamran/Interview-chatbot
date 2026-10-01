@@ -19,6 +19,7 @@ DEFAULTS = {
     "persona": config.DEFAULT_PERSONA,
     "jd_text": "",
     "jd_analysis": "",
+    "jd_analysis_language": config.DEFAULT_LANGUAGE,
     "interview": [],            # history items: {"role", "content", "display"}
     "interview_finished": False,
     "lab_results": [],
