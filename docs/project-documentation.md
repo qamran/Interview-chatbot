@@ -46,6 +46,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
 2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer. The transcript can be downloaded as Markdown at any point.
+   Every plan and interview reply shows what it cost (e.g. "This response cost $0.0038"), calculated from live OpenRouter prices.
 4. **Options**: difficulty (easy / medium / hard) and interviewer style (friendly / neutral / strict), chosen in the interview section before it starts.
 5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
 
@@ -81,7 +82,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Easy | 8 | Tune a model setting and compare | ✅ |
 | Medium | 1 | Model settings UI | ✅ |
 | Medium | 2 | ≥2 structured JSON output formats | ✅ |
-| Medium | 3 | Prompt price calculation | ⬜ |
+| Medium | 3 | Prompt price calculation | ✅ |
 | Medium | 6 | JD field / RAG | ⬜ |
 | Medium | 9 | Separate developer settings from user experience | ✅ |
 | Hard | 1 | Full chatbot (mock interview) | ✅ |
@@ -114,6 +115,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Prompt comparison uses a fixed first question and answer for every prompt | Lets each technique's feedback be compared on identical input; otherwise every prompt would ask its own question. |
 | 2026-10-01 | **`structured_json` as the default prompt** | Required #4 comparison: equal content quality, the only technique with consistent formatting and no off-script chat, cheapest and fastest; score and `finished` are fields the app can rely on. Users now get both JSON formats (JD analysis + interview turn), closing Medium #2. |
 | 2026-10-01 | Medium #1: the sidebar covers every parameter the allowed models support; add an optional **seed**; keep temperature but label it unsupported | OpenRouter's `supported_parameters` for gpt-5 / mini / nano: `max_tokens`, `reasoning(_effort)`, `response_format`, `seed`, tools; **no temperature or top_p**. Seed makes experiments repeatable (both experiments showed run-to-run variance). Temperature stays as a labelled teaching control rather than being silently ignored. |
+| 2026-10-01 | Medium #3: calculate each call's cost from live prices; show the price to users, token details only in developer mode; no pre-send estimate yet | The brief asks to *calculate* the price and show it *to the user*. A price is understandable without LLM knowledge; tokens are not. OpenRouter's reported cost is kept as a cross-check (they matched exactly live). A pre-send estimate needs a tokenizer (new dependency) and can't know the output length. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
@@ -141,6 +143,7 @@ uv run pytest
 - The job-description check is looser with multilingual keywords (e.g. `poste`, `profil`, `candidat` also match inside English words); the system-prompt guardrail still refuses off-topic requests.
 - Difficulty and persona are shown in the interview section, after the JD analysis, so the analysis itself always uses the values set at that time (default medium / neutral); the interview questions and feedback use the chosen values.
 - High reasoning effort needs `max_tokens` ≥ ~12,000; below that the answer is cut off and the user sees a "please try again" error.
+- The cost calculation uses the standard input price; if OpenRouter applies a cached-input discount (`input_cache_read`), the shown cost can be slightly higher than billed. There is no price estimate before sending.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements

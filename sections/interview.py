@@ -3,7 +3,7 @@ import streamlit as st
 from src import config
 from src.interview import answers_given, interview_turn, transcript_markdown
 from src.prompts import INTERVIEW_LENGTH
-from src.ui import current_options, domain_label, handle_errors, label_func, reset_interview, tr
+from src.ui import cost_caption, current_options, domain_label, handle_errors, label_func, reset_interview, tr
 
 
 def _options() -> None:
@@ -97,6 +97,8 @@ def render() -> None:
             avatar = ":material/person:" if item["role"] == "user" else ":material/support_agent:"
             with st.chat_message(item["role"], avatar=avatar):
                 st.markdown(item["display"])
+                if item["role"] == "assistant":
+                    cost_caption(item.get("cost"), item.get("usage"))
 
         if st.session_state.interview_finished:
             st.success(tr("interview.done"), icon=":material/check_circle:")

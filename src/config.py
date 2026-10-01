@@ -1,6 +1,10 @@
 """Central configuration: models, defaults, options and limits."""
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_MODELS_URL = f"{OPENROUTER_BASE_URL}/models"  # public prices (Medium #3)
+PRICING_CACHE_SECONDS = 3600
+PRICING_RETRY_SECONDS = 60
+PRICING_TIMEOUT_SECONDS = 5
 APP_TITLE = "Interview Prep Coach"
 
 # Sprint 1 allow-list (see TaskDescription.md, requirement #3).

@@ -62,7 +62,7 @@ sprint1_project/
 │   ├── jd_loader.py
 │   ├── ui.py
 │   ├── i18n.py
-│   └── pricing.py          # (Planned, V2)
+│   └── pricing.py          # live model prices + cost calculation (Medium #3)
 ├── tests/                  # one test file per module + test_app.py (AppTest)
 ├── docs/
 │   ├── project-documentation.md
@@ -86,7 +86,7 @@ sprint1_project/
 | File | Purpose |
 |---|---|
 | `app.py` | Page config, `init_state()`, sidebar (`developer.render()` first, so a language change applies to the whole run), title + intro, then sections in order; Prompt lab only in developer mode. |
-| `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: prompt technique, model, reasoning effort, max tokens, optional temperature (labelled as unsupported by the allowed GPT-5 models), optional seed (`dev_set_seed` / `dev_seed`), session usage metrics (Medium #1, #9). |
+| `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: live per-1M-token prices of the selected model (or an "unavailable" note), prompt technique, model, reasoning effort, max tokens, optional temperature (labelled as unsupported by the allowed GPT-5 models), optional seed (`dev_set_seed` / `dev_seed`), session usage metrics (Medium #1, #9). |
 | `sections/field.py` | 1. Field (domain) selection. Changing the field resets the interview. |
 | `sections/job.py` | 2. Paste text or upload a file → `analyse_jd()` → preparation plan. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language switches and being hidden. |
 | `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message, and a **Download transcript** button (`transcript_download`, `on_click="ignore"` so it doesn't rerun the page) once the interview has started. Before the first question, `_options()` shows **Difficulty** and **Interviewer style** segmented controls (`difficulty_select`, `persona_select`, translated via `label_func`) that write `difficulty` / `persona` to session state; they are hidden once the interview starts so the style cannot change halfway (Easy #4, Easy #7). Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
@@ -104,6 +104,8 @@ Streamlit helpers shared by the sections.
 | `label_func` | `label_func(prefix) -> Callable` | `format_func` for widgets that translates `prefix + option`. Captures the language at creation, because Streamlit may call `format_func` outside the script run. |
 | `domain_label` | `domain_label(domain) -> str` | Translated domain name for captions. |
 | `language_selector` | `language_selector() -> None` | Language picker in the sidebar (native names, key `language_select`); changing it resets a running interview. |
+| `format_usd` | `format_usd(cost: float) -> str` | `$0.0038`, or `< $0.0001` for tiny amounts. |
+| `cost_caption` | `cost_caption(cost, usage) -> None` | Medium #3: shows "This response cost $…" under a response; in developer mode adds input / output (and reasoning) tokens. Nothing if `cost` is `None`. |
 | `current_options` | `current_options(prompt_name=None) -> PrepOptions` | Builds `PrepOptions` (incl. `language`) from session state, optionally overriding the prompt. |
 | `reset_interview` | `reset_interview() -> None` | Clears interview history and the finished flag. |
 | `handle_errors` | context manager | Shows any `LocalizedError` translated into the selected language with `st.error`; any other exception shows a generic translated message (no stack traces). |
@@ -145,7 +147,7 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 |---|---|---|
 | `LLMError` | `LocalizedError` with `usage: dict \| None`, `cost: float \| None` | Raised for any failed call with an `err.*` key; translated in the UI. `usage` / `cost` are set when the failure came after a billed response (cut off, no text, invalid JSON), so the call is still counted; `None` for API errors. |
 | `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, seed: int \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default; `seed=None` sends no seed. |
-| `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. `usage` has `prompt_tokens`, `completion_tokens`, `total_tokens` and, when the provider reports it, `reasoning_tokens` (hidden thinking tokens, billed as output). |
+| `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None, reported_cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested. `cost` is **calculated** from tokens × live prices (`pricing.calculate_cost`), falling back to OpenRouter's figure if prices are unavailable; `reported_cost` is OpenRouter's own figure (usage accounting), kept to cross-check. `usage` has `prompt_tokens`, `completion_tokens`, `total_tokens` and, when the provider reports it, `reasoning_tokens` (hidden thinking tokens, billed as output). |
 | `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
 | `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
 | `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `temperature` / `seed` only when set, `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
@@ -197,12 +199,17 @@ Tests: `tests/test_security.py`. All errors subclass `SecurityError`; their mess
 | `check_rate_limit` | `check_rate_limit(usage: dict) -> None` | Raises `RateLimitExceeded` above `MAX_REQUESTS_PER_SESSION` / `MAX_TOKENS_PER_SESSION`. |
 | `record_usage` | `record_usage(usage, tokens, cost) -> None` | Adds one call's tokens and cost to the counters. |
 
-### `src/pricing.py` *(Planned)*
+### `src/pricing.py`
 
-| Function | Signature | Description |
+Medium #3. Prices come from the public OpenRouter models endpoint (no API key, not an LLM call, so not in `llm_client`). One module-level cache is shared by all sessions, because prices are the same for everyone. Uses the standard library (`urllib`), so no new dependency. Tests: `tests/test_pricing.py`; `tests/conftest.py` blocks the endpoint in every test.
+
+| Function / object | Signature | Description |
 |---|---|---|
-| `get_model_pricing` | `get_model_pricing(model: str) -> dict` | Fetches (and caches) per-token prices from the OpenRouter models endpoint. |
-| `calculate_cost` | `calculate_cost(usage, pricing) -> float` | Cost in USD for a call. |
+| `ModelPricing` | frozen dataclass: `prompt, completion` | USD per input / output token. Reasoning tokens are billed as output. |
+| `fetch_pricing` | `fetch_pricing() -> dict[str, ModelPricing]` | GET `OPENROUTER_MODELS_URL`; keeps only `ALLOWED_MODELS`. |
+| `get_model_pricing` | `get_model_pricing(model: str) -> ModelPricing \| None` | Cached price (refreshed every `PRICING_CACHE_SECONDS`). On failure keeps old prices, retries after `PRICING_RETRY_SECONDS`, and returns `None` if there are none. |
+| `calculate_cost` | `calculate_cost(usage: dict, pricing: ModelPricing) -> float` | `prompt_tokens × prompt + completion_tokens × completion`. Verified live: matched OpenRouter's billed cost exactly. |
+| `per_million` | `per_million(price_per_token: float) -> float` | For display (prices are easier to read per 1M tokens). |
 
 ### `src/schemas.py`
 
@@ -232,6 +239,8 @@ Constants only, no logic. See **Configuration** below.
 | Constant | Default | Description |
 |---|---|---|
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | API base URL. |
+| `OPENROUTER_MODELS_URL` | `{OPENROUTER_BASE_URL}/models` | Public model list with prices (Medium #3). |
+| `PRICING_CACHE_SECONDS` / `PRICING_RETRY_SECONDS` / `PRICING_TIMEOUT_SECONDS` | `3600` / `60` / `5` | Price cache lifetime, retry delay after a failed fetch, request timeout. |
 | `APP_TITLE` | `Interview Prep Coach` | App name in the UI. |
 | `DEFAULT_MODEL` | `openai/gpt-5-mini` | Default chat model. |
 | `ALLOWED_MODELS` | `openai/gpt-5-mini`, `openai/gpt-5-nano`, `openai/gpt-5` | Sprint 1 allow-list; `build_request` rejects anything else. |
@@ -267,9 +276,10 @@ Initialised in `src/ui.py::init_state()`.
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral`. Set by the difficulty / persona controls in the interview section before it starts. |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
+| `jd_analysis_cost` | `dict \| None` | `{"cost", "usage"}` of the analysis call, for the cost caption under the plan. |
 | `jd_source` / `jd_draft` / `jd_file` | widget keys | Job section inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
 | `lab_mode` / `lab_prompts` / `lab_prompt` / `lab_efforts` / `lab_jd` | widget keys | Prompt lab inputs: comparison mode (`prompts` / `settings`), prompts to compare, the single prompt and the efforts for a settings comparison, and the JD. Persist for the session. `lab_jd` is prefilled from `jd_text`. |
-| `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`. |
+| `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`; assistant items also carry `cost` and `usage` for the cost caption (display-only, stripped by `api_history`). |
 | `interview_finished` | `bool` | Interview complete; chat input hidden. |
 | `lab_results` | `list[dict]` | Prompt lab results: `kind` (`prompt` / `effort`), `value` (prompt name or effort), `display, tokens, reasoning_tokens, cost, seconds`. |
 | `llm_settings` | `LLMSettings` | Model settings from the developer sidebar. |
@@ -298,7 +308,7 @@ The regex filters are heuristic and can be bypassed; the layers are meant to wor
 - `uv run pytest`
 - Tests live in `tests/`, mirroring `src/` (e.g. `tests/test_security.py`).
 - `tests/test_app.py` renders every page headlessly with `AppTest` and runs the analyse → interview flow with `src.interview.generate` patched.
-- The LLM client is always mocked; tests never call OpenRouter.
+- The LLM client is always mocked; tests never call OpenRouter. `tests/conftest.py` also blocks the pricing endpoint in every test (prices "unavailable" by default; the `live_prices` fixture opts in to fixed prices).
 
 ## 8. Dependencies
 
@@ -325,6 +335,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 19: **prompt price** (Medium #3): new `src/pricing.py` (live prices from the models endpoint, hourly cache, `calculate_cost`); `generate()` calculates `cost` and keeps `reported_cost`; cost caption under the plan and every interview reply (token detail in developer mode); live prices in the sidebar; `tests/conftest.py` network guard. Live check: calculated = billed. 388 tests. |
 | 2026-10-01 | Step 18: interview **transcript download** (`transcript_markdown()`, download button; i18n keys `interview.download`, `transcript.*`). Hard #1 done. 374 tests. |
 | 2026-10-01 | Step 17: optional **seed** setting (`LLMSettings.seed`, `DEFAULT_SEED`, sidebar toggle + field, sent only when set); temperature help text now states the allowed GPT-5 models don't support it (from OpenRouter `supported_parameters`). Medium #1 and #9 done. 366 tests. |
 | 2026-10-01 | Step 16: `DEFAULT_PROMPT` switched from `role_persona` to `structured_json` (closes Medium #2 in the user flow); Markdown-path tests in `tests/test_interview.py` now name a free-text prompt explicitly. Live smoke test of the default flow passed. 361 tests. |

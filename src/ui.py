@@ -20,6 +20,7 @@ DEFAULTS = {
     "jd_text": "",
     "jd_analysis": "",
     "jd_analysis_language": config.DEFAULT_LANGUAGE,
+    "jd_analysis_cost": None,   # {"cost", "usage"} of the analysis call (Medium #3)
     "interview": [],            # history items: {"role", "content", "display"}
     "interview_finished": False,
     "lab_results": [],
@@ -64,6 +65,26 @@ def current_options(prompt_name: str | None = None) -> PrepOptions:
         persona=st.session_state.persona,
         language=st.session_state.language,
     )
+
+
+def format_usd(cost: float) -> str:
+    return "< $0.0001" if cost < 0.0001 else f"${cost:.4f}"
+
+
+def cost_caption(cost: float | None, usage: dict | None) -> None:
+    """Price of one response (Medium #3). Token details only in developer mode."""
+    if cost is None:
+        return
+    text = tr("cost.response", cost=format_usd(cost))
+    if st.session_state.get("dev_mode") and usage:
+        text += " · " + tr(
+            "cost.tokens",
+            prompt=f"{usage.get('prompt_tokens', 0):,}",
+            completion=f"{usage.get('completion_tokens', 0):,}",
+        )
+        if usage.get("reasoning_tokens") is not None:
+            text += " " + tr("cost.reasoning", reasoning=f"{usage['reasoning_tokens']:,}")
+    st.caption(text)
 
 
 def reset_interview() -> None:

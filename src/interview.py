@@ -188,5 +188,8 @@ def interview_turn(
     else:
         turn.finished = answers_given(history) >= INTERVIEW_LENGTH
 
-    history.append({"role": "assistant", "content": turn.raw, "display": turn.display})
+    # cost / usage are display-only, like `display`; api_history() drops them.
+    history.append(
+        {"role": "assistant", "content": turn.raw, "display": turn.display, "cost": turn.cost, "usage": turn.usage}
+    )
     return history, turn

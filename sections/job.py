@@ -3,7 +3,7 @@ import streamlit as st
 from src import config
 from src.interview import analyse_jd
 from src.jd_loader import load_jd_file
-from src.ui import current_options, handle_errors, label_func, reset_interview, tr
+from src.ui import cost_caption, current_options, handle_errors, label_func, reset_interview, tr
 
 
 def _run_analysis(text: str) -> None:
@@ -12,6 +12,7 @@ def _run_analysis(text: str) -> None:
         st.session_state.jd_text = text
         st.session_state.jd_analysis = turn.display
         st.session_state.jd_analysis_language = st.session_state.language
+        st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage}
         reset_interview()
 
 
@@ -79,3 +80,5 @@ def render() -> None:
     with st.container(border=True):
         st.subheader(tr("analyse.plan"), anchor=False)
         st.markdown(st.session_state.jd_analysis)
+        if meta := st.session_state.jd_analysis_cost:
+            cost_caption(meta["cost"], meta["usage"])

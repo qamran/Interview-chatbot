@@ -4,6 +4,7 @@ import streamlit as st
 
 from src import config
 from src.llm_client import LLMSettings
+from src.pricing import get_model_pricing, per_million
 from src.prompts import SYSTEM_PROMPTS
 from src.ui import label_func, language_selector, tr
 
@@ -83,6 +84,19 @@ def _settings() -> None:
     st.metric(tr("dev.requests"), f"{usage['requests']} / {config.MAX_REQUESTS_PER_SESSION}")
     st.metric(tr("dev.tokens"), f"{usage['tokens']:,}")
     st.metric(tr("dev.cost"), f"${usage['cost']:.4f}")
+
+    pricing = get_model_pricing(model)
+    if pricing is None:
+        st.caption(tr("dev.prices_unavailable"))
+    else:
+        st.caption(
+            tr(
+                "dev.prices",
+                model=model,
+                prompt=f"{per_million(pricing.prompt):.2f}",
+                completion=f"{per_million(pricing.completion):.2f}",
+            )
+        )
 
 
 def render() -> None:

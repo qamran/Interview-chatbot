@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 
 from src import config
 from src.i18n import LocalizedError
+from src.pricing import calculate_cost, get_model_pricing
 
 
 class LLMError(LocalizedError):
@@ -50,7 +51,8 @@ class LLMResult:
     model: str
     parsed: Any = None
     usage: dict = field(default_factory=dict)
-    cost: float | None = None
+    cost: float | None = None           # calculated from tokens x live prices
+    reported_cost: float | None = None  # OpenRouter's own figure, kept to cross-check
 
 
 def get_api_key() -> str:
@@ -120,6 +122,14 @@ def _read_usage(response) -> tuple[dict, float | None]:
     return usage, getattr(response.usage, "cost", None)
 
 
+def _cost(usage: dict, model: str, reported: float | None) -> float | None:
+    """Our own calculation from live prices (Medium #3); OpenRouter's figure if prices are unavailable."""
+    pricing = get_model_pricing(model)
+    if pricing is None or not usage:
+        return reported
+    return calculate_cost(usage, pricing)
+
+
 def _parse_json(text: str) -> Any:
     cleaned = text.strip()
     if cleaned.startswith("```"):
@@ -152,7 +162,8 @@ def generate(
     except openai.APIError as exc:
         raise LLMError("err.api") from exc
 
-    usage, cost = _read_usage(response)
+    usage, reported_cost = _read_usage(response)
+    cost = _cost(usage, settings.model, reported_cost)
     if not response.choices:
         raise _billed_error("err.empty_response", usage, cost)
     choice = response.choices[0]
@@ -175,4 +186,5 @@ def generate(
         parsed=parsed,
         usage=usage,
         cost=cost,
+        reported_cost=reported_cost,
     )

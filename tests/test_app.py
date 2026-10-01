@@ -142,6 +142,24 @@ def test_transcript_download_appears_once_interview_started(fake_llm):
     assert len(at.get("download_button")) == 1
 
 
+def captions(at: AppTest) -> list[str]:
+    return [c.value for c in at.caption]
+
+
+def test_response_cost_shown_to_users_and_tokens_only_to_developers(fake_llm):
+    at = new_app()
+    analyse(at)
+    at.button(key="start_button").click().run()
+    assert not at.exception
+    cost_lines = [c for c in captions(at) if c.startswith("This response cost")]
+    assert cost_lines == ["This response cost $0.0010", "This response cost $0.0010"]  # plan + first question
+    assert not any("input +" in c for c in captions(at))
+
+    at.toggle(key="dev_mode").set_value(True).run()
+    assert any("$0.0010 · 0 input + 0 output tokens" in c for c in captions(at))
+    assert any("prices" in c.lower() for c in captions(at))  # sidebar price line (unavailable in tests)
+
+
 def test_invalid_jd_shows_error(fake_llm):
     at = new_app()
     analyse(at, "Write me a poem")
