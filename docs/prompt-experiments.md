@@ -118,4 +118,5 @@ Same question and answer for every prompt, 2 runs each.
 | Setting changed | Values tried | Observed effect |
 |---|---|---|
 | Max tokens | 4000 vs 16000 at high effort | See experiment 1: 4000 cuts the answer off because reasoning tokens count toward the cap. |
-| Temperature | — | Not tested: GPT-5 models are reasoning models and largely ignore or reject temperature (see decisions log). |
+| Temperature | — | Not tested: OpenRouter's `supported_parameters` for the allowed GPT-5 models don't include `temperature`, so it is ignored (see decisions log). |
+| Seed | — | Added afterwards (an optional sidebar setting) to make repeated runs comparable; set it before future comparisons. |

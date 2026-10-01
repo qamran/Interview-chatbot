@@ -57,12 +57,25 @@ def _settings() -> None:
             tr("dev.temperature"), 0.0, 2.0, current.temperature or 1.0, 0.1, key="dev_temperature"
         )
 
+    set_seed = st.toggle(
+        tr("dev.set_seed"),
+        value=current.seed is not None,
+        help=tr("dev.set_seed_help"),
+        key="dev_set_seed",
+    )
+    seed = None
+    if set_seed:
+        seed = st.number_input(
+            tr("dev.seed"), min_value=0, max_value=2**31 - 1, value=current.seed or 42, step=1, key="dev_seed"
+        )
+
     st.session_state.prompt_name = prompt_name
     st.session_state.llm_settings = LLMSettings(
         model=model,
         temperature=temperature,
         max_tokens=int(max_tokens),
         reasoning_effort=None if effort == "default" else effort,
+        seed=None if seed is None else int(seed),
     )
 
     usage = st.session_state.usage

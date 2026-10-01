@@ -86,7 +86,7 @@ sprint1_project/
 | File | Purpose |
 |---|---|
 | `app.py` | Page config, `init_state()`, sidebar (`developer.render()` first, so a language change applies to the whole run), title + intro, then sections in order; Prompt lab only in developer mode. |
-| `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: prompt technique, model, reasoning effort, max tokens, optional temperature, session usage metrics (Medium #9). |
+| `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: prompt technique, model, reasoning effort, max tokens, optional temperature (labelled as unsupported by the allowed GPT-5 models), optional seed (`dev_set_seed` / `dev_seed`), session usage metrics (Medium #1, #9). |
 | `sections/field.py` | 1. Field (domain) selection. Changing the field resets the interview. |
 | `sections/job.py` | 2. Paste text or upload a file → `analyse_jd()` → preparation plan. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language switches and being hidden. |
 | `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message. Before the first question, `_options()` shows **Difficulty** and **Interviewer style** segmented controls (`difficulty_select`, `persona_select`, translated via `label_func`) that write `difficulty` / `persona` to session state; they are hidden once the interview starts so the style cannot change halfway (Easy #4, Easy #7). Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
@@ -143,11 +143,11 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 | Function / class | Signature | Description |
 |---|---|---|
 | `LLMError` | `LocalizedError` with `usage: dict \| None`, `cost: float \| None` | Raised for any failed call with an `err.*` key; translated in the UI. `usage` / `cost` are set when the failure came after a billed response (cut off, no text, invalid JSON), so the call is still counted; `None` for API errors. |
-| `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default. |
+| `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, seed: int \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default; `seed=None` sends no seed. |
 | `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. `usage` has `prompt_tokens`, `completion_tokens`, `total_tokens` and, when the provider reports it, `reasoning_tokens` (hidden thinking tokens, billed as output). |
 | `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
 | `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
-| `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
+| `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `temperature` / `seed` only when set, `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
 | `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`. Rejects a response cut off at `max_tokens` (`finish_reason == "length"` → `err.truncated`) and empty output (`err.no_text`); parses JSON (tolerates code fences). These post-response errors carry the call's usage and cost. `client` is injectable for tests. |
 
 ### `src/prompts.py`
@@ -236,7 +236,8 @@ Constants only, no logic. See **Configuration** below.
 | `ALLOWED_MODELS` | `openai/gpt-5-mini`, `openai/gpt-5-nano`, `openai/gpt-5` | Sprint 1 allow-list; `build_request` rejects anything else. |
 | `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | For RAG features (V2). |
 | `IMAGE_MODEL` | `google/gemini-2.5-flash-image` | For image generation (V2). |
-| `DEFAULT_TEMPERATURE` | `None` | `None` = model default. GPT-5 models are reasoning models and may ignore temperature. |
+| `DEFAULT_TEMPERATURE` | `None` | `None` = model default. The allowed GPT-5 models do not list `temperature` in OpenRouter's `supported_parameters`, so it is ignored. |
+| `DEFAULT_SEED` | `None` | `None` = no seed. A seed makes repeated runs (mostly) reproducible; supported by all allowed models. |
 | `DEFAULT_MAX_TOKENS` | `4000` | Output cap; for reasoning models it includes hidden reasoning tokens, so it needs headroom. |
 | `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
 | `REASONING_EFFORTS` | minimal, low, medium, high | Options in the developer sidebar. |
@@ -272,6 +273,7 @@ Initialised in `src/ui.py::init_state()`.
 | `lab_results` | `list[dict]` | Prompt lab results: `kind` (`prompt` / `effort`), `value` (prompt name or effort), `display, tokens, reasoning_tokens, cost, seconds`. |
 | `llm_settings` | `LLMSettings` | Model settings from the developer sidebar. |
 | `dev_mode` | widget key | Developer mode toggle; shows developer settings and the Prompt lab. |
+| `dev_set_seed` / `dev_seed` | widget keys | Seed toggle and value in the developer sidebar. |
 | `usage` | `dict` | `requests`, `tokens`, `cost` counters for rate limiting and display. |
 
 ## 6. Security
@@ -322,6 +324,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 17: optional **seed** setting (`LLMSettings.seed`, `DEFAULT_SEED`, sidebar toggle + field, sent only when set); temperature help text now states the allowed GPT-5 models don't support it (from OpenRouter `supported_parameters`). Medium #1 and #9 done. 366 tests. |
 | 2026-10-01 | Step 16: `DEFAULT_PROMPT` switched from `role_persona` to `structured_json` (closes Medium #2 in the user flow); Markdown-path tests in `tests/test_interview.py` now name a free-text prompt explicitly. Live smoke test of the default flow passed. 361 tests. |
 | 2026-10-01 | Step 15: Required #4 live comparison of the 5 system prompts recorded in `docs/prompt-experiments.md` (docs only, no code change). |
 | 2026-10-01 | Step 14: fixes from the Easy #8 experiment: answers cut off at `max_tokens` raise `err.truncated` instead of being shown as complete; failed but billed calls are recorded in session usage (`LLMError.usage` / `.cost`). 361 tests. |

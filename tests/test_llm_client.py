@@ -44,6 +44,11 @@ def test_build_request_optional_fields():
     assert request["response_format"]["json_schema"]["strict"] is True
 
 
+def test_build_request_seed_only_when_set():
+    assert "seed" not in build_request(MESSAGES, LLMSettings())
+    assert build_request(MESSAGES, LLMSettings(seed=7))["seed"] == 7
+
+
 def test_build_request_rejects_unknown_model():
     with pytest.raises(LLMError):
         build_request(MESSAGES, LLMSettings(model="some/other-model"))

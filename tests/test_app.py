@@ -146,6 +146,17 @@ def test_dev_settings_update_session(fake_llm):
     assert at.session_state.llm_settings.model == "openai/gpt-5-nano"
 
 
+def test_dev_seed_toggle_sets_and_clears_seed(fake_llm):
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    assert at.session_state.llm_settings.seed is None
+    at.toggle(key="dev_set_seed").set_value(True).run()
+    at.number_input(key="dev_seed").set_value(123).run()
+    assert at.session_state.llm_settings.seed == 123
+    at.toggle(key="dev_set_seed").set_value(False).run()
+    assert at.session_state.llm_settings.seed is None
+
+
 def test_language_switch_translates_ui_and_prompt(fake_llm):
     at = new_app()
     set_language(at, "de")

@@ -15,7 +15,10 @@ IMAGE_MODEL = "google/gemini-2.5-flash-image"
 
 # Model settings. GPT-5 models are reasoning models: max_tokens includes the
 # hidden reasoning tokens, so it needs headroom beyond the visible answer.
+# The allowed GPT-5 models do not list temperature in their OpenRouter
+# supported_parameters, so it is ignored; the control stays for teaching.
 DEFAULT_TEMPERATURE: float | None = None  # None = use the model's default
+DEFAULT_SEED: int | None = None  # None = no seed (normal run-to-run variation)
 DEFAULT_MAX_TOKENS = 4000
 DEFAULT_REASONING_EFFORT = "low"
 REASONING_EFFORTS = ["minimal", "low", "medium", "high"]

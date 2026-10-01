@@ -55,7 +55,7 @@ A **single-page website** (as the brief requires): field → job analysis and pl
 
 ### Developer mode
 
-- **Settings** (sidebar): prompt technique, model, temperature, max tokens, reasoning effort, session usage and cost.
+- **Settings** (sidebar): prompt technique, model, reasoning effort, max tokens, seed, temperature (shown but unsupported by the allowed models), session usage and cost.
 - **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output).
 
 ## 5. Requirements tracker
@@ -79,11 +79,11 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Easy | 4 | Difficulty levels | ✅ |
 | Easy | 7 | Interviewer personas | ✅ |
 | Easy | 8 | Tune a model setting and compare | ✅ |
-| Medium | 1 | Model settings UI | 🟨 |
+| Medium | 1 | Model settings UI | ✅ |
 | Medium | 2 | ≥2 structured JSON output formats | ✅ |
 | Medium | 3 | Prompt price calculation | ⬜ |
 | Medium | 6 | JD field / RAG | ⬜ |
-| Medium | 9 | Separate developer settings from user experience | 🟨 |
+| Medium | 9 | Separate developer settings from user experience | ✅ |
 | Hard | 1 | Full chatbot (mock interview) | 🟨 |
 | Hard | 5 | LLM-as-a-judge evaluation | ⬜ |
 
@@ -113,6 +113,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Answers cut off at `max_tokens` are rejected with an error, not shown with a warning | A cut-off interview turn would be stored in the history without its next question, and a half-finished plan looks complete. Failed but billed calls are still counted in session cost and rate limits. |
 | 2026-10-01 | Prompt comparison uses a fixed first question and answer for every prompt | Lets each technique's feedback be compared on identical input; otherwise every prompt would ask its own question. |
 | 2026-10-01 | **`structured_json` as the default prompt** | Required #4 comparison: equal content quality, the only technique with consistent formatting and no off-script chat, cheapest and fastest; score and `finished` are fields the app can rely on. Users now get both JSON formats (JD analysis + interview turn), closing Medium #2. |
+| 2026-10-01 | Medium #1: the sidebar covers every parameter the allowed models support; add an optional **seed**; keep temperature but label it unsupported | OpenRouter's `supported_parameters` for gpt-5 / mini / nano: `max_tokens`, `reasoning(_effort)`, `response_format`, `seed`, tools; **no temperature or top_p**. Seed makes experiments repeatable (both experiments showed run-to-run variance). Temperature stays as a labelled teaching control rather than being silently ignored. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments

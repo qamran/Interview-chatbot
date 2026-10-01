@@ -39,6 +39,7 @@ class LLMSettings:
     temperature: float | None = config.DEFAULT_TEMPERATURE
     max_tokens: int = config.DEFAULT_MAX_TOKENS
     reasoning_effort: str | None = config.DEFAULT_REASONING_EFFORT
+    seed: int | None = config.DEFAULT_SEED
     # A JSON schema dict ({"name": ..., "schema": ...}) to request structured output.
     json_schema: dict | None = None
 
@@ -87,6 +88,8 @@ def build_request(messages: list[dict], settings: LLMSettings) -> dict:
     }
     if settings.temperature is not None:
         request["temperature"] = settings.temperature
+    if settings.seed is not None:
+        request["seed"] = settings.seed
     if settings.json_schema is not None:
         request["response_format"] = {
             "type": "json_schema",

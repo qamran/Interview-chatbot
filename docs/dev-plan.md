@@ -32,7 +32,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 |---|---|---|---|
 | 10 | Difficulty levels + interviewer personas | Easy #4, #7 | ✅ |
 | 11 | Settings comparison experiment (temperature / max tokens / reasoning effort) | Easy #8 | ✅ |
-| 12 | Full settings UI, clean dev/user separation | Medium #1, #9 | ⬜ |
+| 12 | Full settings UI (incl. seed), clean dev/user separation | Medium #1, #9 | ✅ |
 | 13 | Structured JSON outputs (≥2 formats) rendered in UI; JSON prompt is the default | Medium #2 | ✅ |
 | 14 | Prompt price calculation from OpenRouter models endpoint | Medium #3 | ⬜ |
 | 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | ⬜ |
