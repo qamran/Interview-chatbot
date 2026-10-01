@@ -44,7 +44,7 @@ A **single-page website** (as the brief requires): field → job analysis and pl
 ### Developer mode
 
 - **Settings** (sidebar): prompt technique, model, temperature, max tokens, reasoning effort, session usage and cost.
-- **Prompt lab** (bottom of the page): run several system prompts on the same input and compare results.
+- **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output).
 
 ## 5. Requirements tracker
 
@@ -66,7 +66,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 |---|---|---|---|
 | Easy | 4 | Difficulty levels | ✅ |
 | Easy | 7 | Interviewer personas | ✅ |
-| Easy | 8 | Tune a model setting and compare | ⬜ |
+| Easy | 8 | Tune a model setting and compare | ✅ |
 | Medium | 1 | Model settings UI | 🟨 |
 | Medium | 2 | ≥2 structured JSON output formats | 🟨 |
 | Medium | 3 | Prompt price calculation | ⬜ |
@@ -97,6 +97,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Language support for AI responses **and** all UI text (en, de, fr, es, ur, ar) | User request; communication must follow the selected language whatever the JD language. |
 | 2026-10-01 | Errors carry i18n keys (`LocalizedError`) | Logic in `src/` stays language-independent; the UI translates at display time. |
 | 2026-10-01 | Difficulty and persona as user options (not developer mode), chosen before the interview and locked once it starts | They change the interview experience, not LLM internals, so users should see them. The system prompt is rebuilt every turn, so changing them mid-interview would switch style halfway. One template per technique takes the guide as a parameter, so no extra prompts are needed. |
+| 2026-10-01 | Easy #8: compare **reasoning effort** in a Prompt lab mode; keep `low` as the default | Reasoning effort has the largest effect on GPT-5 models (temperature is largely ignored). In the live experiment, `low` cost the same as `minimal` with equal quality and was ~2× faster than `medium`. `high` failed at the default 4000 `max_tokens` because hidden reasoning tokens count toward the cap. See [prompt-experiments.md](prompt-experiments.md). |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
@@ -123,6 +124,8 @@ uv run pytest
 - Prompt-injection detection is strongest in English; other languages have basic patterns only.
 - The job-description check is looser with multilingual keywords (e.g. `poste`, `profil`, `candidat` also match inside English words); the system-prompt guardrail still refuses off-topic requests.
 - Difficulty and persona are shown in the interview section, after the JD analysis, so the analysis itself always uses the values set at that time (default medium / neutral); the interview questions and feedback use the chosen values.
+- A response cut off by `max_tokens` is shown as if it were complete; there is no `finish_reason == "length"` warning yet. High reasoning effort needs `max_tokens` ≥ ~12,000.
+- A call that fails with no text is still billed by the provider, but its usage is not recorded, so session cost and rate-limit totals under-count it.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements

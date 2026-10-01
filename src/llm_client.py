@@ -133,6 +133,12 @@ def generate(
             "completion_tokens": response.usage.completion_tokens,
             "total_tokens": response.usage.total_tokens,
         }
+        # Hidden "thinking" tokens are billed as output but never shown, so
+        # report them separately to explain what reasoning effort costs.
+        details = getattr(response.usage, "completion_tokens_details", None)
+        reasoning = getattr(details, "reasoning_tokens", None)
+        if reasoning is not None:
+            usage["reasoning_tokens"] = reasoning
         cost = getattr(response.usage, "cost", None)
 
     parsed = _parse_json(text) if settings.json_schema is not None else None

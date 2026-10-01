@@ -103,6 +103,36 @@ def test_difficulty_and_persona_survive_language_switch(fake_llm):
     assert at.segmented_control(key="persona_select").value == "friendly"
 
 
+def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
+    efforts = []
+
+    def fake_generate(messages, settings=None, client=None):
+        efforts.append(settings.reasoning_effort)
+        return LLMResult(
+            text=f"Analysis at {settings.reasoning_effort}",
+            model="openai/gpt-5-mini",
+            usage={"total_tokens": 100, "reasoning_tokens": 40},
+            cost=0.001,
+        )
+
+    monkeypatch.setattr("src.interview.generate", fake_generate)
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.segmented_control(key="lab_mode").set_value("settings").run()
+    at.selectbox(key="lab_prompt").select("few_shot").run()
+    at.pills(key="lab_efforts").set_value(["high", "minimal"]).run()
+    at.text_area(key="lab_jd").set_value(JD).run()
+    at.button(key="lab_run").click().run()
+
+    assert not at.exception
+    assert efforts == ["minimal", "high"]  # natural order, not click order
+    results = at.session_state.lab_results
+    assert [(r["kind"], r["value"]) for r in results] == [("effort", "minimal"), ("effort", "high")]
+    assert results[0]["reasoning_tokens"] == 40
+    # The sidebar settings are not changed by the experiment.
+    assert at.session_state.llm_settings.reasoning_effort == "low"
+
+
 def test_invalid_jd_shows_error(fake_llm):
     at = new_app()
     analyse(at, "Write me a poem")

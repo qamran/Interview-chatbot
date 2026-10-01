@@ -90,7 +90,7 @@ sprint1_project/
 | `sections/field.py` | 1. Field (domain) selection. Changing the field resets the interview. |
 | `sections/job.py` | 2. Paste text or upload a file → `analyse_jd()` → preparation plan. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language switches and being hidden. |
 | `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message. Before the first question, `_options()` shows **Difficulty** and **Interviewer style** segmented controls (`difficulty_select`, `persona_select`, translated via `label_func`) that write `difficulty` / `persona` to session state; they are hidden once the interview starts so the style cannot change halfway (Easy #4, Easy #7). Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
-| `sections/prompt_lab.py` | Developer mode only: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
+| `sections/prompt_lab.py` | Developer mode only. A **Compare** switch (`lab_mode`) picks one of two experiments on the same JD: **Prompts** runs `analyse_jd()` once per selected system prompt with the sidebar settings; **Reasoning effort** runs one chosen prompt once per selected effort (minimal → high), copying the sidebar settings with only `reasoning_effort` changed (Easy #8). Shows a table of tokens, reasoning tokens, cost and seconds, plus a tab per run. |
 
 ### `src/ui.py`
 
@@ -144,7 +144,7 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 |---|---|---|
 | `LLMError` | `LocalizedError` | Raised for any failed call with an `err.*` key; translated in the UI. |
 | `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default. |
-| `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. |
+| `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. `usage` has `prompt_tokens`, `completion_tokens`, `total_tokens` and, when the provider reports it, `reasoning_tokens` (hidden thinking tokens, billed as output). |
 | `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
 | `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
 | `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
@@ -266,10 +266,10 @@ Initialised in `src/ui.py::init_state()`.
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
 | `jd_source` / `jd_draft` / `jd_file` | widget keys | Job section inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
-| `lab_prompts` / `lab_jd` | widget keys | Prompt lab inputs; persist for the session. `lab_jd` is prefilled from `jd_text`. |
+| `lab_mode` / `lab_prompts` / `lab_prompt` / `lab_efforts` / `lab_jd` | widget keys | Prompt lab inputs: comparison mode (`prompts` / `settings`), prompts to compare, the single prompt and the efforts for a settings comparison, and the JD. Persist for the session. `lab_jd` is prefilled from `jd_text`. |
 | `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`. |
 | `interview_finished` | `bool` | Interview complete; chat input hidden. |
-| `lab_results` | `list[dict]` | Prompt lab results: `name, display, tokens, cost, seconds`. |
+| `lab_results` | `list[dict]` | Prompt lab results: `kind` (`prompt` / `effort`), `value` (prompt name or effort), `display, tokens, reasoning_tokens, cost, seconds`. |
 | `llm_settings` | `LLMSettings` | Model settings from the developer sidebar. |
 | `dev_mode` | widget key | Developer mode toggle; shows developer settings and the Prompt lab. |
 | `usage` | `dict` | `requests`, `tokens`, `cost` counters for rate limiting and display. |
@@ -322,6 +322,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 13: Prompt lab **Compare: Reasoning effort** mode (Easy #8); `generate()` reports `reasoning_tokens`; new i18n keys `lab.mode*`, `lab.prompt`, `lab.caption_settings`, `lab.col_reasoning` (`lab.caption` renamed to `lab.caption_prompts`); fixed the Arabic `lab.jd_help` text. Live experiment results in `docs/prompt-experiments.md`. 355 tests. |
 | 2026-10-01 | Step 12: difficulty (Easy #4) and interviewer persona (Easy #7) controls in the interview section; i18n keys `interview.difficulty`, `interview.persona` (+ `_help`), `difficulty.*`, `persona.*`; tests for prompt guides, translations and the UI flow. 347 tests. |
 | 2026-10-01 | Step 11: converted to a **single-page website** as the brief requires: `sections/` render functions replace `app_pages/` and `st.navigation`; developer settings move to the sidebar behind a Developer mode toggle; Prompt lab shown in developer mode. 288 tests. |
 | 2026-10-01 | Step 10 fixes: unsubmitted inputs survive language/page switches (stable keys + `persist_state`); JD analysis moved before the rules in the interview prompt so the language rule stays last; re-analyse notice for plans in another language. 297 tests. |

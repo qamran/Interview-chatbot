@@ -257,11 +257,11 @@ STRINGS: dict[str, dict[str, str]] = {
         "fr": "Impose un schéma JSON strict pour que l'application affiche et réutilise la sortie de façon fiable.",
         "es": "Impone un esquema JSON estricto para que la app muestre y reutilice la salida de forma fiable.",
         "ur": "سخت JSON اسکیما لازم کرتا ہے تاکہ ایپ آؤٹ پٹ کو قابل اعتماد طریقے سے دکھا اور استعمال کر سکے۔",
-        "ar": "يفرض مخطط JSON صارمًا ليتمكن التطبيق من عرض المخرجات وإعادة استخدامها بشكل موثوق.",
+        "ar": "افتراضيًا، وصف الوظيفة الذي تم تحليله أعلاه.",
     },
 
     # --- Prompt lab ---------------------------------------------------------
-    "lab.caption": {
+    "lab.caption_prompts": {
         "en": "Run the JD analysis with several system prompts on the same job description and compare quality, tokens, cost and speed. Each prompt is one paid API call.",
         "de": "Führe die Analyse mit mehreren System-Prompts für dieselbe Stellenbeschreibung aus und vergleiche Qualität, Tokens, Kosten und Geschwindigkeit. Jeder Prompt ist ein kostenpflichtiger API-Aufruf.",
         "fr": "Lancez l'analyse avec plusieurs prompts système sur la même offre et comparez qualité, jetons, coût et vitesse. Chaque prompt est un appel API payant.",
@@ -269,9 +269,22 @@ STRINGS: dict[str, dict[str, str]] = {
         "ur": "ایک ہی ملازمت کی تفصیل پر کئی سسٹم پرامپٹس سے تجزیہ چلائیں اور معیار، ٹوکن، لاگت اور رفتار کا موازنہ کریں۔ ہر پرامپٹ ایک ادائیگی والی API کال ہے۔",
         "ar": "شغّل التحليل بعدة أوامر نظام على وصف الوظيفة نفسه وقارن الجودة والرموز والتكلفة والسرعة. كل أمر هو استدعاء API مدفوع.",
     },
+    "lab.caption_settings": {
+        "en": "Run the JD analysis with one system prompt at several reasoning efforts and compare quality, tokens (incl. hidden reasoning tokens), cost and speed. Each run is one paid API call.",
+        "de": "Führe die Analyse mit einem System-Prompt bei mehreren Denkaufwand-Stufen aus und vergleiche Qualität, Tokens (inkl. versteckter Denk-Tokens), Kosten und Geschwindigkeit. Jeder Lauf ist ein kostenpflichtiger API-Aufruf.",
+        "fr": "Lancez l'analyse avec un seul prompt système à plusieurs niveaux d'effort de raisonnement et comparez qualité, jetons (y compris les jetons de raisonnement cachés), coût et vitesse. Chaque exécution est un appel API payant.",
+        "es": "Ejecuta el análisis con un solo prompt del sistema en varios niveles de esfuerzo de razonamiento y compara calidad, tokens (incluidos los tokens de razonamiento ocultos), coste y velocidad. Cada ejecución es una llamada de pago a la API.",
+        "ur": "ایک سسٹم پرامپٹ سے سوچ بچار کی مختلف سطحوں پر تجزیہ چلائیں اور معیار، ٹوکن (بشمول پوشیدہ سوچ کے ٹوکن)، لاگت اور رفتار کا موازنہ کریں۔ ہر رن ایک ادائیگی والی API کال ہے۔",
+        "ar": "شغّل التحليل بأمر نظام واحد عند عدة مستويات تفكير وقارن الجودة والرموز (بما فيها رموز التفكير المخفية) والتكلفة والسرعة. كل تشغيل هو استدعاء API مدفوع.",
+    },
+    "lab.mode": {"en": "Compare", "de": "Vergleichen", "fr": "Comparer", "es": "Comparar", "ur": "موازنہ", "ar": "قارن"},
+    "lab.mode.prompts": {"en": "Prompts", "de": "Prompts", "fr": "Prompts", "es": "Prompts", "ur": "پرامپٹس", "ar": "الأوامر"},
+    "lab.mode.settings": {"en": "Reasoning effort", "de": "Denkaufwand", "fr": "Effort de raisonnement", "es": "Esfuerzo de razonamiento", "ur": "سوچ بچار کی سطح", "ar": "مستوى التفكير"},
+    "lab.prompt": {"en": "System prompt", "de": "System-Prompt", "fr": "Prompt système", "es": "Prompt del sistema", "ur": "سسٹم پرامپٹ", "ar": "أمر النظام"},
+    "lab.col_reasoning": {"en": "Reasoning tokens", "de": "Denk-Tokens", "fr": "Jetons de raisonnement", "es": "Tokens de razonamiento", "ur": "سوچ کے ٹوکن", "ar": "رموز التفكير"},
     "lab.prompts": {"en": "Prompts to compare", "de": "Zu vergleichende Prompts", "fr": "Prompts à comparer", "es": "Prompts a comparar", "ur": "موازنے کے لیے پرامپٹس", "ar": "الأوامر المراد مقارنتها"},
     "lab.run": {"en": "Run comparison", "de": "Vergleich starten", "fr": "Lancer la comparaison", "es": "Ejecutar comparación", "ur": "موازنہ چلائیں", "ar": "تشغيل المقارنة"},
-    "lab.running": {"en": "Running prompts…", "de": "Prompts laufen…", "fr": "Exécution des prompts…", "es": "Ejecutando prompts…", "ur": "پرامپٹس چل رہے ہیں…", "ar": "جارٍ تشغيل الأوامر…"},
+    "lab.running": {"en": "Running…", "de": "Läuft…", "fr": "Exécution…", "es": "Ejecutando…", "ur": "چل رہا ہے…", "ar": "جارٍ التشغيل…"},
     "lab.progress": {"en": "Ran {i} of {n}", "de": "{i} von {n} ausgeführt", "fr": "{i} sur {n} exécutés", "es": "{i} de {n} ejecutados", "ur": "{n} میں سے {i} مکمل", "ar": "تم تشغيل {i} من {n}"},
     "lab.col_technique": {"en": "Technique", "de": "Technik", "fr": "Technique", "es": "Técnica", "ur": "تکنیک", "ar": "التقنية"},
     "lab.col_seconds": {"en": "Seconds", "de": "Sekunden", "fr": "Secondes", "es": "Segundos", "ur": "سیکنڈ", "ar": "ثوانٍ"},

@@ -57,6 +57,15 @@ def test_generate_returns_text_usage_and_cost():
     assert result.parsed is None
 
 
+def test_generate_reports_reasoning_tokens_when_present():
+    client = fake_client("A question")
+    client.chat.completions.create.return_value.usage.completion_tokens_details = SimpleNamespace(
+        reasoning_tokens=3
+    )
+    assert generate(MESSAGES, client=client).usage["reasoning_tokens"] == 3
+    assert "reasoning_tokens" not in generate(MESSAGES, client=fake_client()).usage
+
+
 def test_generate_parses_json_including_code_fence():
     settings = LLMSettings(json_schema={"name": "x", "schema": {"type": "object"}})
     result = generate(MESSAGES, settings, client=fake_client('```json\n{"a": 1}\n```'))
