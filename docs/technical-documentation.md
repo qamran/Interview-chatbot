@@ -89,7 +89,7 @@ sprint1_project/
 | `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: prompt technique, model, reasoning effort, max tokens, optional temperature, session usage metrics (Medium #9). |
 | `sections/field.py` | 1. Field (domain) selection. Changing the field resets the interview. |
 | `sections/job.py` | 2. Paste text or upload a file → `analyse_jd()` → preparation plan. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language switches and being hidden. |
-| `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message. Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
+| `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message. Before the first question, `_options()` shows **Difficulty** and **Interviewer style** segmented controls (`difficulty_select`, `persona_select`, translated via `label_func`) that write `difficulty` / `persona` to session state; they are hidden once the interview starts so the style cannot change halfway (Easy #4, Easy #7). Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
 | `sections/prompt_lab.py` | Developer mode only: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
 
 ### `src/ui.py`
@@ -262,7 +262,7 @@ Initialised in `src/ui.py::init_state()`.
 | `language` | `str` | Selected language code (global selector); default `en`. |
 | `domain` | `str` | Selected field (Home). |
 | `prompt_name` | `str` | Selected system prompt (developer sidebar); default `role_persona`. |
-| `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral` (UI controls in V2). |
+| `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral`. Set by the difficulty / persona controls in the interview section before it starts. |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
 | `jd_source` / `jd_draft` / `jd_file` | widget keys | Job section inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
@@ -322,6 +322,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 12: difficulty (Easy #4) and interviewer persona (Easy #7) controls in the interview section; i18n keys `interview.difficulty`, `interview.persona` (+ `_help`), `difficulty.*`, `persona.*`; tests for prompt guides, translations and the UI flow. 347 tests. |
 | 2026-10-01 | Step 11: converted to a **single-page website** as the brief requires: `sections/` render functions replace `app_pages/` and `st.navigation`; developer settings move to the sidebar behind a Developer mode toggle; Prompt lab shown in developer mode. 288 tests. |
 | 2026-10-01 | Step 10 fixes: unsubmitted inputs survive language/page switches (stable keys + `persist_state`); JD analysis moved before the rules in the interview prompt so the language rule stays last; re-analyse notice for plans in another language. 297 tests. |
 | 2026-10-01 | Step 10: language support (en, de, fr, es, ur, ar) for AI responses and all UI text: `i18n.py`, `LocalizedError`, language rule in prompts, translated renderers, multilingual JD keywords and injection patterns, script-safe input cleaning. 287 tests. |

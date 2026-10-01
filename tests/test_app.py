@@ -4,6 +4,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.llm_client import LLMResult
+from src.prompts import DIFFICULTY_GUIDES, PERSONA_GUIDES
 
 JD = (
     "We are looking for a Senior Python Developer to join our platform team. "
@@ -72,6 +73,34 @@ def test_analyse_then_interview(fake_llm):
     assert not at.exception
     assert [h["role"] for h in at.session_state.interview] == ["assistant", "user", "assistant"]
     assert at.session_state.usage["requests"] == 3
+
+
+def test_difficulty_and_persona_shape_interview_prompt(fake_llm):
+    at = new_app()
+    analyse(at)
+    assert at.segmented_control(key="difficulty_select").value == "medium"
+    assert at.segmented_control(key="persona_select").value == "neutral"
+
+    at.segmented_control(key="difficulty_select").set_value("hard").run()
+    at.segmented_control(key="persona_select").set_value("strict").run()
+    at.button(key="start_button").click().run()
+    assert not at.exception
+    system = fake_llm[-1][0]["content"]
+    assert DIFFICULTY_GUIDES["hard"] in system
+    assert PERSONA_GUIDES["strict"] in system
+    # Locked once the interview has started.
+    assert not [w for w in at.segmented_control if w.key == "difficulty_select"]
+
+
+def test_difficulty_and_persona_survive_language_switch(fake_llm):
+    at = new_app()
+    analyse(at)
+    at.segmented_control(key="difficulty_select").set_value("easy").run()
+    at.segmented_control(key="persona_select").set_value("friendly").run()
+    set_language(at, "ur")
+    assert not at.exception
+    assert at.session_state.difficulty == "easy"
+    assert at.segmented_control(key="persona_select").value == "friendly"
 
 
 def test_invalid_jd_shows_error(fake_llm):

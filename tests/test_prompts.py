@@ -2,7 +2,9 @@ import pytest
 
 from src import config
 from src.prompts import (
+    DIFFICULTY_GUIDES,
     DOMAIN_GUIDES,
+    PERSONA_GUIDES,
     START_INTERVIEW_MESSAGE,
     SYSTEM_PROMPTS,
     build_interview_messages,
@@ -35,6 +37,20 @@ def test_every_prompt_builds_for_every_domain(prompt_name, domain):
     assert domain in text
     assert GUARDRAIL_INSTRUCTIONS in text
     assert "{" not in text.replace("{}", "")  # no unfilled placeholders
+
+
+def test_option_guides_match_config():
+    assert set(DIFFICULTY_GUIDES) == set(config.DIFFICULTIES)
+    assert set(PERSONA_GUIDES) == set(config.PERSONAS)
+
+
+@pytest.mark.parametrize("prompt_name", list(SYSTEM_PROMPTS))
+@pytest.mark.parametrize("difficulty", config.DIFFICULTIES)
+@pytest.mark.parametrize("persona", config.PERSONAS)
+def test_difficulty_and_persona_reach_every_prompt(prompt_name, difficulty, persona):
+    text = build_system_prompt(prompt_name, difficulty=difficulty, persona=persona)
+    assert DIFFICULTY_GUIDES[difficulty] in text
+    assert PERSONA_GUIDES[persona] in text
 
 
 def test_few_shot_contains_domain_example():

@@ -37,6 +37,13 @@ def test_every_domain_has_translations():
         assert f"domain.{domain}" in STRINGS
 
 
+def test_every_difficulty_and_persona_has_translations():
+    for difficulty in config.DIFFICULTIES:
+        assert f"difficulty.{difficulty}" in STRINGS
+    for persona in config.PERSONAS:
+        assert f"persona.{persona}" in STRINGS
+
+
 def test_t_fallbacks_and_param_translation():
     assert t("missing.key", "de") == "missing.key"
     assert t("err.empty", "de", field="field.answer") == "Antwort ist leer."

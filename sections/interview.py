@@ -3,7 +3,34 @@ import streamlit as st
 from src import config
 from src.interview import answers_given, interview_turn
 from src.prompts import INTERVIEW_LENGTH
-from src.ui import current_options, domain_label, handle_errors, reset_interview, tr
+from src.ui import current_options, domain_label, handle_errors, label_func, reset_interview, tr
+
+
+def _options() -> None:
+    """Difficulty and interviewer persona, chosen before the interview starts.
+
+    Only shown before the first question: the system prompt is rebuilt every
+    turn, so changing them mid-interview would switch style halfway through.
+    """
+    with st.container(horizontal=True):
+        st.session_state.difficulty = st.segmented_control(
+            tr("interview.difficulty"),
+            config.DIFFICULTIES,
+            default=st.session_state.difficulty,
+            required=True,
+            format_func=label_func("difficulty."),
+            help=tr("interview.difficulty_help"),
+            key="difficulty_select",
+        )
+        st.session_state.persona = st.segmented_control(
+            tr("interview.persona"),
+            config.PERSONAS,
+            default=st.session_state.persona,
+            required=True,
+            format_func=label_func("persona."),
+            help=tr("interview.persona_help"),
+            key="persona_select",
+        )
 
 
 def _run_turn(answer: str | None = None) -> None:
@@ -49,6 +76,7 @@ def render() -> None:
 
         if not history:
             st.markdown(tr("interview.intro", total=INTERVIEW_LENGTH))
+            _options()
             if st.button(tr("interview.start"), type="primary", icon=":material/play_arrow:", key="start_button"):
                 _run_turn()
             return

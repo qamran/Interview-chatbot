@@ -34,7 +34,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
 2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer.
-4. **Options**: difficulty (easy / medium / hard), interviewer persona (strict / neutral / friendly).
+4. **Options**: difficulty (easy / medium / hard) and interviewer style (friendly / neutral / strict), chosen in the interview section before it starts.
 5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
 
 ### Layout
@@ -64,8 +64,8 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 
 | Level | # | Task | Status |
 |---|---|---|---|
-| Easy | 4 | Difficulty levels | ⬜ |
-| Easy | 7 | Interviewer personas | ⬜ |
+| Easy | 4 | Difficulty levels | ✅ |
+| Easy | 7 | Interviewer personas | ✅ |
 | Easy | 8 | Tune a model setting and compare | ⬜ |
 | Medium | 1 | Model settings UI | 🟨 |
 | Medium | 2 | ≥2 structured JSON output formats | 🟨 |
@@ -96,6 +96,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | **Single-page website**: sections on one page, developer settings in the sidebar behind a Developer mode toggle | The brief says "implement a single-page website". Medium #9 separation kept via the toggle. |
 | 2026-10-01 | Language support for AI responses **and** all UI text (en, de, fr, es, ur, ar) | User request; communication must follow the selected language whatever the JD language. |
 | 2026-10-01 | Errors carry i18n keys (`LocalizedError`) | Logic in `src/` stays language-independent; the UI translates at display time. |
+| 2026-10-01 | Difficulty and persona as user options (not developer mode), chosen before the interview and locked once it starts | They change the interview experience, not LLM internals, so users should see them. The system prompt is rebuilt every turn, so changing them mid-interview would switch style halfway. One template per technique takes the guide as a parameter, so no extra prompts are needed. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
@@ -121,6 +122,7 @@ uv run pytest
 - The model is instructed to answer in the selected language; this is not enforced by code, so occasional mixed-language output is possible.
 - Prompt-injection detection is strongest in English; other languages have basic patterns only.
 - The job-description check is looser with multilingual keywords (e.g. `poste`, `profil`, `candidat` also match inside English words); the system-prompt guardrail still refuses off-topic requests.
+- Difficulty and persona are shown in the interview section, after the JD analysis, so the analysis itself always uses the values set at that time (default medium / neutral); the interview questions and feedback use the chosen values.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements
