@@ -156,6 +156,18 @@ STRINGS: dict[str, dict[str, str]] = {
     "persona.friendly": {"en": "Friendly", "de": "Freundlich", "fr": "Bienveillant", "es": "Amable", "ur": "دوستانہ", "ar": "ودود"},
     "persona.neutral": {"en": "Neutral", "de": "Neutral", "fr": "Neutre", "es": "Neutral", "ur": "غیر جانبدار", "ar": "محايد"},
     "persona.strict": {"en": "Strict", "de": "Streng", "fr": "Exigeant", "es": "Estricto", "ur": "سخت", "ar": "صارم"},
+    "interview.download": {"en": "Download transcript", "de": "Protokoll herunterladen", "fr": "Télécharger la transcription", "es": "Descargar transcripción", "ur": "ٹرانسکرپٹ ڈاؤن لوڈ کریں", "ar": "تنزيل النص"},
+    "transcript.title": {"en": "Mock interview transcript", "de": "Protokoll des Probeinterviews", "fr": "Transcription de l'entretien d'entraînement", "es": "Transcripción de la entrevista de práctica", "ur": "مشقی انٹرویو کا ٹرانسکرپٹ", "ar": "نص المقابلة التجريبية"},
+    "transcript.meta": {
+        "en": "**Field:** {field} · **Difficulty:** {difficulty} · **Interviewer style:** {persona} · **Date:** {date}",
+        "de": "**Fachgebiet:** {field} · **Schwierigkeit:** {difficulty} · **Interviewer-Stil:** {persona} · **Datum:** {date}",
+        "fr": "**Domaine :** {field} · **Difficulté :** {difficulty} · **Style du recruteur :** {persona} · **Date :** {date}",
+        "es": "**Área:** {field} · **Dificultad:** {difficulty} · **Estilo del entrevistador:** {persona} · **Fecha:** {date}",
+        "ur": "**شعبہ:** {field} · **مشکل کی سطح:** {difficulty} · **انٹرویو لینے والے کا انداز:** {persona} · **تاریخ:** {date}",
+        "ar": "**المجال:** {field} · **مستوى الصعوبة:** {difficulty} · **أسلوب المُحاوِر:** {persona} · **التاريخ:** {date}",
+    },
+    "transcript.interviewer": {"en": "Interviewer", "de": "Interviewer", "fr": "Recruteur", "es": "Entrevistador", "ur": "انٹرویو لینے والا", "ar": "المُحاوِر"},
+    "transcript.you": {"en": "You", "de": "Du", "fr": "Vous", "es": "Tú", "ur": "آپ", "ar": "أنت"},
     "interview.start": {"en": "Start interview", "de": "Interview starten", "fr": "Commencer l'entretien", "es": "Empezar la entrevista", "ur": "انٹرویو شروع کریں", "ar": "ابدأ المقابلة"},
     "interview.done": {
         "en": "Interview complete. Review your feedback above, or restart to practise again.",

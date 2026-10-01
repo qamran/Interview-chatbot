@@ -1,7 +1,7 @@
 import streamlit as st
 
 from src import config
-from src.interview import answers_given, interview_turn
+from src.interview import answers_given, interview_turn, transcript_markdown
 from src.prompts import INTERVIEW_LENGTH
 from src.ui import current_options, domain_label, handle_errors, label_func, reset_interview, tr
 
@@ -68,6 +68,18 @@ def render() -> None:
                     total=INTERVIEW_LENGTH,
                 )
             )
+            if history:
+                # on_click="ignore": downloading must not rerun the page.
+                st.download_button(
+                    tr("interview.download"),
+                    data=transcript_markdown(history, current_options()),
+                    file_name="interview-transcript.md",
+                    mime="text/markdown",
+                    icon=":material/download:",
+                    type="tertiary",
+                    on_click="ignore",
+                    key="transcript_download",
+                )
             if history and st.button(
                 tr("interview.restart"), icon=":material/restart_alt:", type="tertiary", key="restart_button"
             ):

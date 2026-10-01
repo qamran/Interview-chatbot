@@ -5,6 +5,7 @@ check rate limit -> build messages -> generate -> check output -> render.
 """
 
 from dataclasses import dataclass, field, replace
+from datetime import date
 from typing import Any
 
 from src import config, security
@@ -130,6 +131,27 @@ def api_history(history: list[dict]) -> list[dict]:
 
 def answers_given(history: list[dict]) -> int:
     return sum(1 for item in history if item["role"] == "user")
+
+
+def transcript_markdown(history: list[dict], options: PrepOptions, day: date | None = None) -> str:
+    """The interview as a Markdown document for download (Hard #1).
+
+    Uses `display` (what the user saw), not `content`: content holds the
+    raw JSON and the <candidate_answer> delimiters sent to the model.
+    """
+    lang = options.language
+    meta = t(
+        "transcript.meta", lang,
+        field=f"domain.{options.domain}",
+        difficulty=f"difficulty.{options.difficulty}",
+        persona=f"persona.{options.persona}",
+        date=(day or date.today()).isoformat(),
+    )
+    parts = [f"# {t('transcript.title', lang)}", meta]
+    for item in history:
+        speaker = t("transcript.you" if item["role"] == "user" else "transcript.interviewer", lang)
+        parts.append(f"---\n\n**{speaker}:**\n\n{item['display']}")
+    return "\n\n".join(parts) + "\n"
 
 
 def interview_turn(

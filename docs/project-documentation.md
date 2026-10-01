@@ -45,7 +45,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
 2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
-3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer.
+3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer. The transcript can be downloaded as Markdown at any point.
 4. **Options**: difficulty (easy / medium / hard) and interviewer style (friendly / neutral / strict), chosen in the interview section before it starts.
 5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
 
@@ -84,7 +84,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Medium | 3 | Prompt price calculation | ⬜ |
 | Medium | 6 | JD field / RAG | ⬜ |
 | Medium | 9 | Separate developer settings from user experience | ✅ |
-| Hard | 1 | Full chatbot (mock interview) | 🟨 |
+| Hard | 1 | Full chatbot (mock interview) | ✅ |
 | Hard | 5 | LLM-as-a-judge evaluation | ⬜ |
 
 Bonus target: ≥2 medium + ≥1 hard.

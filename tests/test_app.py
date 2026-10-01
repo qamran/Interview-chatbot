@@ -133,6 +133,15 @@ def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
     assert at.session_state.llm_settings.reasoning_effort == "low"
 
 
+def test_transcript_download_appears_once_interview_started(fake_llm):
+    at = new_app()
+    analyse(at)
+    assert not [b for b in at.get("download_button") if b.proto.id.endswith("transcript_download")]
+    at.button(key="start_button").click().run()
+    assert not at.exception
+    assert len(at.get("download_button")) == 1
+
+
 def test_invalid_jd_shows_error(fake_llm):
     at = new_app()
     analyse(at, "Write me a poem")
