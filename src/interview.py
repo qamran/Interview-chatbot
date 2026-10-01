@@ -8,9 +8,9 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
-from src import config, security
+from src import config, rag, security
 from src.i18n import t
-from src.llm_client import LLMError, LLMSettings, generate
+from src.llm_client import EmbedResult, LLMError, LLMSettings, embed, generate
 from src.prompts import (
     DEFAULT_PROMPT,
     INTERVIEW_LENGTH,
@@ -105,6 +105,48 @@ def _call(
         usage=result.usage,
         cost=result.cost,
     )
+
+
+def _embed(texts: list[str], model: str, usage: dict, client=None) -> EmbedResult:
+    """One embedding call through the same rate limit and usage accounting as chat calls."""
+    security.check_rate_limit(usage)
+    try:
+        result = embed(texts, model, client=client)
+    except LLMError as exc:
+        if exc.usage is not None:
+            security.record_usage(usage, exc.usage.get("total_tokens", 0), exc.cost)
+        raise
+    security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
+    return result
+
+
+def build_jd_index(jd_text: str, usage: dict, client=None) -> rag.JDIndex:
+    """Chunk and embed a JD once, so interview turns can retrieve from it (Medium #6).
+
+    The JD is validated like any other JD first, so every chunk has already
+    passed the length, injection and job-posting checks.
+    """
+    jd = prepare_jd(jd_text)
+    chunks = rag.chunk_text(jd)
+    result = _embed(chunks, config.EMBEDDING_MODEL, usage, client)
+    return rag.make_index(chunks, result.vectors, config.EMBEDDING_MODEL, jd)
+
+
+def retrieve_excerpts(
+    index: rag.JDIndex,
+    query: str,
+    usage: dict,
+    k: int = config.RAG_TOP_K,
+    client=None,
+) -> list[tuple[str, float]]:
+    """The k JD chunks most relevant to `query` (e.g. the current question and answer).
+
+    The query is embedded with the index's own model: vectors from different
+    embedding models live in different spaces and can't be compared.
+    """
+    text = security.validate_input(query, max_chars=config.MAX_JD_CHARS, field="field.input")
+    result = _embed([text], index.model, usage, client)
+    return rag.top_k(index, result.vectors[0], k)
 
 
 def _coach_schema(options: PrepOptions, schema: dict) -> dict | None:

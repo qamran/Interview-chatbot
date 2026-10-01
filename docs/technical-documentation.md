@@ -62,7 +62,8 @@ sprint1_project/
 │   ├── jd_loader.py
 │   ├── ui.py
 │   ├── i18n.py
-│   └── pricing.py          # live model prices + cost calculation (Medium #3)
+│   ├── pricing.py          # live model prices + cost calculation (Medium #3)
+│   └── rag.py              # JD chunking + similarity search (Medium #6)
 ├── tests/                  # one test file per module + test_app.py (AppTest)
 ├── docs/
 │   ├── project-documentation.md
@@ -132,6 +133,8 @@ Use cases called by the sections. `_call()` takes the JSON schema to request (or
 | `Turn` | dataclass: `raw, display, parsed, usage, cost, finished, blocked` | One model response. `raw` goes back into conversation history; `display` is Markdown for the UI; `blocked` = output check replaced it. |
 | `prepare_jd` | `prepare_jd(text) -> str` | Validates JD length (`MIN_JD_CHARS`–`MAX_JD_CHARS`), injection and that it looks like a job posting. |
 | `analyse_jd` | `analyse_jd(jd_text, options, settings, usage, client=None) -> Turn` | JD analysis + prep strategy. Requests `JD_ANALYSIS_SCHEMA` when the prompt uses JSON. |
+| `build_jd_index` | `build_jd_index(jd_text, usage, client=None) -> rag.JDIndex` | Medium #6: validates the JD (`prepare_jd`), splits it with `rag.chunk_text`, embeds all chunks in one call with `EMBEDDING_MODEL`, returns the in-memory index. Rate limit and usage like a chat call (`_embed()`). |
+| `retrieve_excerpts` | `retrieve_excerpts(index, query, usage, k=RAG_TOP_K, client=None) -> list[tuple[str, float]]` | Medium #6: embeds `query` with the **index's** model (vectors from different models can't be compared) and returns the `k` most similar chunks with their cosine similarity, best first. |
 | `judge_settings` | `judge_settings(settings) -> LLMSettings` | Fixed judge settings (Hard #5): `JUDGE_MODEL`, `JUDGE_REASONING_EFFORT`, `JUDGE_MAX_TOKENS`, `JUDGE_TEMPERATURE`; only the `seed` comes from the developer settings. The judge stays constant while the compared prompt/effort changes. |
 | `lab_runs` | `lab_runs(requested) -> int` | Clamps the Prompt lab's runs per option to 1–`LAB_MAX_RUNS` (widget limits are only enforced in the browser). |
 | `run_seed` | `run_seed(seed, index) -> int \| None` | Seed for run `index` (0-based) of a repeated comparison: `None` stays `None`; otherwise `(seed + index) % 2**31`. A fixed seed on every run would repeat one sample, so the offset keeps runs different while the whole comparison reproduces from one seed. Run 0 uses the seed itself. |
@@ -158,6 +161,8 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 | `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
 | `build_request` | `build_request(messages, settings, allowed_models=None) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS` (or in `allowed_models` when given; only the judge widens it); adds `temperature` / `seed` only when set, `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
 | `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None, allowed_models=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`. Rejects a response cut off at `max_tokens` (`finish_reason == "length"` → `err.truncated`) and empty output (`err.no_text`); parses JSON (tolerates code fences). These post-response errors carry the call's usage and cost. `client` is injectable for tests. |
+| `EmbedResult` | dataclass: `vectors: list[list[float]], model, usage: dict, cost: float \| None` | Normalised embedding result: one vector per input text, in input order. `usage` has `prompt_tokens` and `total_tokens` only (embeddings have no output tokens). |
+| `embed` | `embed(texts: list[str], model=EMBEDDING_MODEL, client=None) -> EmbedResult` | Medium #6: the only embeddings entry point. Rejects models not in `EMBEDDING_MODELS`; maps SDK errors like `generate` (shared `_api_errors()`); sorts vectors by `index`; a vector count that doesn't match the inputs raises a billed `err.empty_response`. Cost from live prices like chat calls. |
 
 ### `src/prompts.py`
 
@@ -181,6 +186,20 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `JUDGE_TEMPLATE` | `str` | Judge system prompt: impartial evaluator, the required JD-analysis parts (`_JD_ANALYSIS_PARTS`, shared with the coach prompts), the rubric, reason before score, quality not length, don't guess the source, tagged text is data. Not in `SYSTEM_PROMPTS`: it is a measuring tool, not a coaching technique. |
 | `build_judge_system_prompt` | `build_judge_system_prompt(domain, language) -> str` | Judge template + `GUARDRAIL_INSTRUCTIONS` + `LANGUAGE_RULE` (last), so reasons come back in the selected language. |
 | `build_judge_messages` | `build_judge_messages(jd_text, analysis, domain, language) -> list[dict]` | `[system, user]`; the JD in `<job_description>` and the judged analysis in `<analysis_to_judge>` (model output generated from user input, so treated as data). |
+
+### `src/rag.py`
+
+Medium #6. Pure functions (numpy, no API calls), so everything is testable offline; embedding calls happen in `interview.py` through `llm_client.embed()`. Tests: `tests/test_rag.py`.
+
+| Function / class | Signature | Description |
+|---|---|---|
+| `JDIndex` | dataclass: `chunks: list[str], vectors: np.ndarray, model: str, jd_text: str` | One JD's chunks and their unit-length vectors (one row per chunk), the embedding model used, and the JD text (to detect a stale index). |
+| `chunk_text` | `chunk_text(text, size=RAG_CHUNK_CHARS, overlap=RAG_CHUNK_OVERLAP) -> list[str]` | Packs whole lines (JD bullets, headings) into chunks of at most `size` characters; lines longer than a chunk are split at word boundaries. The last lines of a chunk, up to `overlap` characters, start the next chunk, so a section heading stays with its bullets. |
+| `normalise` | `normalise(vectors) -> np.ndarray` | Scales each vector to length 1 (zero vectors stay zero), so a dot product is the cosine similarity. |
+| `make_index` | `make_index(chunks, vectors, model, jd_text) -> JDIndex` | Builds an index with normalised vectors. |
+| `top_k` | `top_k(index, query_vector, k=RAG_TOP_K) -> list[tuple[str, float]]` | The `k` chunks with the highest cosine similarity to the query, best first. |
+| `format_excerpts` | `format_excerpts(results) -> str` | Numbered chunks (`[1] …`) for the prompt, without scores. |
+| `is_stale` | `is_stale(index, jd_text) -> bool` | True if there is no index or it was built from a different JD (whitespace-only changes ignored). |
 
 ### `src/jd_loader.py`
 
@@ -216,7 +235,7 @@ Medium #3. Prices come from the public OpenRouter models endpoint (no API key, n
 | Function / object | Signature | Description |
 |---|---|---|
 | `ModelPricing` | frozen dataclass: `prompt, completion` | USD per input / output token. Reasoning tokens are billed as output. |
-| `fetch_pricing` | `fetch_pricing() -> dict[str, ModelPricing]` | GET `OPENROUTER_MODELS_URL`; keeps only `ALLOWED_MODELS` and `JUDGE_ONLY_MODELS`. |
+| `fetch_pricing` | `fetch_pricing() -> dict[str, ModelPricing]` | GET `OPENROUTER_MODELS_URL` (chat) and `OPENROUTER_EMBEDDING_MODELS_URL` (embeddings, input price only); keeps only `ALLOWED_MODELS`, `JUDGE_ONLY_MODELS` and `EMBEDDING_MODELS`. |
 | `get_model_pricing` | `get_model_pricing(model: str) -> ModelPricing \| None` | Cached price (refreshed every `PRICING_CACHE_SECONDS`). On failure keeps old prices, retries after `PRICING_RETRY_SECONDS`, and returns `None` if there are none. |
 | `calculate_cost` | `calculate_cost(usage: dict, pricing: ModelPricing) -> float` | `prompt_tokens × prompt + completion_tokens × completion`. Verified live: matched OpenRouter's billed cost exactly. |
 | `per_million` | `per_million(price_per_token: float) -> float` | For display (prices are easier to read per 1M tokens). |
@@ -257,7 +276,10 @@ Constants only, no logic. See **Configuration** below.
 | `APP_TITLE` | `Interview Prep Coach` | App name in the UI. |
 | `DEFAULT_MODEL` | `openai/gpt-5-mini` | Default chat model. |
 | `ALLOWED_MODELS` | `openai/gpt-5-mini`, `openai/gpt-5-nano`, `openai/gpt-5` | Sprint 1 allow-list; `build_request` rejects anything else. |
-| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | For RAG features (V2). |
+| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | Embedding model for JD retrieval (Medium #6): the brief's default, the cheapest ($0.01 per 1M tokens) and the longest input (32k tokens). |
+| `EMBEDDING_MODELS` | `qwen/qwen3-embedding-8b`, `openai/text-embedding-3-small`, `openai/text-embedding-3-large` | Embedding allow-list from the brief; `embed()` rejects anything else. All three verified working on the account on 2026-10-01. |
+| `OPENROUTER_EMBEDDING_MODELS_URL` | `{OPENROUTER_BASE_URL}/embeddings/models` | Embedding models and prices (they are not in `/models`). |
+| `RAG_CHUNK_CHARS` / `RAG_CHUNK_OVERLAP` / `RAG_TOP_K` | `500` / `100` / `3` | Chunk size and overlap in characters, and how many chunks a retrieval returns. A 1,257-character JD gives 3 chunks (intro, responsibilities, requirements). |
 | `IMAGE_MODEL` | `google/gemini-2.5-flash-image` | For image generation (V2). |
 | `DEFAULT_TEMPERATURE` | `None` | `None` = model default. The allowed GPT-5 models do not list `temperature` in OpenRouter's `supported_parameters`, so it is ignored. |
 | `DEFAULT_SEED` | `None` | `None` = no seed. A seed makes repeated runs (mostly) reproducible; supported by all allowed models. |
@@ -338,6 +360,7 @@ The regex filters are heuristic and can be bypassed; the layers are meant to wor
 | `python-dotenv` | Load `.env` |
 | `pypdf` | Extract text from uploaded PDF job descriptions |
 | `python-docx` | Extract text from uploaded DOCX job descriptions |
+| `numpy` | Vector maths for JD retrieval (cosine similarity, Medium #6). Already installed through Streamlit; declared directly because `src/rag.py` imports it. |
 | `pytest` (dev) | Tests |
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new ones with `uv add <package>`.
@@ -354,6 +377,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 26 (Medium #6, part 1): **JD retrieval core**, no UI yet: `embed()` + `EmbedResult` in `llm_client.py` (SDK error mapping shared via `_api_errors()`); new `src/rag.py` (`JDIndex`, `chunk_text`, `normalise`, `make_index`, `top_k`, `format_excerpts`, `is_stale`); `build_jd_index()`, `retrieve_excerpts()` in `interview.py`; `fetch_pricing()` also reads `/embeddings/models`; config `EMBEDDING_MODELS`, `OPENROUTER_EMBEDDING_MODELS_URL`, `RAG_*`; dependency `numpy`. 447 tests. |
 | 2026-10-01 | Step 25: judge switched to **`google/gemini-3.8-flash`** (temperature 0, reasoning effort low; judge-only). `JUDGE_SCHEMA` score is a plain integer (an integer `enum` made Gemini return empty objects); `judge_scores()` validates the range and skips bad values. Third live judge run recorded in `docs/prompt-experiments.md`. 427 tests. |
 | 2026-10-01 | Hard #5 marked done in the requirements tracker and dev plan (docs only). |
 | 2026-10-01 | Step 24: judge switched to **`openai/gpt-4o-mini`** (organiser-approved; `openai/gpt-4o` is also blocked by the guardrail): `JUDGE_ONLY_MODELS`, `JUDGE_TEMPERATURE` (0), `JUDGE_REASONING_EFFORT` `None`; `build_request()` / `generate()` / `_call()` take `allowed_models`, used only by `judge_output()`; `fetch_pricing()` also prices judge-only models. Second live judge run recorded in `docs/prompt-experiments.md`. 426 tests. |

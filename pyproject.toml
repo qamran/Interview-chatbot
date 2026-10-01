@@ -3,6 +3,7 @@ name = "interview-prep"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.5.3",
     "openai>=3.22.1",
     "pypdf>=6.19.0",
     "python-docx>=1.2.0",

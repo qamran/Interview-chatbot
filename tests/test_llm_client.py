@@ -5,7 +5,7 @@ import openai
 import pytest
 
 from src import config
-from src.llm_client import LLMError, LLMSettings, build_request, generate
+from src.llm_client import LLMError, LLMSettings, build_request, embed, generate
 
 MESSAGES = [
     {"role": "system", "content": "You are an interview coach."},
@@ -136,3 +136,51 @@ def test_missing_api_key_raises(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with pytest.raises(LLMError):
         generate(MESSAGES)
+
+
+# --- Embeddings (Medium #6) -------------------------------------------------
+
+def fake_embed_client(vectors, indexes=None, usage=True):
+    indexes = indexes if indexes is not None else range(len(vectors))
+    response = SimpleNamespace(
+        model="qwen/qwen3-embedding-8b",
+        data=[SimpleNamespace(index=i, embedding=v) for i, v in zip(indexes, vectors)],
+        usage=SimpleNamespace(prompt_tokens=12, total_tokens=12, cost=1.2e-7) if usage else None,
+    )
+    client = MagicMock()
+    client.embeddings.create.return_value = response
+    return client
+
+
+def test_embed_returns_vectors_usage_and_cost():
+    client = fake_embed_client([[0.1, 0.2], [0.3, 0.4]])
+    result = embed(["a", "b"], client=client)
+    assert result.vectors == [[0.1, 0.2], [0.3, 0.4]]
+    assert result.usage == {"prompt_tokens": 12, "total_tokens": 12}
+    assert result.cost == 1.2e-7  # prices unavailable in tests: OpenRouter's figure
+    kwargs = client.embeddings.create.call_args.kwargs
+    assert kwargs["model"] == config.EMBEDDING_MODEL and kwargs["input"] == ["a", "b"]
+
+
+def test_embed_restores_input_order():
+    client = fake_embed_client([[2.0], [1.0]], indexes=[1, 0])
+    assert embed(["first", "second"], client=client).vectors == [[1.0], [2.0]]
+
+
+def test_embed_rejects_models_outside_the_embedding_list():
+    with pytest.raises(LLMError, match="not on the allowed list"):
+        embed(["a"], model="openai/gpt-5-mini", client=fake_embed_client([[1.0]]))
+
+
+def test_embed_missing_vectors_is_a_billed_error():
+    with pytest.raises(LLMError) as exc:
+        embed(["a", "b"], client=fake_embed_client([[1.0]]))
+    assert exc.value.usage == {"prompt_tokens": 12, "total_tokens": 12}
+
+
+def test_embed_wraps_api_errors():
+    client = MagicMock()
+    client.embeddings.create.side_effect = openai.APIConnectionError(request=MagicMock())
+    with pytest.raises(LLMError) as exc:
+        embed(["a"], client=client)
+    assert exc.value.usage is None

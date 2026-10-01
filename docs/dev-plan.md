@@ -35,7 +35,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 12 | Full settings UI (incl. seed), clean dev/user separation | Medium #1, #9 | ✅ |
 | 13 | Structured JSON outputs (≥2 formats) rendered in UI; JSON prompt is the default | Medium #2 | ✅ |
 | 14 | Prompt price calculation from OpenRouter models endpoint | Medium #3 | ✅ |
-| 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | ⬜ |
+| 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | 🟨 |
 | 16 | Full chatbot polish (history, restart, export) | Hard #1 | ✅ |
 | 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | ✅ |
 

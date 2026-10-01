@@ -19,22 +19,29 @@ def test_per_million():
     assert per_million(0.25e-6) == pytest.approx(0.25)
 
 
-def test_fetch_pricing_parses_endpoint_and_keeps_allowed_models(monkeypatch):
-    body = {"data": [
-        {"id": "openai/gpt-5-mini", "pricing": {"prompt": "0.00000025", "completion": "0.000002"}},
-        {"id": "some/other-model", "pricing": {"prompt": "1", "completion": "1"}},
-    ]}
-    seen = {}
+def test_fetch_pricing_parses_both_endpoints_and_keeps_allowed_models(monkeypatch):
+    bodies = {
+        config.OPENROUTER_MODELS_URL: {"data": [
+            {"id": "openai/gpt-5-mini", "pricing": {"prompt": "0.00000025", "completion": "0.000002"}},
+            {"id": "some/other-model", "pricing": {"prompt": "1", "completion": "1"}},
+        ]},
+        # Embedding models are listed separately and have no output price.
+        config.OPENROUTER_EMBEDDING_MODELS_URL: {"data": [
+            {"id": "qwen/qwen3-embedding-8b", "pricing": {"prompt": "0.00000001"}},
+            {"id": "some/other-embedding", "pricing": {"prompt": "1"}},
+        ]},
+    }
 
     def fake_urlopen(url, timeout):
-        seen["url"] = url
-        return io.BytesIO(json.dumps(body).encode())
+        return io.BytesIO(json.dumps(bodies[url]).encode())
 
     monkeypatch.setattr(pricing.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setattr(pricing, "fetch_pricing", fetch_pricing)  # undo the conftest block
     prices = pricing.fetch_pricing()
-    assert seen["url"] == config.OPENROUTER_MODELS_URL
-    assert prices == {"openai/gpt-5-mini": ModelPricing(prompt=0.25e-6, completion=2e-6)}
+    assert prices == {
+        "openai/gpt-5-mini": ModelPricing(prompt=0.25e-6, completion=2e-6),
+        "qwen/qwen3-embedding-8b": ModelPricing(prompt=0.01e-6, completion=0.0),
+    }
 
 
 def test_prices_are_cached(monkeypatch):

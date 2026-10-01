@@ -22,14 +22,26 @@ class ModelPricing:
 _cache: dict = {"at": None, "prices": {}}
 
 
+def _list_models(url: str) -> list[dict]:
+    with urllib.request.urlopen(url, timeout=config.PRICING_TIMEOUT_SECONDS) as response:
+        return json.load(response)["data"]
+
+
 def fetch_pricing() -> dict[str, ModelPricing]:
-    """Current prices of the allowed (and judge-only) models from GET /models."""
-    with urllib.request.urlopen(config.OPENROUTER_MODELS_URL, timeout=config.PRICING_TIMEOUT_SECONDS) as response:
-        models = json.load(response)["data"]
+    """Current prices of the models the app may call (chat, judge-only, embeddings).
+
+    Chat models come from GET /models, embedding models from GET /embeddings/models.
+    """
+    wanted = {*config.ALLOWED_MODELS, *config.JUDGE_ONLY_MODELS, *config.EMBEDDING_MODELS}
+    models = _list_models(config.OPENROUTER_MODELS_URL) + _list_models(config.OPENROUTER_EMBEDDING_MODELS_URL)
     return {
-        m["id"]: ModelPricing(prompt=float(m["pricing"]["prompt"]), completion=float(m["pricing"]["completion"]))
+        m["id"]: ModelPricing(
+            prompt=float(m["pricing"]["prompt"]),
+            # Embedding models have input tokens only.
+            completion=float(m["pricing"].get("completion") or 0),
+        )
         for m in models
-        if m["id"] in config.ALLOWED_MODELS or m["id"] in config.JUDGE_ONLY_MODELS
+        if m["id"] in wanted
     }
 
 

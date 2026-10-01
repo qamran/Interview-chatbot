@@ -15,6 +15,21 @@ ALLOWED_MODELS = [
     "openai/gpt-5",
 ]
 EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
+EMBEDDING_MODELS = [
+    "qwen/qwen3-embedding-8b",
+    "openai/text-embedding-3-small",
+    "openai/text-embedding-3-large",
+]
+# Embedding models are listed (with prices) on their own endpoint.
+OPENROUTER_EMBEDDING_MODELS_URL = f"{OPENROUTER_BASE_URL}/embeddings/models"
+
+# JD retrieval (Medium #6). Chunks are a few bullet points each: small enough
+# that a retrieved chunk is about one topic, big enough to keep its context.
+# The overlap repeats the end of a chunk at the start of the next, so a
+# requirement split across a boundary is still found whole in one of them.
+RAG_CHUNK_CHARS = 500
+RAG_CHUNK_OVERLAP = 100
+RAG_TOP_K = 3
 IMAGE_MODEL = "google/gemini-2.5-flash-image"
 
 # Model settings. GPT-5 models are reasoning models: max_tokens includes the

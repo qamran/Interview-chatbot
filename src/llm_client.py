@@ -1,11 +1,12 @@
 """The only module that talks to the LLM API (OpenRouter via the openai SDK).
 
-Everything else calls `generate()`, so settings, cost tracking and a future
-switch to LangChain all live in one place.
+Everything else calls `generate()` (chat) or `embed()` (embeddings), so
+settings, cost tracking and a future switch to LangChain all live in one place.
 """
 
 import json
 import os
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -147,6 +148,21 @@ def _parse_json(text: str) -> Any:
         raise LLMError("err.invalid_json") from exc
 
 
+@contextmanager
+def _api_errors():
+    """Map SDK errors to LLMError keys, the same way for every endpoint."""
+    try:
+        yield
+    except openai.AuthenticationError as exc:
+        raise LLMError("err.auth") from exc
+    except openai.RateLimitError as exc:
+        raise LLMError("err.rate_limit") from exc
+    except openai.APITimeoutError as exc:
+        raise LLMError("err.timeout") from exc
+    except openai.APIError as exc:
+        raise LLMError("err.api") from exc
+
+
 def generate(
     messages: list[dict],
     settings: LLMSettings | None = None,
@@ -158,16 +174,8 @@ def generate(
     request = build_request(messages, settings, allowed_models)
     client = client or get_client()
 
-    try:
+    with _api_errors():
         response = client.chat.completions.create(**request)
-    except openai.AuthenticationError as exc:
-        raise LLMError("err.auth") from exc
-    except openai.RateLimitError as exc:
-        raise LLMError("err.rate_limit") from exc
-    except openai.APITimeoutError as exc:
-        raise LLMError("err.timeout") from exc
-    except openai.APIError as exc:
-        raise LLMError("err.api") from exc
 
     usage, reported_cost = _read_usage(response)
     cost = _cost(usage, settings.model, reported_cost)
@@ -194,4 +202,46 @@ def generate(
         usage=usage,
         cost=cost,
         reported_cost=reported_cost,
+    )
+
+
+@dataclass
+class EmbedResult:
+    vectors: list[list[float]]   # one vector per input text, in input order
+    model: str
+    usage: dict = field(default_factory=dict)
+    cost: float | None = None
+
+
+def embed(
+    texts: list[str],
+    model: str = config.EMBEDDING_MODEL,
+    client: openai.OpenAI | None = None,
+) -> EmbedResult:
+    """Turn texts into embedding vectors (Medium #6).
+
+    An embedding is a list of numbers that places a text by meaning, so texts
+    about the same topic get similar vectors. Embeddings bill input tokens only.
+    """
+    if model not in config.EMBEDDING_MODELS:
+        raise LLMError("err.model_not_allowed", model=model)
+    client = client or get_client()
+
+    with _api_errors():
+        response = client.embeddings.create(model=model, input=texts, extra_body={"usage": {"include": True}})
+
+    usage, reported_cost = {}, None
+    if response.usage is not None:
+        usage = {"prompt_tokens": response.usage.prompt_tokens, "total_tokens": response.usage.total_tokens}
+        reported_cost = getattr(response.usage, "cost", None)
+    cost = _cost(usage, model, reported_cost)
+    # Sort by index: the API does not promise to return vectors in input order.
+    data = sorted(response.data or [], key=lambda item: item.index)
+    if len(data) != len(texts):
+        raise _billed_error("err.empty_response", usage, cost)
+    return EmbedResult(
+        vectors=[list(item.embedding) for item in data],
+        model=getattr(response, "model", model),
+        usage=usage,
+        cost=cost,
     )
