@@ -37,10 +37,14 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 4. **Options**: difficulty (easy / medium / hard), interviewer persona (strict / neutral / friendly).
 5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
 
-### Developer pages
+### Layout
 
-- **Prompt Lab**: run several system prompts on the same input and compare results.
-- **Dev Settings**: model, temperature, max tokens, reasoning effort, prompt selection, cost display.
+A **single-page website** (as the brief requires): field → job analysis and plan → mock interview, one below the other. The sidebar holds the language picker and a **Developer mode** toggle.
+
+### Developer mode
+
+- **Settings** (sidebar): prompt technique, model, temperature, max tokens, reasoning effort, session usage and cost.
+- **Prompt lab** (bottom of the page): run several system prompts on the same input and compare results.
 
 ## 5. Requirements tracker
 
@@ -51,7 +55,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | # | Requirement | Status | Notes |
 |---|---|---|---|
 | 1 | Research the interview-prep approach | ✅ | JD analysis → strategy → mock interview; 4 domains. |
-| 2 | Plan the front-end | ✅ | Streamlit multipage app. |
+| 2 | Plan the front-end | ✅ | Streamlit single-page app. |
 | 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
 | 4 | ≥5 system prompts with different techniques | 🟨 | Zero-shot, few-shot, CoT, role/persona, structured JSON. Implemented + Prompt lab; live comparison still to run. |
 | 5 | ≥1 security guard | ✅ | Input validation, injection filter, topic guardrail, output checks + rate limit. |
@@ -79,16 +83,17 @@ Bonus target: ≥2 medium + ≥1 hard.
 |---|---|---|
 | 2026-09-30 | Streamlit (not Next.js) | Python-only; fast UI building. |
 | 2026-09-30 | uv for dependencies | Fast, reproducible (`uv.lock`). |
-| 2026-09-30 | Multipage layout | Clean split of user flow and developer pages (Medium #9); Prompt Lab for Required #4. |
+| 2026-09-30 | ~~Multipage layout~~ (superseded 2026-10-01) | Clean split of user flow and developer pages. Violated the brief's "single-page website" requirement. |
 | 2026-09-30 | `openai/gpt-5-mini` default | Course recommendation; good quality/cost balance. |
 | 2026-09-30 | openai SDK behind one wrapper; LangChain later | Transparent roles/parameters for learning; one file to change if LangChain is added. |
 | 2026-09-30 | Domain selector (IT, AI Eng, Data Sci, PM) | JD drives content; domain adds tuned examples and rubrics (Easy #2). |
 | 2026-09-30 | Core 5 prompting techniques | Covers Required #4 with clearly different techniques. |
 | 2026-09-30 | Four security guards | Defence in depth for Required #5 / Easy #3. |
 | 2026-09-30 | JD by paste or file upload (.txt/.pdf/.docx) | Users often have JDs as files; validated by type, size and content. |
-| 2026-09-30 | `st.navigation` + `app_pages/` instead of `pages/` | Streamlit's current recommended multipage pattern; legacy `pages/` auto-discovery can conflict. |
-| 2026-09-30 | Service layer `src/interview.py` | Keeps pages thin and runs every call through the same security pipeline. |
+| 2026-09-30 | ~~`st.navigation` + `app_pages/`~~ (superseded 2026-10-01) | Removed with the multipage layout. |
+| 2026-09-30 | Service layer `src/interview.py` | Keeps the UI thin and runs every call through the same security pipeline. |
 | 2026-09-30 | `role_persona` as default prompt | Placeholder until Prompt lab experiments pick the best technique. |
+| 2026-10-01 | **Single-page website**: sections on one page, developer settings in the sidebar behind a Developer mode toggle | The brief says "implement a single-page website". Medium #9 separation kept via the toggle. |
 | 2026-10-01 | Language support for AI responses **and** all UI text (en, de, fr, es, ur, ar) | User request; communication must follow the selected language whatever the JD language. |
 | 2026-10-01 | Errors carry i18n keys (`LocalizedError`) | Logic in `src/` stays language-independent; the UI translates at display time. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |

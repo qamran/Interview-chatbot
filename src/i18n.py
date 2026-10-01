@@ -8,13 +8,38 @@ from src import config
 
 STRINGS: dict[str, dict[str, str]] = {
     # --- Navigation and language selector ---------------------------------
-    "page.home": {"en": "Home", "de": "Start", "fr": "Accueil", "es": "Inicio", "ur": "ہوم", "ar": "الرئيسية"},
-    "page.analyse": {"en": "Analyse job", "de": "Stelle analysieren", "fr": "Analyser l'offre", "es": "Analizar oferta", "ur": "ملازمت کا تجزیہ", "ar": "تحليل الوظيفة"},
-    "page.interview": {"en": "Mock interview", "de": "Probeinterview", "fr": "Entretien blanc", "es": "Entrevista simulada", "ur": "فرضی انٹرویو", "ar": "مقابلة تجريبية"},
-    "page.prompt_lab": {"en": "Prompt lab", "de": "Prompt-Labor", "fr": "Labo de prompts", "es": "Laboratorio de prompts", "ur": "پرامپٹ لیب", "ar": "مختبر الأوامر"},
-    "page.dev_settings": {"en": "Dev settings", "de": "Entwickler-Einstellungen", "fr": "Paramètres développeur", "es": "Ajustes de desarrollador", "ur": "ڈویلپر سیٹنگز", "ar": "إعدادات المطوّر"},
-    "nav.developer": {"en": "Developer", "de": "Entwickler", "fr": "Développeur", "es": "Desarrollador", "ur": "ڈویلپر", "ar": "المطوّر"},
     "language": {"en": "Language", "de": "Sprache", "fr": "Langue", "es": "Idioma", "ur": "زبان", "ar": "اللغة"},
+
+    # --- Single-page sections ---------------------------------------------
+    "section.jd": {"en": "2. Analyse the job", "de": "2. Stelle analysieren", "fr": "2. Analyser l'offre", "es": "2. Analizar la oferta", "ur": "2. ملازمت کا تجزیہ", "ar": "2. تحليل الوظيفة"},
+    "section.interview": {"en": "3. Mock interview", "de": "3. Probeinterview", "fr": "3. Entretien blanc", "es": "3. Entrevista simulada", "ur": "3. فرضی انٹرویو", "ar": "3. مقابلة تجريبية"},
+    "section.prompt_lab": {"en": "Prompt lab", "de": "Prompt-Labor", "fr": "Labo de prompts", "es": "Laboratorio de prompts", "ur": "پرامپٹ لیب", "ar": "مختبر الأوامر"},
+    "dev.sidebar": {"en": "Developer", "de": "Entwickler", "fr": "Développeur", "es": "Desarrollador", "ur": "ڈویلپر", "ar": "المطوّر"},
+    "dev.mode": {"en": "Developer mode", "de": "Entwicklermodus", "fr": "Mode développeur", "es": "Modo desarrollador", "ur": "ڈویلپر موڈ", "ar": "وضع المطوّر"},
+    "dev.mode_help": {
+        "en": "Shows model settings, session usage and the Prompt lab. Candidates can leave this off.",
+        "de": "Zeigt Modelleinstellungen, Nutzung und das Prompt-Labor. Bewerber können dies ausgeschaltet lassen.",
+        "fr": "Affiche les paramètres du modèle, l'utilisation et le labo de prompts. Les candidats peuvent le laisser désactivé.",
+        "es": "Muestra los ajustes del modelo, el uso y el laboratorio de prompts. Los candidatos pueden dejarlo desactivado.",
+        "ur": "ماڈل سیٹنگز، استعمال اور پرامپٹ لیب دکھاتا ہے۔ امیدوار اسے بند رکھ سکتے ہیں۔",
+        "ar": "يعرض إعدادات النموذج والاستخدام ومختبر الأوامر. يمكن للمرشحين تركه متوقفًا.",
+    },
+    "lab.settings_caption": {
+        "en": "Model: `{model}` · Field: **{field}** · change them in the sidebar and above.",
+        "de": "Modell: `{model}` · Fachgebiet: **{field}** · änderbar in der Seitenleiste und oben.",
+        "fr": "Modèle : `{model}` · Domaine : **{field}** · modifiables dans la barre latérale et plus haut.",
+        "es": "Modelo: `{model}` · Área: **{field}** · cámbialos en la barra lateral y más arriba.",
+        "ur": "ماڈل: `{model}` · شعبہ: **{field}** · انہیں سائیڈ بار اور اوپر تبدیل کریں۔",
+        "ar": "النموذج: `{model}` · المجال: **{field}** · يمكن تغييرهما من الشريط الجانبي وفي الأعلى.",
+    },
+    "lab.jd_help": {
+        "en": "Defaults to the job description analysed above.",
+        "de": "Standardmäßig die oben analysierte Stellenbeschreibung.",
+        "fr": "Par défaut, l'offre analysée plus haut.",
+        "es": "Por defecto, la oferta analizada más arriba.",
+        "ur": "طے شدہ طور پر اوپر تجزیہ کی گئی ملازمت کی تفصیل۔",
+        "ar": "افتراضيًا وصف الوظيفة الذي تم تحليله في الأعلى.",
+    },
 
     # --- Domains ------------------------------------------------------------
     "domain.IT / Software": {"en": "IT / Software", "de": "IT / Software", "fr": "Informatique / Logiciel", "es": "TI / Software", "ur": "آئی ٹی / سافٹ ویئر", "ar": "تقنية المعلومات / البرمجيات"},
@@ -41,26 +66,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "ur": "سوالات، مثالیں اور اسکورنگ اسی شعبے کے مطابق ہیں۔",
         "ar": "الأسئلة والأمثلة والتقييم مصممة لهذا المجال.",
     },
-    "home.how": {"en": "2. How it works", "de": "2. So funktioniert es", "fr": "2. Comment ça marche", "es": "2. Cómo funciona", "ur": "2. یہ کیسے کام کرتا ہے", "ar": "2. كيف يعمل"},
-    "home.how_body": {
-        "en": "- :material/description: **Analyse job** — paste or upload a job description to get skills, likely questions, gaps to prepare and a step-by-step strategy.\n- :material/forum: **Mock interview** — answer technical and behavioural questions one at a time and get a score, strengths, improvements and a stronger answer.\n- At the end you get an overall summary and smart questions to ask your interviewer.",
-        "de": "- :material/description: **Stelle analysieren** — füge eine Stellenbeschreibung ein oder lade sie hoch und erhalte Fähigkeiten, wahrscheinliche Fragen, Lücken zur Vorbereitung und eine Schritt-für-Schritt-Strategie.\n- :material/forum: **Probeinterview** — beantworte technische und verhaltensbezogene Fragen nacheinander und erhalte eine Bewertung, Stärken, Verbesserungen und eine bessere Antwort.\n- Am Ende erhältst du eine Zusammenfassung und kluge Fragen an deine Interviewer.",
-        "fr": "- :material/description: **Analyser l'offre** — collez ou importez une offre d'emploi pour obtenir les compétences, les questions probables, les lacunes à combler et une stratégie étape par étape.\n- :material/forum: **Entretien blanc** — répondez aux questions techniques et comportementales une par une et recevez une note, vos points forts, des axes d'amélioration et une meilleure réponse.\n- À la fin, vous obtenez un bilan global et des questions pertinentes à poser au recruteur.",
-        "es": "- :material/description: **Analizar oferta** — pega o sube una oferta de empleo para obtener habilidades, preguntas probables, carencias a preparar y una estrategia paso a paso.\n- :material/forum: **Entrevista simulada** — responde preguntas técnicas y de comportamiento una a una y recibe una puntuación, fortalezas, mejoras y una respuesta mejor.\n- Al final obtienes un resumen general y preguntas inteligentes para hacer al entrevistador.",
-        "ur": "- :material/description: **ملازمت کا تجزیہ** — ملازمت کی تفصیل پیسٹ یا اپ لوڈ کریں اور مہارتیں، متوقع سوالات، تیاری کے لیے کمزوریاں اور مرحلہ وار حکمت عملی حاصل کریں۔\n- :material/forum: **فرضی انٹرویو** — تکنیکی اور رویے سے متعلق سوالات کے ایک ایک کر کے جواب دیں اور اسکور، خوبیاں، بہتری کی تجاویز اور بہتر جواب حاصل کریں۔\n- آخر میں آپ کو مجموعی خلاصہ اور انٹرویو لینے والے سے پوچھنے کے لیے اچھے سوالات ملتے ہیں۔",
-        "ar": "- :material/description: **تحليل الوظيفة** — الصق وصف الوظيفة أو ارفعه لتحصل على المهارات والأسئلة المتوقعة والفجوات التي يجب التحضير لها واستراتيجية خطوة بخطوة.\n- :material/forum: **مقابلة تجريبية** — أجب عن الأسئلة التقنية والسلوكية واحدًا تلو الآخر واحصل على تقييم ونقاط قوة وتحسينات وإجابة أفضل.\n- في النهاية تحصل على ملخص شامل وأسئلة ذكية لتطرحها على من يجري المقابلة.",
-    },
-    "home.start": {"en": "Get started", "de": "Loslegen", "fr": "Commencer", "es": "Empezar", "ur": "شروع کریں", "ar": "ابدأ"},
 
     # --- Shared captions ----------------------------------------------------
-    "common.field_caption": {
-        "en": "Field: **{field}** · change it on the Home page.",
-        "de": "Fachgebiet: **{field}** · auf der Startseite änderbar.",
-        "fr": "Domaine : **{field}** · modifiable sur la page d'accueil.",
-        "es": "Área: **{field}** · cámbiala en la página de inicio.",
-        "ur": "شعبہ: **{field}** · اسے ہوم صفحے پر تبدیل کریں۔",
-        "ar": "المجال: **{field}** · يمكنك تغييره من الصفحة الرئيسية.",
-    },
 
     # --- Analyse job --------------------------------------------------------
     "analyse.source": {"en": "Job description source", "de": "Quelle der Stellenbeschreibung", "fr": "Source de l'offre d'emploi", "es": "Origen de la oferta", "ur": "ملازمت کی تفصیل کا ذریعہ", "ar": "مصدر وصف الوظيفة"},
@@ -97,7 +104,6 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "analyse.reanalyse": {"en": "Re-analyse", "de": "Erneut analysieren", "fr": "Relancer l'analyse", "es": "Volver a analizar", "ur": "دوبارہ تجزیہ کریں", "ar": "أعد التحليل"},
     "analyse.plan": {"en": "Your preparation plan", "de": "Dein Vorbereitungsplan", "fr": "Votre plan de préparation", "es": "Tu plan de preparación", "ur": "آپ کا تیاری کا منصوبہ", "ar": "خطة التحضير الخاصة بك"},
-    "analyse.start_interview": {"en": "Start mock interview", "de": "Probeinterview starten", "fr": "Commencer l'entretien blanc", "es": "Empezar la entrevista simulada", "ur": "فرضی انٹرویو شروع کریں", "ar": "ابدأ المقابلة التجريبية"},
 
     # --- Mock interview -----------------------------------------------------
     "interview.need_jd": {
@@ -108,7 +114,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ur": "پہلے ملازمت کی تفصیل کا تجزیہ کریں تاکہ انٹرویو اس عہدے کے مطابق ہو۔",
         "ar": "حلّل وصف الوظيفة أولًا لتكون المقابلة مناسبة للدور.",
     },
-    "interview.go_analyse": {"en": "Analyse a job", "de": "Stelle analysieren", "fr": "Analyser une offre", "es": "Analizar una oferta", "ur": "ملازمت کا تجزیہ کریں", "ar": "حلّل وظيفة"},
     "interview.thinking": {"en": "The interviewer is thinking…", "de": "Der Interviewer denkt nach…", "fr": "Le recruteur réfléchit…", "es": "El entrevistador está pensando…", "ur": "انٹرویو لینے والا سوچ رہا ہے…", "ar": "المُحاوِر يفكّر…"},
     "interview.progress": {
         "en": "Field: **{field}** · Question {n} of {total}",
@@ -241,22 +246,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "ar": "شغّل التحليل بعدة أوامر نظام على وصف الوظيفة نفسه وقارن الجودة والرموز والتكلفة والسرعة. كل أمر هو استدعاء API مدفوع.",
     },
     "lab.prompts": {"en": "Prompts to compare", "de": "Zu vergleichende Prompts", "fr": "Prompts à comparer", "es": "Prompts a comparar", "ur": "موازنے کے لیے پرامپٹس", "ar": "الأوامر المراد مقارنتها"},
-    "lab.jd_help": {
-        "en": "Defaults to the job description from the Analyse job page.",
-        "de": "Standardmäßig die Stellenbeschreibung von der Seite „Stelle analysieren“.",
-        "fr": "Par défaut, l'offre de la page « Analyser l'offre ».",
-        "es": "Por defecto, la oferta de la página «Analizar oferta».",
-        "ur": "طے شدہ طور پر \"ملازمت کا تجزیہ\" صفحے والی تفصیل۔",
-        "ar": "افتراضيًا وصف الوظيفة من صفحة \"تحليل الوظيفة\".",
-    },
-    "lab.settings_caption": {
-        "en": "Model: `{model}` · Field: **{field}** · change on Dev settings / Home.",
-        "de": "Modell: `{model}` · Fachgebiet: **{field}** · änderbar in den Entwickler-Einstellungen / auf der Startseite.",
-        "fr": "Modèle : `{model}` · Domaine : **{field}** · modifiable dans Paramètres développeur / Accueil.",
-        "es": "Modelo: `{model}` · Área: **{field}** · cámbialos en Ajustes de desarrollador / Inicio.",
-        "ur": "ماڈل: `{model}` · شعبہ: **{field}** · ڈویلپر سیٹنگز / ہوم پر تبدیل کریں۔",
-        "ar": "النموذج: `{model}` · المجال: **{field}** · يمكن تغييرهما من إعدادات المطوّر / الرئيسية.",
-    },
     "lab.run": {"en": "Run comparison", "de": "Vergleich starten", "fr": "Lancer la comparaison", "es": "Ejecutar comparación", "ur": "موازنہ چلائیں", "ar": "تشغيل المقارنة"},
     "lab.running": {"en": "Running prompts…", "de": "Prompts laufen…", "fr": "Exécution des prompts…", "es": "Ejecutando prompts…", "ur": "پرامپٹس چل رہے ہیں…", "ar": "جارٍ تشغيل الأوامر…"},
     "lab.progress": {"en": "Ran {i} of {n}", "de": "{i} von {n} ausgeführt", "fr": "{i} sur {n} exécutés", "es": "{i} de {n} ejecutados", "ur": "{n} میں سے {i} مکمل", "ar": "تم تشغيل {i} من {n}"},

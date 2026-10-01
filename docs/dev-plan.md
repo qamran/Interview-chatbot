@@ -5,7 +5,7 @@
 
 ## Version 1 — all required tasks
 
-V1 scope: domain selection → JD (paste or upload) analysis → prep strategy → mock interview chat with feedback, ≥5 system prompts, 4 security guards, developer pages (Dev Settings, Prompt Lab).
+V1 scope: domain selection → JD (paste or upload) analysis → prep strategy → mock interview chat with feedback, ≥5 system prompts, 4 security guards, developer tools (settings, Prompt lab). Steps 6–8 originally built separate pages; step 11 converted them to a single page.
 
 | # | Step | Deliverables | Covers | Status |
 |---|---|---|---|---|
@@ -23,6 +23,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 
 | # | Step | Deliverables | Status |
 |---|---|---|---|
+| 11 | Single-page website | `sections/` render functions on one page; developer settings in the sidebar behind Developer mode; Prompt lab in developer mode; `app_pages/` removed; tests and docs | ✅ |
 | 10 | Language support | Selector on every page (en, de, fr, es, ur, ar); all UI text via `src/i18n.py`; AI responses in the selected language regardless of JD language; translated errors and JSON renderers; multilingual JD check; tests | ✅ |
 
 ## Version 2 — optional tasks (after V1 testing)

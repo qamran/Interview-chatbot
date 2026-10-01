@@ -8,7 +8,7 @@
 ## 1. Architecture
 
 ```
- Streamlit UI (app.py + app_pages/, helpers in src/ui.py)
+ Streamlit single page (app.py + sections/, helpers in src/ui.py)
         │  user input, settings (st.session_state)
         ▼
  src/interview.py ── use cases: analyse_jd(), interview_turn()
@@ -27,7 +27,7 @@
  Streamlit UI ── render result / chat turn
 ```
 
-**Rules:** only `src/llm_client.py` talks to the LLM API. Pages call `src/interview.py` and never import `openai` or build prompts themselves.
+**Rules:** only `src/llm_client.py` talks to the LLM API. Sections call `src/interview.py` and never import `openai` or build prompts themselves.
 
 ## 2. Tech stack
 
@@ -35,7 +35,7 @@
 |---|---|---|
 | Language | Python | 3.12+ (developed on 3.14) |
 | Package manager | uv | 0.12 |
-| UI | Streamlit (multipage) | ≥1.64 |
+| UI | Streamlit (single page) | ≥1.64 |
 | LLM API | OpenRouter via `openai` SDK | ≥3.22 |
 | Env loading | `python-dotenv` | ≥1.2 |
 | File parsing | `pypdf`, `python-docx` | ≥6.19, ≥1.2 |
@@ -45,13 +45,13 @@
 
 ```
 sprint1_project/
-├── app.py                  # entry point: st.navigation
-├── app_pages/
-│   ├── home.py
-│   ├── analyse_jd.py
-│   ├── mock_interview.py
-│   ├── prompt_lab.py       # developer
-│   └── dev_settings.py     # developer
+├── app.py                  # the single page
+├── sections/
+│   ├── developer.py        # sidebar
+│   ├── field.py
+│   ├── job.py
+│   ├── interview.py
+│   └── prompt_lab.py       # developer mode only
 ├── src/
 │   ├── config.py
 │   ├── llm_client.py
@@ -81,20 +81,20 @@ sprint1_project/
 
 ### UI
 
-Multipage app using `st.navigation` with an `app_pages/` folder (Streamlit's recommended pattern; the legacy `pages/` folder is not used). Navigation is at the top: user pages first, then a **Developer** section. UI tests: `tests/test_app.py` (`streamlit.testing.v1.AppTest`, LLM patched).
+**Single-page website**, as the brief requires: one URL, no navigation. `app.py` renders the sidebar and then the sections top to bottom. Each section is a `render()` function in `sections/`; sections end early with `return` (never `st.stop()`, which would hide later sections). Every widget has an explicit `key`. UI tests: `tests/test_app.py` (`streamlit.testing.v1.AppTest`, LLM patched).
 
 | File | Purpose |
 |---|---|
-| `app.py` | Entry point. Page config, `init_state()`, global language selector (before navigation so titles use the new language), translated navigation, page title. |
-| `app_pages/home.py` | Intro, field (domain) selection, how it works. Changing the field resets the interview. |
-| `app_pages/analyse_jd.py` | Paste text or upload a file → `analyse_jd()` → preparation plan; button to start the interview. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language and page switches. |
-| `app_pages/mock_interview.py` | Chat interview via `interview_turn()`: start, answer one question at a time, progress counter, restart, completion message. Requires a JD analysis. |
-| `app_pages/prompt_lab.py` | Developer: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
-| `app_pages/dev_settings.py` | Developer: prompt technique, model, reasoning effort, max tokens, optional temperature; session usage metrics. |
+| `app.py` | Page config, `init_state()`, sidebar (`developer.render()` first, so a language change applies to the whole run), title + intro, then sections in order; Prompt lab only in developer mode. |
+| `sections/developer.py` | Sidebar: language selector, **Developer mode** toggle (`dev_mode`). When on: prompt technique, model, reasoning effort, max tokens, optional temperature, session usage metrics (Medium #9). |
+| `sections/field.py` | 1. Field (domain) selection. Changing the field resets the interview. |
+| `sections/job.py` | 2. Paste text or upload a file → `analyse_jd()` → preparation plan. If the plan was made in another language than the current one, shows a translated notice with a **Re-analyse** button (reuses `jd_text`). Inputs use stable keys + `persist_state="session"` so they survive language switches and being hidden. |
+| `sections/interview.py` | 3. Chat interview via `interview_turn()`: start, one question at a time, progress counter, restart, completion message. Shows a hint until a JD is analysed. The chat input is inside the section container so it sits inline. |
+| `sections/prompt_lab.py` | Developer mode only: run `analyse_jd()` with several system prompts on one JD; table of tokens/cost/seconds and a tab per prompt. |
 
 ### `src/ui.py`
 
-Streamlit helpers shared by the pages.
+Streamlit helpers shared by the sections.
 
 | Function / object | Signature | Description |
 |---|---|---|
@@ -103,7 +103,7 @@ Streamlit helpers shared by the pages.
 | `tr` | `tr(key, **params) -> str` | Translates a UI string into the selected language. **All UI text goes through `tr`.** |
 | `label_func` | `label_func(prefix) -> Callable` | `format_func` for widgets that translates `prefix + option`. Captures the language at creation, because Streamlit may call `format_func` outside the script run. |
 | `domain_label` | `domain_label(domain) -> str` | Translated domain name for captions. |
-| `language_selector` | `language_selector() -> None` | Global language picker (native names); changing it resets a running interview. |
+| `language_selector` | `language_selector() -> None` | Language picker in the sidebar (native names, key `language_select`); changing it resets a running interview. |
 | `current_options` | `current_options(prompt_name=None) -> PrepOptions` | Builds `PrepOptions` (incl. `language`) from session state, optionally overriding the prompt. |
 | `reset_interview` | `reset_interview() -> None` | Clears interview history and the finished flag. |
 | `handle_errors` | context manager | Shows any `LocalizedError` translated into the selected language with `st.error`; any other exception shows a generic translated message (no stack traces). |
@@ -122,7 +122,7 @@ To add a language: add it to `config.LANGUAGES` and `config.LANGUAGE_LABELS`, ad
 
 ### `src/interview.py`
 
-Use cases called by the pages. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. Tests: `tests/test_interview.py`.
+Use cases called by the sections. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. Tests: `tests/test_interview.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
@@ -239,7 +239,7 @@ Constants only, no logic. See **Configuration** below.
 | `DEFAULT_TEMPERATURE` | `None` | `None` = model default. GPT-5 models are reasoning models and may ignore temperature. |
 | `DEFAULT_MAX_TOKENS` | `4000` | Output cap; for reasoning models it includes hidden reasoning tokens, so it needs headroom. |
 | `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
-| `REASONING_EFFORTS` | minimal, low, medium, high | Options in Dev Settings. |
+| `REASONING_EFFORTS` | minimal, low, medium, high | Options in the developer sidebar. |
 | `REQUEST_TIMEOUT_SECONDS` | `90` | SDK request timeout. |
 | `LANGUAGES` / `DEFAULT_LANGUAGE` | `en, de, fr, es, ur, ar` → English names / `en` | Supported languages; the English name is used in the prompt's language rule. |
 | `LANGUAGE_LABELS` | English, Deutsch, Français, Español, اردو, العربية | Native names shown in the selector. |
@@ -261,16 +261,17 @@ Initialised in `src/ui.py::init_state()`.
 |---|---|---|
 | `language` | `str` | Selected language code (global selector); default `en`. |
 | `domain` | `str` | Selected field (Home). |
-| `prompt_name` | `str` | Selected system prompt (Dev settings); default `role_persona`. |
+| `prompt_name` | `str` | Selected system prompt (developer sidebar); default `role_persona`. |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral` (UI controls in V2). |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
-| `jd_source` / `jd_draft` / `jd_file` | widget keys | Analyse page inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
+| `jd_source` / `jd_draft` / `jd_file` | widget keys | Job section inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
 | `lab_prompts` / `lab_jd` | widget keys | Prompt lab inputs; persist for the session. `lab_jd` is prefilled from `jd_text`. |
 | `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`. |
 | `interview_finished` | `bool` | Interview complete; chat input hidden. |
 | `lab_results` | `list[dict]` | Prompt lab results: `name, display, tokens, cost, seconds`. |
-| `llm_settings` | `LLMSettings` | Model settings from Dev settings. |
+| `llm_settings` | `LLMSettings` | Model settings from the developer sidebar. |
+| `dev_mode` | widget key | Developer mode toggle; shows developer settings and the Prompt lab. |
 | `usage` | `dict` | `requests`, `tokens`, `cost` counters for rate limiting and display. |
 
 ## 6. Security
@@ -321,5 +322,6 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 11: converted to a **single-page website** as the brief requires: `sections/` render functions replace `app_pages/` and `st.navigation`; developer settings move to the sidebar behind a Developer mode toggle; Prompt lab shown in developer mode. 288 tests. |
 | 2026-10-01 | Step 10 fixes: unsubmitted inputs survive language/page switches (stable keys + `persist_state`); JD analysis moved before the rules in the interview prompt so the language rule stays last; re-analyse notice for plans in another language. 297 tests. |
 | 2026-10-01 | Step 10: language support (en, de, fr, es, ur, ar) for AI responses and all UI text: `i18n.py`, `LocalizedError`, language rule in prompts, translated renderers, multilingual JD keywords and injection patterns, script-safe input cleaning. 287 tests. |

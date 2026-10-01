@@ -1,7 +1,7 @@
 """System prompts (Required #4) and message building.
 
 Five system prompts, one per technique, share the same task so they can be
-compared in the Prompt Lab. Role separation:
+compared in the Prompt lab. Role separation:
 - system    = coach instructions + guardrails
 - user      = the candidate's data (JD, answers), always wrapped in tags
 - assistant = the coach's previous turns in the interview

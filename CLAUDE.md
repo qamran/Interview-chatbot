@@ -20,7 +20,7 @@ Treat it as the source of truth; do not edit it.
 ## Tech stack
 
 - **Python** managed with **uv** (`pyproject.toml` + `uv.lock`). Never use pip directly.
-- **Streamlit** multipage app for the UI.
+- **Streamlit** **single-page** app for the UI. The brief requires a *single-page website*: never add pages, `st.navigation`, `st.Page` or `st.switch_page`.
 - **openai** Python SDK pointed at OpenRouter (`base_url="https://openrouter.ai/api/v1"`).
 - **pytest** for tests.
 - LangChain is **not** used yet — it is added later only for Hard #2 / RAG (see "LLM client rule").
@@ -38,16 +38,16 @@ uv add <package>                 # add a dependency
 
 ```
 sprint1_project/
-├── app.py                    # Entry point: page config, session state, st.navigation
-├── app_pages/                # NOT pages/ (legacy auto-discovery); registered in app.py
-│   ├── home.py               # Intro, domain selection
-│   ├── analyse_jd.py         # Paste/upload JD → analysis + prep strategy
-│   ├── mock_interview.py     # Chat-based mock interview with feedback
-│   ├── prompt_lab.py         # Developer: compare system prompts side by side
-│   └── dev_settings.py       # Developer: model, temperature, max tokens, etc.
+├── app.py                    # The single page: config, session state, renders sections in order
+├── sections/                 # One render() per section of the page
+│   ├── developer.py          # Sidebar: language picker, developer mode, model settings, usage
+│   ├── field.py              # 1. Domain selection
+│   ├── job.py                # 2. Paste/upload JD → analysis + prep strategy
+│   ├── interview.py          # 3. Chat-based mock interview with feedback
+│   └── prompt_lab.py         # Developer mode only: compare system prompts side by side
 ├── src/
 │   ├── llm_client.py         # The ONLY place that calls the LLM API
-│   ├── interview.py          # Use cases the pages call (analyse_jd, interview_turn)
+│   ├── interview.py          # Use cases the sections call (analyse_jd, interview_turn)
 │   ├── prompts.py            # System prompts (5+ techniques) + domain few-shot examples
 │   ├── security.py           # Input validation, injection filter, topic & output guards, rate limits
 │   ├── schemas.py            # Structured JSON output schemas + Markdown renderers
@@ -62,7 +62,8 @@ sprint1_project/
 └── TaskDescription.md
 ```
 
-Keep UI code in `app.py` / `app_pages/` and all logic in `src/`. Pages must stay thin: they call `src/interview.py`.
+Keep UI code in `app.py` / `sections/` and all logic in `src/`. Sections must stay thin: they call `src/interview.py`.
+Each section is a `render()` function; end it early with `return`, never `st.stop()` (that would hide the sections below). Give every widget an explicit `key`.
 
 ## LLM client rule
 
@@ -74,7 +75,7 @@ generate(messages: list[dict], settings: LLMSettings) -> LLMResult
 
 - Pages and other modules never import `openai` or call the API directly.
 - `LLMResult` carries the text (or parsed JSON), token usage, and cost.
-- This keeps one call path for settings, security and cost tracking, and lets LangChain replace the internals later without touching pages.
+- This keeps one call path for settings, security and cost tracking, and lets LangChain replace the internals later without touching the UI.
 
 ## Models
 
@@ -108,13 +109,13 @@ Each domain has its own few-shot examples and evaluation rubric in `src/prompts.
 ### Languages
 
 Supported: English, German, French, Spanish, Urdu, Arabic (`config.LANGUAGES`). The selected language applies to **all UI text and all AI responses**, whatever the JD's language.
-- Never hard-code user-facing text in pages: add a key to `src/i18n.py` with **every** language and use `tr()` (or `label_func()` for widget `format_func`).
+- Never hard-code user-facing text in the UI: add a key to `src/i18n.py` with **every** language and use `tr()` (or `label_func()` for widget `format_func`).
 - Errors raised in `src/` use i18n keys (`SecurityError("err.x", ...)`, `LLMError("err.x")`), never literal messages.
 - Prompts stay in English; `LANGUAGE_RULE` in `src/prompts.py` makes the model respond in the selected language.
 
 ### Developer vs user experience
 
-Users should never need to understand LLMs. Model choice, parameters and system-prompt selection live only on the developer pages (Prompt Lab, Dev Settings), not in the main user flow.
+Users should never need to understand LLMs. Model choice, parameters, system-prompt selection and the Prompt lab are only shown when **Developer mode** is switched on in the sidebar, never in the main user flow.
 
 ## Prompt engineering
 
@@ -126,7 +127,7 @@ Users should never need to understand LLMs. Model choice, parameters and system-
   5. Structured output (JSON)
 - Each prompt in `src/prompts.py` has a name, technique, description and the prompt text.
 - Clearly separate roles: **system** = instructions and guardrails, **user** = user input/JD, **assistant** = previous model turns.
-- The Prompt Lab compares techniques on the same input so the best one can be chosen and justified.
+- The Prompt lab compares techniques on the same input so the best one can be chosen and justified.
 - Record findings (which technique works best and why, effect of temperature etc.) in `docs/prompt-experiments.md`.
 
 ## Security (required)
@@ -159,8 +160,8 @@ Do the required tasks first. Then optional tasks, easy → hard.
 ## Coding conventions
 
 - Python 3.12+, type hints on public functions, small focused functions.
-- Constants and defaults in `src/config.py`, not scattered in pages.
-- Use `st.session_state` for chat history and settings shared across pages.
+- Constants and defaults in `src/config.py`, not scattered in the UI.
+- Use `st.session_state` for chat history and settings shared across sections and reruns.
 - Show friendly error messages in the UI for API errors; never show stack traces or raw API responses to users.
 - Comments explain *why*, not *what*.
 

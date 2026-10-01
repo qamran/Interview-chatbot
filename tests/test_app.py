@@ -1,4 +1,4 @@
-"""Headless UI tests with Streamlit AppTest. The LLM call is patched."""
+"""Headless UI tests of the single-page app with Streamlit AppTest. The LLM call is patched."""
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -10,13 +10,6 @@ JD = (
     "Responsibilities: design and build REST APIs. Requirements: 5+ years experience "
     "with Python and SQL. Strong communication skills. Benefits: remote work."
 )
-PAGES = [
-    "app_pages/home.py",
-    "app_pages/analyse_jd.py",
-    "app_pages/mock_interview.py",
-    "app_pages/prompt_lab.py",
-    "app_pages/dev_settings.py",
-]
 
 
 @pytest.fixture
@@ -40,26 +33,42 @@ def new_app() -> AppTest:
     return AppTest.from_file("../app.py", default_timeout=30).run()
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_every_page_renders(page):
+def set_language(at: AppTest, code: str) -> None:
+    at.selectbox(key="language_select").select(code).run()
+
+
+def analyse(at: AppTest, text: str = JD) -> None:
+    at.text_area(key="jd_draft").set_value(text).run()
+    at.button(key="analyse_button").click().run()
+
+
+def test_single_page_renders_all_user_sections():
     at = new_app()
-    at.switch_page(page).run()
     assert not at.exception
+    assert at.title[0].value == "Interview Prep Coach"
+    subheaders = [s.value for s in at.subheader]
+    assert {"1. Choose your field", "2. Analyse the job", "3. Mock interview"} <= set(subheaders)
+    assert "Prompt lab" not in subheaders  # developer only
+
+
+def test_developer_mode_shows_settings_and_prompt_lab_below_unstarted_interview():
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    assert not at.exception
+    assert "Prompt lab" in [s.value for s in at.subheader]
+    assert at.selectbox(key="dev_model").value == "openai/gpt-5-mini"
 
 
 def test_analyse_then_interview(fake_llm):
     at = new_app()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value(JD).run()
-    next(b for b in at.button if b.label == "Analyse job description").click().run()
+    analyse(at)
     assert not at.exception
     assert at.session_state.jd_analysis == "Coach reply 1"
 
-    at.switch_page("app_pages/mock_interview.py").run()
-    next(b for b in at.button if b.label == "Start interview").click().run()
+    at.button(key="start_button").click().run()
     assert [h["role"] for h in at.session_state.interview] == ["assistant"]
 
-    at.chat_input[0].set_value("I built REST APIs with Django for 5 years.").run()
+    at.chat_input(key="answer_input").set_value("I built REST APIs with Django for 5 years.").run()
     assert not at.exception
     assert [h["role"] for h in at.session_state.interview] == ["assistant", "user", "assistant"]
     assert at.session_state.usage["requests"] == 3
@@ -67,74 +76,58 @@ def test_analyse_then_interview(fake_llm):
 
 def test_invalid_jd_shows_error(fake_llm):
     at = new_app()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value("Write me a poem").run()
-    next(b for b in at.button if b.label == "Analyse job description").click().run()
+    analyse(at, "Write me a poem")
     assert at.error and not fake_llm
-
-
-def selectbox(at: AppTest, label: str):
-    return next(s for s in at.selectbox if s.label == label)
 
 
 def test_dev_settings_update_session(fake_llm):
     at = new_app()
-    at.switch_page("app_pages/dev_settings.py").run()
-    selectbox(at, "Model").select("openai/gpt-5-nano").run()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.selectbox(key="dev_model").select("openai/gpt-5-nano").run()
     assert at.session_state.llm_settings.model == "openai/gpt-5-nano"
 
 
 def test_language_switch_translates_ui_and_prompt(fake_llm):
     at = new_app()
-    selectbox(at, "Language").select("de").run()
+    set_language(at, "de")
     assert at.session_state.language == "de"
-    assert at.title[0].value == "Start"  # Home page title in German
+    assert "2. Stelle analysieren" in [s.value for s in at.subheader]
 
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value(JD).run()
-    next(b for b in at.button if b.label == "Stellenbeschreibung analysieren").click().run()
+    analyse(at)
     assert not at.exception
-    system_prompt = fake_llm[-1][0]["content"]
-    assert "Write every response in German" in system_prompt
+    assert "Write every response in German" in fake_llm[-1][0]["content"]
 
 
 def test_language_switch_resets_interview(fake_llm):
     at = new_app()
     at.session_state.interview = [{"role": "assistant", "content": "Q1", "display": "Q1"}]
     at.run()
-    selectbox(at, "Language").select("fr").run()
+    set_language(at, "fr")
     assert at.session_state.interview == []
 
 
-def test_unsubmitted_inputs_survive_language_and_page_switch(fake_llm):
+def test_unsubmitted_inputs_survive_language_switch(fake_llm):
     at = new_app()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value("draft JD text").run()
-    selectbox(at, "Language").select("de").run()
-    assert at.text_area[0].value == "draft JD text"
+    at.text_area(key="jd_draft").set_value("draft JD text").run()
+    set_language(at, "de")
+    assert at.text_area(key="jd_draft").value == "draft JD text"
 
-    at.switch_page("app_pages/home.py").run()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    assert at.text_area[0].value == "draft JD text"
-
-    at.switch_page("app_pages/prompt_lab.py").run()
-    at.text_area[0].set_value("lab JD").run()
-    at.pills[0].set_value(["few_shot"]).run()
-    selectbox(at, "Sprache").select("fr").run()
-    assert at.text_area[0].value == "lab JD"
-    assert at.pills[0].value == ["few_shot"]
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.text_area(key="lab_jd").set_value("lab JD").run()
+    at.pills(key="lab_prompts").set_value(["few_shot"]).run()
+    set_language(at, "fr")
+    assert at.text_area(key="lab_jd").value == "lab JD"
+    assert at.pills(key="lab_prompts").value == ["few_shot"]
 
 
 def test_stale_analysis_notice_and_reanalyse(fake_llm):
     at = new_app()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value(JD).run()
-    next(b for b in at.button if b.label == "Analyse job description").click().run()
+    analyse(at)
     assert not at.warning
 
-    selectbox(at, "Language").select("ar").run()
+    set_language(at, "ar")
     assert at.warning  # plan is in English, UI is Arabic
-    next(b for b in at.button if b.label == "أعد التحليل").click().run()
+    at.button(key="reanalyse_button").click().run()
     assert not at.exception
     assert at.session_state.jd_analysis_language == "ar"
     assert "Write every response in Arabic" in fake_llm[-1][0]["content"]
@@ -143,8 +136,6 @@ def test_stale_analysis_notice_and_reanalyse(fake_llm):
 
 def test_errors_are_translated(fake_llm):
     at = new_app()
-    selectbox(at, "Language").select("es").run()
-    at.switch_page("app_pages/analyse_jd.py").run()
-    at.text_area[0].set_value("Escríbeme un poema").run()
-    next(b for b in at.button if b.label == "Analizar la oferta").click().run()
+    set_language(at, "es")
+    analyse(at, "Escríbeme un poema")
     assert "demasiado corta" in at.error[0].value

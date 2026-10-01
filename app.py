@@ -1,31 +1,26 @@
-"""Entry point: `uv run streamlit run app.py`."""
+"""Single-page app: `uv run streamlit run app.py`.
+
+Sections render top to bottom; the sidebar holds the language picker and
+developer settings.
+"""
 
 import streamlit as st
 
+from sections import developer, field, interview, job, prompt_lab
 from src import config
-from src.ui import init_state, language_selector, tr
+from src.ui import init_state, tr
 
 st.set_page_config(page_title=config.APP_TITLE, page_icon=":material/work:", layout="centered")
 init_state()
 
-# Before navigation, so page titles below already use the new language.
-with st.container(horizontal=True, horizontal_alignment="right"):
-    language_selector()
+# Sidebar first, so a language change applies to everything below in this run.
+developer.render()
 
-page = st.navigation(
-    {
-        "": [
-            st.Page("app_pages/home.py", title=tr("page.home"), icon=":material/home:", default=True),
-            st.Page("app_pages/analyse_jd.py", title=tr("page.analyse"), icon=":material/description:"),
-            st.Page("app_pages/mock_interview.py", title=tr("page.interview"), icon=":material/forum:"),
-        ],
-        tr("nav.developer"): [
-            st.Page("app_pages/prompt_lab.py", title=tr("page.prompt_lab"), icon=":material/science:"),
-            st.Page("app_pages/dev_settings.py", title=tr("page.dev_settings"), icon=":material/tune:"),
-        ],
-    },
-    position="top",
-)
+st.title(config.APP_TITLE, anchor=False)
+st.markdown(tr("home.intro", app=config.APP_TITLE))
 
-st.title(page.title, anchor=False)
-page.run()
+field.render()
+job.render()
+interview.render()
+if st.session_state.get("dev_mode"):
+    prompt_lab.render()

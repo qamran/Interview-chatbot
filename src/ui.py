@@ -1,4 +1,4 @@
-"""Streamlit helpers shared by all pages: session state, translation and error display."""
+"""Streamlit helpers shared by all sections: session state, translation and error display."""
 
 from contextlib import contextmanager
 
@@ -79,8 +79,7 @@ def language_selector() -> None:
         codes,
         index=codes.index(st.session_state.language),
         format_func=config.LANGUAGE_LABELS.get,
-        label_visibility="collapsed",
-        width=180,
+        key="language_select",
     )
     if selected != st.session_state.language:
         st.session_state.language = selected
