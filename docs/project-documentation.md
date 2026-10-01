@@ -69,7 +69,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | 1 | Research the interview-prep approach | ✅ | JD analysis → strategy → mock interview; 4 domains. |
 | 2 | Plan the front-end | ✅ | Streamlit single-page app. |
 | 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
-| 4 | ≥5 system prompts with different techniques | 🟨 | Zero-shot, few-shot, CoT, role/persona, structured JSON. Implemented + Prompt lab; live comparison still to run. |
+| 4 | ≥5 system prompts with different techniques | ✅ | Zero-shot, few-shot, CoT, role/persona, structured JSON. Compared live on the same JD, question and answer; results and recommendation in [prompt-experiments.md](prompt-experiments.md). |
 | 5 | ≥1 security guard | ✅ | Input validation, injection filter, topic guardrail, output checks + rate limit. |
 
 ### Optional (in scope)
@@ -111,6 +111,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Difficulty and persona as user options (not developer mode), chosen before the interview and locked once it starts | They change the interview experience, not LLM internals, so users should see them. The system prompt is rebuilt every turn, so changing them mid-interview would switch style halfway. One template per technique takes the guide as a parameter, so no extra prompts are needed. |
 | 2026-10-01 | Easy #8: compare **reasoning effort** in a Prompt lab mode; keep `low` as the default | Reasoning effort has the largest effect on GPT-5 models (temperature is largely ignored). In the live experiment, `low` cost the same as `minimal` with equal quality and was ~2× faster than `medium`. `high` failed at the default 4000 `max_tokens` because hidden reasoning tokens count toward the cap. See [prompt-experiments.md](prompt-experiments.md). |
 | 2026-10-01 | Answers cut off at `max_tokens` are rejected with an error, not shown with a warning | A cut-off interview turn would be stored in the history without its next question, and a half-finished plan looks complete. Failed but billed calls are still counted in session cost and rate limits. |
+| 2026-10-01 | Prompt comparison uses a fixed first question and answer for every prompt | Lets each technique's feedback be compared on identical input; otherwise every prompt would ask its own question. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments

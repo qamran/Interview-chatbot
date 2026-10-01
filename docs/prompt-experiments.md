@@ -6,33 +6,57 @@
 
 | Item | Value |
 |---|---|
-| Date | |
+| Date | 2026-10-01 |
 | Model | `openai/gpt-5-mini` |
-| Reasoning effort / max tokens / temperature | low / 4000 / default |
-| Field (domain) | |
-| Job description used | (short description or link) |
+| Reasoning effort / max tokens / temperature | low / 4000 / not sent (the app defaults) |
+| Field / difficulty / persona / language | IT / Software · medium · neutral · English |
+| Job description used | Mid-level Backend Software Engineer (Python): FastAPI, Celery, PostgreSQL, Redis, AWS, on-call; e-commerce order platform, 2M orders/month (the same JD as the settings experiment below) |
+| Runs | 15 calls, $0.038 in total: 1 JD analysis per prompt + 2 feedback runs per prompt |
+
+**Making it a fair test.** Only the system prompt changes between runs. For the interview, every prompt evaluates **the same question and the same answer**. The first interviewer question is injected (as JSON for the JSON prompt), and one fixed JD analysis is used as context. Without this, each prompt would ask its own first question and the feedback couldn't be compared.
+
+- **Question (behavioural):** "Tell me about a time a background job or service you owned failed in production. What happened, and what did you do?"
+- **Answer (deliberately mid-quality):** "Last year our Celery workers started failing after a deploy and orders were not processed for a while. I looked at the logs, found the bug and rolled back. Then we fixed the code and redeployed, and after that it worked fine." It has the right instincts but is vague: no impact, no numbers, no prevention, and a weak STAR structure. A fair score is about 4/10.
 
 ## Results — JD analysis
 
-Score each output 1–5 on the criteria below.
+Scores are my assessment (1–5) after reading every output.
 
 | Technique | Relevance | Depth | Structure | Tokens | Cost (USD) | Seconds | Notes |
 |---|---|---|---|---|---|---|---|
-| Zero-shot | | | | | | | |
-| Few-shot | | | | | | | |
-| Chain-of-Thought | | | | | | | |
-| Role / persona | | | | | | | |
-| Structured output (JSON) | | | | | | | |
+| Zero-shot | 5 | 4 | 3 | 2,430 | 0.0037 | 16.7 | Covers all 9 requested parts and a 4-week plan. Plain-text section titles, no Markdown headings. Ends with chatty offers ("If you want, I can…"). |
+| Few-shot | 5 | 5 | 3 | 2,937 | 0.0045 | 15.3 | The most extras: a cheat-sheet of short answers, example STAR stories, presentation tips. Same plain-text formatting and closing offer. |
+| Chain-of-Thought | 5 | 4 | 3 | 2,877 | 0.0043 | 14.7 | Opens with "How I evaluated this JD" (4 bullets); separates explicit from inferred skills. Plain-text formatting, closing offer. |
+| Role / persona | 5 | 4 | 3 | 2,749 | 0.0042 | 13.8 | Practical and interviewer-minded (cheat-sheet, "how to present yourself"). Ends with "ask 'Start the interview.'", which doesn't match the app's Start button. |
+| Structured output (JSON) | 5 | 4 | 5 | 2,516 | 0.0033 | 12.5 | Every section always present with real headings (rendered by the app, not the model). No chatty extras. Cheapest and fastest. Shortest (942 words), with no cheat-sheet or STAR story examples. |
 
 ## Results — mock interview feedback
 
+Same question and answer for every prompt, 2 runs each.
+
 | Technique | Feedback quality | Question quality | Consistency of score | Notes |
 |---|---|---|---|---|
-| Zero-shot | | | | |
-| Few-shot | | | | |
-| Chain-of-Thought | | | | |
-| Role / persona | | | | |
-| Structured output (JSON) | | | | |
+| Zero-shot | 4 | 4 | 4 / 5 | Correct critique, shortest feedback. A STAR-structured model answer. The only prompt whose score changed between runs. |
+| Few-shot | 5 | 5 | 4 / 4 | Copies the example's style (score, strengths, specific improvements). Its model answer uses **placeholders ("about X orders", "X%")** instead of invented numbers, so the candidate fills in real figures. Asked the deepest next question (system design using the JD's 2M orders/month). |
+| Chain-of-Thought | 4 | 5 | 4 / 4 | Shows "How I evaluated your answer" (STAR, depth, prevention, ownership): transparent, but the improvements come as one dense paragraph. The longest and most expensive feedback. |
+| Role / persona | 5 | 5 | 4 / 4 | Frames improvements as "what interviewers look for"; the most detailed next question (bulleted sub-points). Its model answer invents specific numbers (100k tasks, 9 months). |
+| Structured output (JSON) | 4 | 5 | 4 / 4 | Clean, always-the-same layout; the score is a real number field the app can read (`feedback.score`), and `finished` is a field rather than a guess. Model answer also invents numbers. |
+
+## Prompt findings (Required #4)
+
+1. **Every technique got the content right.** All 5 analyses covered the requested parts, and all 5 prompts scored the answer 4/10 with the same main criticisms: no impact, no root cause, no prevention, weak STAR structure. On a capable model, the technique changes **form, style and reliability** more than correctness.
+2. **Structured output is the only one with reliable formatting.** "Respond in clear Markdown" didn't produce a single Markdown heading in the 4 free-text prompts: section titles came out as plain lines. With JSON, the model returns data and the app renders the headings itself, so the layout is identical every time. That control is the main argument for structured output.
+3. **Free-text prompts add unrequested chat.** All 4 ended the analysis with offers like "If you want, I can…" or "ask 'Start the interview.'", which make no sense in this UI (there's a Start button). The JSON schema has nowhere to put them.
+4. **Few-shot shapes style the most.** Its feedback follows the example's pattern most closely, and it was the only prompt whose model answers used placeholders instead of made-up numbers. One example was enough to steer this.
+5. **Chain-of-Thought adds transparency, not accuracy.** The "How I evaluated" section explains the score, but the score was the same as the others and the output costs more.
+6. **Scores are consistent** (9 of 10 runs gave 4/10). Free-text scores have to be pulled out of the text with a regex, while JSON returns the score as a field.
+
+## Conclusion
+
+- **Best technique for JD analysis:** **Structured output (JSON)**. It covers everything as well as the others, is the only one with consistent headings and no off-script chat, and it's the cheapest and fastest. Few-shot gives the richest content (cheat-sheet, STAR stories), but with unreliable formatting.
+- **Best technique for the interview:** **Few-shot** and **Role / persona** give the best coaching text; **Structured output** is the most reliable for the app (score and `finished` are fields).
+- **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** still `role_persona`. **Recommendation: switch to `structured_json`**, because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability.
+- **Limits of this experiment:** one JD, one domain, one answer, 1–2 runs per prompt; quality scores are one reviewer's judgement. LLM-as-a-judge (Hard #5) could score many runs automatically.
 
 ## Settings experiments (Easy #8)
 
@@ -95,9 +119,3 @@ Score each output 1–5 on the criteria below.
 |---|---|---|
 | Max tokens | 4000 vs 16000 at high effort | See experiment 1: 4000 cuts the answer off because reasoning tokens count toward the cap. |
 | Temperature | — | Not tested: GPT-5 models are reasoning models and largely ignore or reject temperature (see decisions log). |
-
-## Conclusion
-
-- Best technique for JD analysis:
-- Best technique for the interview:
-- Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:

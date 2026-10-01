@@ -322,6 +322,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 15: Required #4 live comparison of the 5 system prompts recorded in `docs/prompt-experiments.md` (docs only, no code change). |
 | 2026-10-01 | Step 14: fixes from the Easy #8 experiment: answers cut off at `max_tokens` raise `err.truncated` instead of being shown as complete; failed but billed calls are recorded in session usage (`LLMError.usage` / `.cost`). 361 tests. |
 | 2026-10-01 | Step 13: Prompt lab **Compare: Reasoning effort** mode (Easy #8); `generate()` reports `reasoning_tokens`; new i18n keys `lab.mode*`, `lab.prompt`, `lab.caption_settings`, `lab.col_reasoning` (`lab.caption` renamed to `lab.caption_prompts`); fixed the Arabic `lab.jd_help` text. Live experiment results in `docs/prompt-experiments.md`. 355 tests. |
 | 2026-10-01 | Step 12: difficulty (Easy #4) and interviewer persona (Easy #7) controls in the interview section; i18n keys `interview.difficulty`, `interview.persona` (+ `_help`), `difficulty.*`, `persona.*`; tests for prompt guides, translations and the UI flow. 347 tests. |
