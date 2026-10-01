@@ -22,6 +22,7 @@ DEFAULTS = {
     "jd_analysis_language": config.DEFAULT_LANGUAGE,
     "jd_analysis_cost": None,   # {"cost", "usage"} of the analysis call (Medium #3)
     "interview": [],            # history items: {"role", "content", "display"}
+    "jd_index": None,           # rag.JDIndex of jd_text, built when the interview starts (Medium #6)
     "interview_finished": False,
     "lab_results": [],
 }

@@ -6,7 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src import config
-from src.llm_client import LLMResult
+from src.llm_client import EmbedResult, LLMResult
 from src.prompts import DIFFICULTY_GUIDES, PERSONA_GUIDES
 
 JD = (
@@ -76,6 +76,38 @@ def test_analyse_then_interview(fake_llm):
     assert not at.exception
     assert [h["role"] for h in at.session_state.interview] == ["assistant", "user", "assistant"]
     assert at.session_state.usage["requests"] == 3
+
+
+@pytest.fixture
+def fake_embed(monkeypatch):
+    """Keyword 'embeddings' so retrieval runs in the app without the network."""
+    calls = []
+
+    def embed(texts, model=config.EMBEDDING_MODEL, client=None):
+        calls.append(texts)
+        vectors = [[float("django" in t.lower()), float("remote" in t.lower()), 0.01] for t in texts]
+        return EmbedResult(vectors=vectors, model=model, usage={"total_tokens": 5 * len(texts)}, cost=1e-7)
+
+    monkeypatch.setattr("src.interview.embed", embed)
+    return calls
+
+
+def test_interview_retrieves_jd_passages_shown_only_in_developer_mode(fake_llm, fake_embed):
+    at = new_app()
+    analyse(at)
+    at.button(key="start_button").click().run()
+    assert len(fake_embed) == 1  # the JD is indexed once, when the interview starts
+    at.chat_input(key="answer_input").set_value("I built REST APIs with Django for 5 years.").run()
+
+    assert not at.exception
+    assert len(fake_embed) == 2  # one query for the answer; the index is reused
+    assert at.session_state.interview[-1]["excerpts"]
+    assert "<job_excerpts>\n" in fake_llm[-1][0]["content"]
+    # Candidates don't see the retrieval details; developers see passage and score.
+    assert not [c for c in captions(at) if c.startswith("Similarity")]
+    at.toggle(key="dev_mode").set_value(True).run()
+    assert [c for c in captions(at) if c.startswith("Similarity")]
+    assert any("Senior Python Developer" in t.value for t in at.text)
 
 
 def test_difficulty_and_persona_shape_interview_prompt(fake_llm):

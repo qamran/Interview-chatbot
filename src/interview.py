@@ -52,6 +52,7 @@ class Turn:
     cost: float | None = None
     finished: bool = False
     blocked: bool = False    # output check replaced the response
+    excerpts: list[tuple[str, float]] = field(default_factory=list)  # JD passages retrieved (RAG)
 
 
 def prepare_jd(text: str | None) -> str:
@@ -147,6 +148,44 @@ def retrieve_excerpts(
     text = security.validate_input(query, max_chars=config.MAX_JD_CHARS, field="field.input")
     result = _embed([text], index.model, usage, client)
     return rag.top_k(index, result.vectors[0], k)
+
+
+def ensure_jd_index(index: rag.JDIndex | None, jd_text: str, usage: dict, client=None) -> rag.JDIndex | None:
+    """Reuse the index while the JD is unchanged, otherwise build a new one.
+
+    Retrieval only improves the interview, so a failed embedding call returns
+    None and the interview runs without excerpts instead of failing.
+    """
+    if not rag.is_stale(index, jd_text):
+        return index
+    try:
+        return build_jd_index(jd_text, usage, client)
+    except LLMError:
+        return None
+
+
+def _retrieve_for_answer(
+    index: rag.JDIndex, history: list[dict], answer: str, usage: dict, client=None
+) -> tuple[list[tuple[str, float]], float]:
+    """JD passages for the question just answered, and what the lookup cost.
+
+    The query is the question plus the answer: together they say which part
+    of the job the feedback and the next question should be about.
+    """
+    question = next((item.get("question", item["display"]) for item in reversed(history)
+                     if item["role"] == "assistant"), "")
+    cost_before = usage.get("cost", 0.0)
+    try:
+        excerpts = retrieve_excerpts(index, f"{question}\n\n{answer}", usage, client=client)
+    except LLMError:
+        excerpts = []
+    return excerpts, usage.get("cost", 0.0) - cost_before
+
+
+def _question_text(turn: Turn) -> str:
+    """The coach's question on its own (without the feedback), used as the next retrieval query."""
+    question = turn.parsed.get("next_question") if isinstance(turn.parsed, dict) else None
+    return question.get("text", turn.display) if isinstance(question, dict) else turn.display
 
 
 def _coach_schema(options: PrepOptions, schema: dict) -> dict | None:
@@ -305,22 +344,30 @@ def interview_turn(
     usage: dict,
     answer: str | None = None,
     client=None,
+    jd_index: rag.JDIndex | None = None,
 ) -> tuple[list[dict], Turn]:
     """Start the interview (answer=None) or submit an answer.
 
     Returns the new history (with the answer and the coach's reply appended)
     and the coach's Turn. History items are
     {"role", "content" (sent to the model), "display" (shown in the UI)}.
+    With a `jd_index`, each answer retrieves the most relevant JD passages
+    and adds them to the prompt (Medium #6, RAG).
     """
     history = list(history)
+    excerpts: list[tuple[str, float]] = []
+    retrieval_cost = 0.0
     if answer is not None:
         cleaned = security.validate_input(answer, field="field.answer")
         security.ensure_no_injection(cleaned)
+        if jd_index is not None:
+            excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, cleaned, usage, client)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
 
     messages = build_interview_messages(
         jd_analysis, api_history(history),
         options.prompt_name, options.domain, options.difficulty, options.persona, options.language,
+        excerpts=rag.format_excerpts(excerpts) if excerpts else None,
     )
     turn = _call(
         messages, _base_system_prompt(options), options, settings, usage,
@@ -331,8 +378,17 @@ def interview_turn(
     else:
         turn.finished = answers_given(history) >= INTERVIEW_LENGTH
 
-    # cost / usage are display-only, like `display`; api_history() drops them.
+    turn.excerpts = excerpts
+    # The price of this reply includes the lookup that informed it.
+    if turn.cost is not None:
+        turn.cost += retrieval_cost
+
+    # Everything except role/content is display-only; api_history() drops it.
     history.append(
-        {"role": "assistant", "content": turn.raw, "display": turn.display, "cost": turn.cost, "usage": turn.usage}
+        {
+            "role": "assistant", "content": turn.raw, "display": turn.display,
+            "cost": turn.cost, "usage": turn.usage,
+            "question": _question_text(turn), "excerpts": excerpts,
+        }
     )
     return history, turn

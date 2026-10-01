@@ -46,6 +46,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
 2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer. The transcript can be downloaded as Markdown at any point.
+   Each answer is matched against the original job description (RAG): the most relevant passages are given to the coach, so feedback and follow-up questions use the job's exact requirements. Developers can see the passages in developer mode.
    Every plan and interview reply shows what it cost (e.g. "This response cost $0.0038"), calculated from live OpenRouter prices.
 4. **Options**: difficulty (easy / medium / hard) and interviewer style (friendly / neutral / strict), chosen in the interview section before it starts.
 5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
@@ -153,6 +154,7 @@ uv run pytest
 - The cost calculation uses the standard input price; if OpenRouter applies a cached-input discount (`input_cache_read`), the shown cost can be slightly higher than billed. There is no price estimate before sending.
 - The LLM judge (Hard #5, Gemini 3.8 Flash) agrees with the human ranking on structure but is milder (it takes 1 point off for closing chat where the human took 2, and doesn't notice missing Markdown headings), and single judgements can be inconsistent. Its scores are a repeatable signal, compared with human review rather than trusted blindly. It is outside the Sprint 1 model list (judge calls only).
 - A model blocked by the account's OpenRouter guardrail shows the generic "AI service returned an error" message rather than a specific one.
+- JD retrieval (Medium #6) adds one embedding call per answer and one when the interview starts (≈ $0.00001 each), so a 6-question interview makes about 14 calls instead of 7. A short JD becomes only 1–3 chunks, so retrieval often returns most of it; it pays off for longer job descriptions. If an embedding call fails, the interview continues without retrieval.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements

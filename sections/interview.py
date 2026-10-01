@@ -1,7 +1,7 @@
 import streamlit as st
 
 from src import config
-from src.interview import answers_given, interview_turn, transcript_markdown
+from src.interview import answers_given, ensure_jd_index, interview_turn, transcript_markdown
 from src.prompts import INTERVIEW_LENGTH
 from src.ui import cost_caption, current_options, domain_label, handle_errors, label_func, reset_interview, tr
 
@@ -33,8 +33,20 @@ def _options() -> None:
         )
 
 
+def _excerpts(excerpts: list[tuple[str, float]]) -> None:
+    """Developer mode: the JD passages retrieved for this reply (Medium #6)."""
+    with st.expander(tr("interview.excerpts", n=len(excerpts)), icon=":material/manage_search:"):
+        for chunk, score in excerpts:
+            st.caption(tr("interview.similarity", score=f"{score:.2f}"))
+            st.text(chunk)
+
+
 def _run_turn(answer: str | None = None) -> None:
     with handle_errors(), st.spinner(tr("interview.thinking")):
+        # No API call while the JD is unchanged; one embedding call otherwise.
+        st.session_state.jd_index = ensure_jd_index(
+            st.session_state.jd_index, st.session_state.jd_text, st.session_state.usage
+        )
         history, turn = interview_turn(
             st.session_state.jd_analysis,
             st.session_state.interview,
@@ -42,6 +54,7 @@ def _run_turn(answer: str | None = None) -> None:
             st.session_state.llm_settings,
             st.session_state.usage,
             answer=answer,
+            jd_index=st.session_state.jd_index,
         )
         st.session_state.interview = history
         st.session_state.interview_finished = turn.finished
@@ -99,6 +112,8 @@ def render() -> None:
                 st.markdown(item["display"])
                 if item["role"] == "assistant":
                     cost_caption(item.get("cost"), item.get("usage"))
+                    if st.session_state.get("dev_mode") and item.get("excerpts"):
+                        _excerpts(item["excerpts"])
 
         if st.session_state.interview_finished:
             st.success(tr("interview.done"), icon=":material/check_circle:")

@@ -156,6 +156,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "persona.friendly": {"en": "Friendly", "de": "Freundlich", "fr": "Bienveillant", "es": "Amable", "ur": "دوستانہ", "ar": "ودود"},
     "persona.neutral": {"en": "Neutral", "de": "Neutral", "fr": "Neutre", "es": "Neutral", "ur": "غیر جانبدار", "ar": "محايد"},
     "persona.strict": {"en": "Strict", "de": "Streng", "fr": "Exigeant", "es": "Estricto", "ur": "سخت", "ar": "صارم"},
+    "interview.excerpts": {"en": "JD passages used for this reply ({n})", "de": "Für diese Antwort genutzte Stellen aus der Stellenbeschreibung ({n})", "fr": "Passages de l'offre utilisés pour cette réponse ({n})", "es": "Fragmentos de la oferta usados en esta respuesta ({n})", "ur": "اس جواب کے لیے استعمال ہونے والے ملازمت کی تفصیل کے حصے ({n})", "ar": "مقاطع وصف الوظيفة المستخدمة في هذا الرد ({n})"},
+    "interview.similarity": {"en": "Similarity {score}", "de": "Ähnlichkeit {score}", "fr": "Similarité {score}", "es": "Similitud {score}", "ur": "مماثلت {score}", "ar": "التشابه {score}"},
     "interview.download": {"en": "Download transcript", "de": "Protokoll herunterladen", "fr": "Télécharger la transcription", "es": "Descargar transcripción", "ur": "ٹرانسکرپٹ ڈاؤن لوڈ کریں", "ar": "تنزيل النص"},
     "transcript.title": {"en": "Mock interview transcript", "de": "Protokoll des Probeinterviews", "fr": "Transcription de l'entretien d'entraînement", "es": "Transcripción de la entrevista de práctica", "ur": "مشقی انٹرویو کا ٹرانسکرپٹ", "ar": "نص المقابلة التجريبية"},
     "transcript.meta": {

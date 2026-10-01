@@ -1,10 +1,26 @@
 import pytest
 
-from src import pricing
+from src import llm_client, pricing
+from src.llm_client import LLMError
 from src.pricing import ModelPricing
 
 # Fixed test prices (USD per token), same order of magnitude as gpt-5-mini.
 TEST_PRICES = {"openai/gpt-5-mini": ModelPricing(prompt=0.25e-6, completion=2e-6)}
+
+
+@pytest.fixture(autouse=True)
+def no_llm_network(monkeypatch):
+    """Tests never reach OpenRouter: any call without an injected fake client fails.
+
+    Tests pass a fake `client=` or patch `generate` / `embed`. Without this,
+    a forgotten mock (e.g. the embedding call in the interview) would make a
+    real, billed request whenever a key is present in .env.
+    """
+
+    def offline():
+        raise LLMError("err.api")
+
+    monkeypatch.setattr(llm_client, "get_client", offline)
 
 
 @pytest.fixture(autouse=True)

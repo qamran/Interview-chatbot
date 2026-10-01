@@ -3,6 +3,7 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import openai
 import pytest
 
 from src import config
@@ -11,6 +12,7 @@ from src.interview import (
     analyse_jd,
     answers_given,
     build_jd_index,
+    ensure_jd_index,
     api_history,
     interview_turn,
     judge_output,
@@ -370,3 +372,70 @@ def test_retrieve_excerpts_respects_rate_limit():
     usage["requests"] = config.MAX_REQUESTS_PER_SESSION
     with pytest.raises(RateLimitExceeded):
         retrieve_excerpts(index, "query", usage, client=client)
+
+
+# --- Retrieval in the interview (Medium #6) ---------------------------------
+
+def chat_and_embed_client(*contents):
+    """Fake chat replies plus keyword embeddings, as one client."""
+    client = fake_client(*contents)
+    client.embeddings.create.side_effect = fake_embedder(keyword_vector).embeddings.create.side_effect
+    return client
+
+
+def test_ensure_jd_index_reuses_rebuilds_and_degrades():
+    usage = new_usage()
+    client = fake_embedder(keyword_vector)
+    index = ensure_jd_index(None, JD, usage, client=client)
+    assert index is not None and usage["requests"] == 1
+    assert ensure_jd_index(index, JD, usage, client=client) is index  # same JD: no API call
+    assert usage["requests"] == 1
+    other = JD.replace("Senior", "Junior")
+    assert ensure_jd_index(index, other, usage, client=client).jd_text == other
+    broken = MagicMock()
+    broken.embeddings.create.side_effect = openai.APIConnectionError(request=MagicMock())
+    assert ensure_jd_index(None, JD, usage, client=broken) is None  # RAG is optional
+
+
+def test_interview_answer_retrieves_jd_passages_into_the_prompt():
+    usage = new_usage()
+    index = build_jd_index(JD, usage, client=fake_embedder(keyword_vector))
+    client = chat_and_embed_client("Question 1: how do you mentor juniors?", "Score 7/10 ... Question 2?")
+    history, first = interview_turn("analysis", [], MARKDOWN, LLMSettings(), usage, client=client, jd_index=index)
+    assert first.excerpts == [] and client.embeddings.create.call_count == 0  # no answer yet
+
+    history, turn = interview_turn(
+        "analysis", history, MARKDOWN, LLMSettings(), usage, answer="I pair with them weekly.",
+        client=client, jd_index=index,
+    )
+    query = client.embeddings.create.call_args.kwargs["input"][0]
+    assert "how do you mentor juniors?" in query and "I pair with them weekly." in query
+    system = client.chat.completions.create.call_args.kwargs["messages"][0]["content"]
+    assert "<job_excerpts>\n" in system and turn.excerpts
+    assert turn.excerpts[0][0] in system
+    assert history[-1]["excerpts"] == turn.excerpts
+    # The reply's price includes the lookup (0.001 chat + 1e-7 embedding).
+    assert turn.cost == pytest.approx(0.001 + 1e-7)
+    assert "excerpts" not in api_history(history)[-1]
+
+
+def test_interview_without_index_or_with_failed_retrieval_still_works():
+    usage = new_usage()
+    index = build_jd_index(JD, usage, client=fake_embedder(keyword_vector))
+    client = fake_client("Q1?", "Feedback and Q2?")
+    client.embeddings.create.side_effect = openai.APIConnectionError(request=MagicMock())
+    history, _ = interview_turn("analysis", [], MARKDOWN, LLMSettings(), usage, client=client, jd_index=index)
+    history, turn = interview_turn(
+        "analysis", history, MARKDOWN, LLMSettings(), usage, answer="answer", client=client, jd_index=index,
+    )
+    assert turn.display == "Feedback and Q2?" and turn.excerpts == []
+    assert "## Passages from the original job description" not in client.chat.completions.create.call_args.kwargs["messages"][0]["content"]
+
+
+def test_json_turn_stores_the_question_alone_for_the_next_query():
+    payload = {"feedback": {"score": 6, "strengths": ["a"], "improvements": ["b"], "better_answer": "c"},
+               "next_question": {"type": "technical", "text": "How would you scale Django?"},
+               "finished": False, "summary": None}
+    history, _ = interview_turn("analysis", [], PrepOptions(), LLMSettings(), new_usage(),
+                                client=fake_client(json.dumps(payload)))
+    assert history[-1]["question"] == "How would you scale Django?"
