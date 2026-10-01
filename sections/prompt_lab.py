@@ -6,7 +6,7 @@ from dataclasses import replace
 import streamlit as st
 
 from src import config
-from src.interview import analyse_jd, judge_output, lab_call_count, lab_runs, summarise_runs
+from src.interview import analyse_jd, judge_output, lab_call_count, lab_runs, run_seed, summarise_runs
 from src.prompts import SYSTEM_PROMPTS
 from src.schemas import judge_scores
 from src.ui import current_options, domain_label, handle_errors, label_func, tr
@@ -72,13 +72,14 @@ def _settings_runs() -> list[dict]:
     ]
 
 
-def _run_once(run: dict, jd_text: str, judge: bool, step) -> dict | None:
+def _run_once(run: dict, index: int, jd_text: str, judge: bool, step) -> dict | None:
     """One analysis, then (optionally) one judge call on what the user would see."""
     record = None
     options = current_options(run["prompt_name"])
+    settings = replace(run["settings"], seed=run_seed(run["settings"].seed, index))
     with handle_errors():
         started = time.perf_counter()
-        turn = analyse_jd(jd_text, options, run["settings"], st.session_state.usage)
+        turn = analyse_jd(jd_text, options, settings, st.session_state.usage)
         record = {
             "display": turn.display,
             "tokens": turn.usage.get("total_tokens", 0),
@@ -96,7 +97,7 @@ def _run_once(run: dict, jd_text: str, judge: bool, step) -> dict | None:
     # A failed or blocked analysis has nothing worth scoring.
     if record and not record["blocked"]:
         with handle_errors():
-            verdict = judge_output(jd_text, record["display"], options, run["settings"], st.session_state.usage)
+            verdict = judge_output(jd_text, record["display"], options, settings, st.session_state.usage)
             record["judge_cost"] = verdict.cost
             record["judge_display"] = verdict.display
             if verdict.parsed is not None:
@@ -117,7 +118,7 @@ def _run(runs: list[dict], jd_text: str, n_runs: int, judge: bool) -> None:
         progress.progress(done / total, text=tr("lab.progress", i=done, n=total))
 
     for run in runs:
-        records = [r for r in (_run_once(run, jd_text, judge, step) for _ in range(n_runs)) if r]
+        records = [r for r in (_run_once(run, i, jd_text, judge, step) for i in range(n_runs)) if r]
         if records:
             results.append({"kind": run["kind"], "value": run["value"], "runs": records})
     progress.empty()

@@ -342,12 +342,12 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "lab.runs": {"en": "Runs per option", "de": "Durchläufe pro Option", "fr": "Exécutions par option", "es": "Ejecuciones por opción", "ur": "ہر آپشن کے رنز", "ar": "عدد التشغيلات لكل خيار"},
     "lab.runs_help": {
-        "en": "Outputs vary between runs. Several runs per option give an average instead of a single sample. Set a seed in the sidebar to make runs repeatable.",
-        "de": "Ausgaben variieren zwischen Durchläufen. Mehrere Durchläufe pro Option ergeben einen Durchschnitt statt einer Einzelprobe. Setze in der Seitenleiste einen Seed, um Durchläufe wiederholbar zu machen.",
-        "fr": "Les résultats varient d'une exécution à l'autre. Plusieurs exécutions par option donnent une moyenne plutôt qu'un seul échantillon. Définissez une graine (seed) dans la barre latérale pour rendre les exécutions reproductibles.",
-        "es": "Los resultados varían entre ejecuciones. Varias ejecuciones por opción dan una media en lugar de una sola muestra. Define una semilla (seed) en la barra lateral para que las ejecuciones sean repetibles.",
-        "ur": "ہر رن میں نتائج مختلف ہوتے ہیں۔ ہر آپشن کے کئی رنز ایک نمونے کے بجائے اوسط دیتے ہیں۔ رنز کو دہرانے کے قابل بنانے کے لیے سائیڈ بار میں سیڈ مقرر کریں۔",
-        "ar": "تختلف النتائج بين التشغيلات. تعطي عدة تشغيلات لكل خيار متوسطًا بدلًا من عيّنة واحدة. اضبط قيمة البذرة (seed) في الشريط الجانبي لجعل التشغيلات قابلة للتكرار.",
+        "en": "Outputs vary between runs. Several runs per option give an average instead of a single sample. With a seed set in the sidebar, run 1 uses the seed, run 2 the seed + 1, and so on: runs still differ, but the whole comparison can be repeated.",
+        "de": "Ausgaben variieren zwischen Durchläufen. Mehrere Durchläufe pro Option ergeben einen Durchschnitt statt einer Einzelprobe. Ist in der Seitenleiste ein Seed gesetzt, nutzt Durchlauf 1 den Seed, Durchlauf 2 den Seed + 1 usw.: Die Durchläufe unterscheiden sich, aber der ganze Vergleich ist wiederholbar.",
+        "fr": "Les résultats varient d'une exécution à l'autre. Plusieurs exécutions par option donnent une moyenne plutôt qu'un seul échantillon. Si une graine (seed) est définie dans la barre latérale, l'exécution 1 utilise la graine, l'exécution 2 la graine + 1, etc. : les exécutions diffèrent, mais toute la comparaison est reproductible.",
+        "es": "Los resultados varían entre ejecuciones. Varias ejecuciones por opción dan una media en lugar de una sola muestra. Con una semilla (seed) definida en la barra lateral, la ejecución 1 usa la semilla, la 2 la semilla + 1, etc.: las ejecuciones siguen siendo distintas, pero toda la comparación se puede repetir.",
+        "ur": "ہر رن میں نتائج مختلف ہوتے ہیں۔ ہر آپشن کے کئی رنز ایک نمونے کے بجائے اوسط دیتے ہیں۔ اگر سائیڈ بار میں سیڈ مقرر ہو تو رن 1 سیڈ استعمال کرتا ہے، رن 2 سیڈ + 1، وغیرہ: رنز پھر بھی مختلف رہتے ہیں، لیکن پورا موازنہ دہرایا جا سکتا ہے۔",
+        "ar": "تختلف النتائج بين التشغيلات. تعطي عدة تشغيلات لكل خيار متوسطًا بدلًا من عيّنة واحدة. عند ضبط قيمة البذرة (seed) في الشريط الجانبي، يستخدم التشغيل 1 البذرة، والتشغيل 2 البذرة + 1، وهكذا: تبقى التشغيلات مختلفة، لكن يمكن تكرار المقارنة كاملة.",
     },
     "lab.calls": {"en": "This comparison makes {n} LLM calls.", "de": "Dieser Vergleich macht {n} LLM-Aufrufe.", "fr": "Cette comparaison effectue {n} appels au LLM.", "es": "Esta comparación hace {n} llamadas al LLM.", "ur": "یہ موازنہ {n} ایل ایل ایم کالز کرے گا۔", "ar": "تُجري هذه المقارنة {n} استدعاءً للنموذج."},
     "lab.over_limit": {

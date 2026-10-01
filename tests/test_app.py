@@ -137,7 +137,7 @@ def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
 
 
 def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
-    calls = []
+    calls, seeds = [], []
     verdict = {
         "relevance": {"reason": "Tailored.", "score": 5},
         "depth": {"reason": "Thin.", "score": 3},
@@ -147,6 +147,7 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
 
     def fake_generate(messages, settings=None, client=None):
         calls.append(settings.model)
+        seeds.append(settings.seed)
         if settings.model == config.JUDGE_MODEL:
             return LLMResult(text=json.dumps(verdict), model=settings.model, parsed=verdict,
                              usage={"total_tokens": 50}, cost=0.002)
@@ -155,6 +156,8 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
     monkeypatch.setattr("src.interview.generate", fake_generate)
     at = new_app()
     at.toggle(key="dev_mode").set_value(True).run()
+    at.toggle(key="dev_set_seed").set_value(True).run()
+    at.number_input(key="dev_seed").set_value(42).run()
     at.pills(key="lab_prompts").set_value(["zero_shot", "few_shot"]).run()
     at.text_area(key="lab_jd").set_value(JD).run()
     at.toggle(key="lab_judge").set_value(True).run()
@@ -165,6 +168,9 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
     assert not at.exception
     # Each run: one analysis with the developer's model, then one judge call.
     assert calls == ["openai/gpt-5-mini", config.JUDGE_MODEL] * 4
+    # Run i uses seed + i for its analysis and its judge call; each option restarts at the seed.
+    assert seeds == [42, 42, 43, 43] * 2
+    assert at.session_state.llm_settings.seed == 42  # the sidebar setting is unchanged
     results = at.session_state.lab_results
     assert [len(r["runs"]) for r in results] == [2, 2]
     assert results[0]["runs"][0]["scores"] == {"relevance": 5, "depth": 3, "structure": 4}

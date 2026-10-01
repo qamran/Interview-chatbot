@@ -179,6 +179,17 @@ def lab_runs(requested: int | float | None) -> int:
         return 1
 
 
+def run_seed(seed: int | None, index: int) -> int | None:
+    """Seed for run `index` (0-based) of a repeated comparison.
+
+    The same seed on every run would give (nearly) the same output, so the
+    average would measure one sample. Offsetting it keeps runs different
+    while the whole comparison stays reproducible from one seed. Run 0 uses
+    the seed itself, so a single run matches a normal call.
+    """
+    return None if seed is None else (seed + index) % 2**31
+
+
 def lab_call_count(options: int, runs: int, judge: bool) -> int:
     """LLM calls a Prompt lab comparison will make (each judged run adds one)."""
     return options * runs * (2 if judge else 1)

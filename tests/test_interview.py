@@ -17,6 +17,7 @@ from src.interview import (
     lab_call_count,
     lab_runs,
     prepare_jd,
+    run_seed,
     summarise_runs,
     transcript_markdown,
 )
@@ -255,6 +256,12 @@ def test_lab_runs_is_clamped():
     assert lab_runs(3) == 3
     assert lab_runs(0) == 1 and lab_runs(None) == 1 and lab_runs("x") == 1
     assert lab_runs(999) == config.LAB_MAX_RUNS
+
+
+def test_run_seed_offsets_per_run():
+    assert run_seed(None, 3) is None  # no seed: normal variation
+    assert [run_seed(42, i) for i in range(3)] == [42, 43, 44]
+    assert run_seed(2**31 - 1, 1) == 0  # stays in the allowed seed range
 
 
 def test_lab_call_count():
