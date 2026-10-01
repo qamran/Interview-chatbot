@@ -167,7 +167,10 @@ Respond ONLY with a JSON object that matches the provided schema. No Markdown, n
     ),
 }
 
-DEFAULT_PROMPT = "role_persona"
+# Chosen in the Required #4 comparison (docs/prompt-experiments.md): the only
+# technique with consistent formatting (the app renders the JSON) and no
+# off-script chat, and the cheapest; the score and `finished` are real fields.
+DEFAULT_PROMPT = "structured_json"
 
 # Placed last in the system prompt so it is the final instruction the model reads.
 LANGUAGE_RULE = """

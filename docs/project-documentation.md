@@ -80,7 +80,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Easy | 7 | Interviewer personas | ✅ |
 | Easy | 8 | Tune a model setting and compare | ✅ |
 | Medium | 1 | Model settings UI | 🟨 |
-| Medium | 2 | ≥2 structured JSON output formats | 🟨 |
+| Medium | 2 | ≥2 structured JSON output formats | ✅ |
 | Medium | 3 | Prompt price calculation | ⬜ |
 | Medium | 6 | JD field / RAG | ⬜ |
 | Medium | 9 | Separate developer settings from user experience | 🟨 |
@@ -104,7 +104,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-09-30 | JD by paste or file upload (.txt/.pdf/.docx) | Users often have JDs as files; validated by type, size and content. |
 | 2026-09-30 | ~~`st.navigation` + `app_pages/`~~ (superseded 2026-10-01) | Removed with the multipage layout. |
 | 2026-09-30 | Service layer `src/interview.py` | Keeps the UI thin and runs every call through the same security pipeline. |
-| 2026-09-30 | `role_persona` as default prompt | Placeholder until Prompt lab experiments pick the best technique. |
+| 2026-09-30 | ~~`role_persona` as default prompt~~ (superseded 2026-10-01) | Placeholder until Prompt lab experiments pick the best technique. |
 | 2026-10-01 | **Single-page website**: sections on one page, developer settings in the sidebar behind a Developer mode toggle | The brief says "implement a single-page website". Medium #9 separation kept via the toggle. |
 | 2026-10-01 | Language support for AI responses **and** all UI text (en, de, fr, es, ur, ar) | User request; communication must follow the selected language whatever the JD language. |
 | 2026-10-01 | Errors carry i18n keys (`LocalizedError`) | Logic in `src/` stays language-independent; the UI translates at display time. |
@@ -112,6 +112,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Easy #8: compare **reasoning effort** in a Prompt lab mode; keep `low` as the default | Reasoning effort has the largest effect on GPT-5 models (temperature is largely ignored). In the live experiment, `low` cost the same as `minimal` with equal quality and was ~2× faster than `medium`. `high` failed at the default 4000 `max_tokens` because hidden reasoning tokens count toward the cap. See [prompt-experiments.md](prompt-experiments.md). |
 | 2026-10-01 | Answers cut off at `max_tokens` are rejected with an error, not shown with a warning | A cut-off interview turn would be stored in the history without its next question, and a half-finished plan looks complete. Failed but billed calls are still counted in session cost and rate limits. |
 | 2026-10-01 | Prompt comparison uses a fixed first question and answer for every prompt | Lets each technique's feedback be compared on identical input; otherwise every prompt would ask its own question. |
+| 2026-10-01 | **`structured_json` as the default prompt** | Required #4 comparison: equal content quality, the only technique with consistent formatting and no off-script chat, cheapest and fastest; score and `finished` are fields the app can rely on. Users now get both JSON formats (JD analysis + interview turn), closing Medium #2. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments

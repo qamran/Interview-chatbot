@@ -158,7 +158,7 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 |---|---|---|
 | `SystemPrompt` | frozen dataclass: `name, technique, description, template, uses_json` | One system prompt; `template` has `{placeholders}`; `uses_json` means a JSON schema must be requested. |
 | `SYSTEM_PROMPTS` | `dict[str, SystemPrompt]` | `zero_shot`, `few_shot`, `chain_of_thought`, `role_persona`, `structured_json`. |
-| `DEFAULT_PROMPT` | `"role_persona"` | Prompt used in the user flow until experiments pick the best one. |
+| `DEFAULT_PROMPT` | `"structured_json"` | Prompt used in the user flow. Chosen in the Required #4 comparison: consistent formatting (the app renders the JSON), no off-script chat, cheapest; score and `finished` are real fields. |
 | `DOMAIN_GUIDES` | `dict[str, dict]` | Per domain: `focus`, `rubric`, and a few-shot `example` (question, weak answer, feedback). Adding a domain = adding an entry here + to `config.DOMAINS`. |
 | `DIFFICULTY_GUIDES` / `PERSONA_GUIDES` | `dict[str, str]` | Instructions inserted for difficulty and interviewer tone. |
 | `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; JSON keys and `technical`/`behavioural` stay English. |
@@ -261,7 +261,7 @@ Initialised in `src/ui.py::init_state()`.
 |---|---|---|
 | `language` | `str` | Selected language code (global selector); default `en`. |
 | `domain` | `str` | Selected field (Home). |
-| `prompt_name` | `str` | Selected system prompt (developer sidebar); default `role_persona`. |
+| `prompt_name` | `str` | Selected system prompt (developer sidebar); default `structured_json`. |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral`. Set by the difficulty / persona controls in the interview section before it starts. |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
@@ -322,6 +322,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 16: `DEFAULT_PROMPT` switched from `role_persona` to `structured_json` (closes Medium #2 in the user flow); Markdown-path tests in `tests/test_interview.py` now name a free-text prompt explicitly. Live smoke test of the default flow passed. 361 tests. |
 | 2026-10-01 | Step 15: Required #4 live comparison of the 5 system prompts recorded in `docs/prompt-experiments.md` (docs only, no code change). |
 | 2026-10-01 | Step 14: fixes from the Easy #8 experiment: answers cut off at `max_tokens` raise `err.truncated` instead of being shown as complete; failed but billed calls are recorded in session usage (`LLMError.usage` / `.cost`). 361 tests. |
 | 2026-10-01 | Step 13: Prompt lab **Compare: Reasoning effort** mode (Easy #8); `generate()` reports `reasoning_tokens`; new i18n keys `lab.mode*`, `lab.prompt`, `lab.caption_settings`, `lab.col_reasoning` (`lab.caption` renamed to `lab.caption_prompts`); fixed the Arabic `lab.jd_help` text. Live experiment results in `docs/prompt-experiments.md`. 355 tests. |

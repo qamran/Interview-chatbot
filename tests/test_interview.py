@@ -25,6 +25,10 @@ JD = (
 )
 
 
+# Free-text tests name a Markdown prompt explicitly; the default prompt is the JSON one.
+MARKDOWN = PrepOptions(prompt_name="role_persona")
+
+
 def fake_client(*contents):
     client = MagicMock()
     client.chat.completions.create.side_effect = [
@@ -58,7 +62,7 @@ class TestPrepareJd:
 def test_analyse_jd_markdown_prompt():
     usage = new_usage()
     client = fake_client("## Analysis\nGreat role.")
-    turn = analyse_jd(JD, PrepOptions(), LLMSettings(), usage, client=client)
+    turn = analyse_jd(JD, MARKDOWN, LLMSettings(), usage, client=client)
     assert turn.display == "## Analysis\nGreat role."
     assert usage["requests"] == 1 and usage["tokens"] == 150
     request = client.chat.completions.create.call_args.kwargs
@@ -79,7 +83,7 @@ def test_analyse_jd_json_prompt_renders_markdown():
 
 
 def test_output_leak_is_blocked():
-    options = PrepOptions()
+    options = MARKDOWN
     leaked = build_system_prompt(options.prompt_name, options.domain)
     turn = analyse_jd(JD, options, LLMSettings(), new_usage(), client=fake_client(leaked))
     assert turn.blocked and turn.display == REFUSAL_MESSAGE
@@ -104,12 +108,12 @@ def test_failed_but_billed_call_still_counts_toward_usage():
 def test_interview_start_and_answer():
     client = fake_client("Question 1: tell me about yourself.", "Score 7/10 ... Question 2?")
     usage = new_usage()
-    history, turn = interview_turn("analysis", [], PrepOptions(), LLMSettings(), usage, client=client)
+    history, turn = interview_turn("analysis", [], MARKDOWN, LLMSettings(), usage, client=client)
     assert [h["role"] for h in history] == ["assistant"]
     assert not turn.finished
 
     history, turn = interview_turn(
-        "analysis", history, PrepOptions(), LLMSettings(), usage, answer="I am a developer.", client=client
+        "analysis", history, MARKDOWN, LLMSettings(), usage, answer="I am a developer.", client=client
     )
     assert [h["role"] for h in history] == ["assistant", "user", "assistant"]
     assert history[1]["display"] == "I am a developer."
@@ -126,7 +130,7 @@ def test_interview_finishes_after_last_answer_markdown():
                     {"role": "user", "content": "a", "display": "a"}]
     history.append({"role": "assistant", "content": "last Q", "display": "last Q"})
     _, turn = interview_turn(
-        "analysis", history, PrepOptions(), LLMSettings(), new_usage(), answer="final", client=fake_client("Summary")
+        "analysis", history, MARKDOWN, LLMSettings(), new_usage(), answer="final", client=fake_client("Summary")
     )
     assert turn.finished
 

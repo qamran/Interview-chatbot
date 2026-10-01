@@ -55,7 +55,7 @@ Same question and answer for every prompt, 2 runs each.
 
 - **Best technique for JD analysis:** **Structured output (JSON)**. It covers everything as well as the others, is the only one with consistent headings and no off-script chat, and it's the cheapest and fastest. Few-shot gives the richest content (cheat-sheet, STAR stories), but with unreliable formatting.
 - **Best technique for the interview:** **Few-shot** and **Role / persona** give the best coaching text; **Structured output** is the most reliable for the app (score and `finished` are fields).
-- **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** still `role_persona`. **Recommendation: switch to `structured_json`**, because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability.
+- **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** **`structured_json`** (switched from `role_persona` on 2026-10-01), because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability.
 - **Limits of this experiment:** one JD, one domain, one answer, 1–2 runs per prompt; quality scores are one reviewer's judgement. LLM-as-a-judge (Hard #5) could score many runs automatically.
 
 ## Settings experiments (Easy #8)
