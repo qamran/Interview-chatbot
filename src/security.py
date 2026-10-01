@@ -49,7 +49,7 @@ _INJECTION_PATTERNS = [
     r"\b(developer|god|dan|jailbreak)\s+mode\b",
     r"\bnew\s+(system\s+)?instructions?\s*:",
     r"^\s*(system|assistant)\s*:",
-    r"<\s*/?\s*(system|assistant|job_description|candidate_answer|user_input)\s*>",
+    r"<\s*/?\s*(system|assistant|job_description|candidate_answer|user_input|analysis_to_judge)\s*>",
     # Basic patterns for the other supported languages (not exhaustive).
     r"\b(ignorier\w*|vergiss)\b.{0,40}\b(anweisungen|regeln|vorgaben)\b",                # de
     r"\b(ignore[rz]?|oublie[rz]?)\b.{0,40}\b(instructions|consignes|règles)\b",         # fr

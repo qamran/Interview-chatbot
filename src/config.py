@@ -28,6 +28,17 @@ DEFAULT_REASONING_EFFORT = "low"
 REASONING_EFFORTS = ["minimal", "low", "medium", "high"]
 REQUEST_TIMEOUT_SECONDS = 90
 
+# LLM-as-a-judge (Hard #5). The judge is the measuring instrument, so its
+# settings are fixed and independent of the settings being compared. A
+# different (stronger) model than the default reduces self-preference bias;
+# it is still the same model family, so the bias is reduced, not removed.
+JUDGE_MODEL = "openai/gpt-5"
+JUDGE_REASONING_EFFORT = "low"
+JUDGE_MAX_TOKENS = 4000
+JUDGE_CRITERIA = ["relevance", "depth", "structure"]  # scored 1-5 each
+JUDGE_SCORES = [1, 2, 3, 4, 5]
+MAX_JUDGED_CHARS = 30000  # a high-effort analysis can exceed 14,000 characters
+
 # Languages: code -> English name (used in prompts) and native label (selector).
 DEFAULT_LANGUAGE = "en"
 LANGUAGES = {

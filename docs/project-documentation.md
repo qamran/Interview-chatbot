@@ -86,7 +86,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Medium | 6 | JD field / RAG | ⬜ |
 | Medium | 9 | Separate developer settings from user experience | ✅ |
 | Hard | 1 | Full chatbot (mock interview) | ✅ |
-| Hard | 5 | LLM-as-a-judge evaluation | ⬜ |
+| Hard | 5 | LLM-as-a-judge evaluation | 🟨 |
 
 Bonus target: ≥2 medium + ≥1 hard.
 
@@ -116,6 +116,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | **`structured_json` as the default prompt** | Required #4 comparison: equal content quality, the only technique with consistent formatting and no off-script chat, cheapest and fastest; score and `finished` are fields the app can rely on. Users now get both JSON formats (JD analysis + interview turn), closing Medium #2. |
 | 2026-10-01 | Medium #1: the sidebar covers every parameter the allowed models support; add an optional **seed**; keep temperature but label it unsupported | OpenRouter's `supported_parameters` for gpt-5 / mini / nano: `max_tokens`, `reasoning(_effort)`, `response_format`, `seed`, tools; **no temperature or top_p**. Seed makes experiments repeatable (both experiments showed run-to-run variance). Temperature stays as a labelled teaching control rather than being silently ignored. |
 | 2026-10-01 | Medium #3: calculate each call's cost from live prices; show the price to users, token details only in developer mode; no pre-send estimate yet | The brief asks to *calculate* the price and show it *to the user*. A price is understandable without LLM knowledge; tokens are not. OpenRouter's reported cost is kept as a cross-check (they matched exactly live). A pre-send estimate needs a tokenizer (new dependency) and can't know the output length. |
+| 2026-10-01 | Hard #5: **LLM-as-a-judge with `openai/gpt-5`**: fixed judge settings, blind judging, anchored 1–5 rubric (relevance, depth, structure), reason before score | Only the three GPT-5 models are allowed (Required #3), so the judge is the strongest of them rather than the judged `gpt-5-mini`, to reduce self-preference bias (same family, so reduced, not removed). Fixed settings keep the judge constant while prompts and settings are compared; only the seed is shared, for repeatability. The criteria match the existing human-score columns; human scores are kept next to the judge scores rather than replaced, because human-vs-judge agreement shows how far the judge can be trusted. First scope: JD analyses (what the Prompt lab runs); judging interview feedback can follow. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
@@ -144,6 +145,7 @@ uv run pytest
 - Difficulty and persona are shown in the interview section, after the JD analysis, so the analysis itself always uses the values set at that time (default medium / neutral); the interview questions and feedback use the chosen values.
 - High reasoning effort needs `max_tokens` ≥ ~12,000; below that the answer is cut off and the user sees a "please try again" error.
 - The cost calculation uses the standard input price; if OpenRouter applies a cached-input discount (`input_cache_read`), the shown cost can be slightly higher than billed. There is no price estimate before sending.
+- The LLM judge (Hard #5) is the same model family as the judged model, so some self-preference bias may remain, and it may favour some styles (e.g. Markdown headings). Its scores are compared with human scores, not trusted blindly.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements

@@ -342,6 +342,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "field.input": {"en": "Input", "de": "Eingabe", "fr": "La saisie", "es": "La entrada", "ur": "اندراج", "ar": "الإدخال"},
     "field.jd": {"en": "Job description", "de": "Stellenbeschreibung", "fr": "L'offre d'emploi", "es": "La oferta", "ur": "ملازمت کی تفصیل", "ar": "وصف الوظيفة"},
     "field.answer": {"en": "Answer", "de": "Antwort", "fr": "La réponse", "es": "La respuesta", "ur": "جواب", "ar": "الإجابة"},
+    "field.analysis": {"en": "Analysis", "de": "Analyse", "fr": "L'analyse", "es": "El análisis", "ur": "تجزیہ", "ar": "التحليل"},
 
     # --- Errors: security ---------------------------------------------------
     "err.empty": {"en": "{field} is empty.", "de": "{field} ist leer.", "fr": "{field} est vide.", "es": "{field} está vacía.", "ur": "{field} خالی ہے۔", "ar": "{field} فارغ."},
@@ -443,6 +444,10 @@ STRINGS: dict[str, dict[str, str]] = {
     "md.qtype.technical": {"en": "technical", "de": "fachlich", "fr": "technique", "es": "técnica", "ur": "تکنیکی", "ar": "تقني"},
     "md.qtype.behavioural": {"en": "behavioural", "de": "verhaltensbezogen", "fr": "comportementale", "es": "de comportamiento", "ur": "رویے سے متعلق", "ar": "سلوكي"},
     "md.summary": {"en": "Interview summary", "de": "Zusammenfassung des Interviews", "fr": "Bilan de l'entretien", "es": "Resumen de la entrevista", "ur": "انٹرویو کا خلاصہ", "ar": "ملخص المقابلة"},
+    "judge.relevance": {"en": "Relevance", "de": "Relevanz", "fr": "Pertinence", "es": "Relevancia", "ur": "مطابقت", "ar": "الصلة"},
+    "judge.depth": {"en": "Depth", "de": "Tiefe", "fr": "Profondeur", "es": "Profundidad", "ur": "گہرائی", "ar": "العمق"},
+    "judge.structure": {"en": "Structure", "de": "Struktur", "fr": "Structure", "es": "Estructura", "ur": "ساخت", "ar": "البنية"},
+    "judge.overall": {"en": "Overall", "de": "Gesamteindruck", "fr": "Bilan", "es": "En general", "ur": "مجموعی رائے", "ar": "التقييم العام"},
 }
 
 

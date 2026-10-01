@@ -37,7 +37,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 14 | Prompt price calculation from OpenRouter models endpoint | Medium #3 | ✅ |
 | 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | ⬜ |
 | 16 | Full chatbot polish (history, restart, export) | Hard #1 | ✅ |
-| 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | ⬜ |
+| 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | 🟨 |
 
 ## Notes
 

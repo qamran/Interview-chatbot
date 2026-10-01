@@ -77,6 +77,34 @@ INTERVIEW_TURN_SCHEMA = {
 }
 
 
+def _criterion(name: str) -> dict:
+    # `reason` comes before `score`: the model writes fields in schema order,
+    # so it justifies first and scores second (a small built-in chain of thought).
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["reason", "score"],
+        "properties": {
+            "reason": {"type": "string", "description": f"1-2 sentences of evidence for the {name} score."},
+            "score": {"type": "integer", "enum": config.JUDGE_SCORES, "description": "1 (poor) to 5 (excellent)."},
+        },
+    }
+
+
+JUDGE_SCHEMA = {
+    "name": "judge_scores",
+    "schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": [*config.JUDGE_CRITERIA, "overall_comment"],
+        "properties": {
+            **{name: _criterion(name) for name in config.JUDGE_CRITERIA},
+            "overall_comment": {"type": "string", "description": "One sentence: the main strength and weakness."},
+        },
+    },
+}
+
+
 def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items) if items else "- —"
 
@@ -117,3 +145,18 @@ def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_
     if data.get("finished") and data.get("summary"):
         parts.append(f"### {t('md.summary', lang)}\n{data['summary']}")
     return "\n\n---\n\n".join(parts)
+
+
+def judge_scores(data: dict[str, Any]) -> dict[str, int]:
+    """Criterion -> score, for averaging judge results over several runs."""
+    return {name: data[name]["score"] for name in config.JUDGE_CRITERIA if isinstance(data.get(name), dict)}
+
+
+def judge_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
+    lines = []
+    for name in config.JUDGE_CRITERIA:
+        item = data.get(name) or {}
+        lines.append(f"- **{t(f'judge.{name}', lang)}: {item.get('score', '?')}/5** — {item.get('reason', '')}")
+    if data.get("overall_comment"):
+        lines.append(f"\n**{t('judge.overall', lang)}:** {data['overall_comment']}")
+    return "\n".join(lines)

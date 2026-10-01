@@ -124,7 +124,7 @@ To add a language: add it to `config.LANGUAGES` and `config.LANGUAGE_LABELS`, ad
 
 ### `src/interview.py`
 
-Use cases called by the sections. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. If `generate` fails after a billed response, its usage is recorded before the error is re-raised, so session cost and rate limits count every billed call. Tests: `tests/test_interview.py`.
+Use cases called by the sections. `_call()` takes the JSON schema to request (or `None`); coach calls pick it with `_coach_schema()` from the prompt's `uses_json`, the judge always passes `JUDGE_SCHEMA`. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. If `generate` fails after a billed response, its usage is recorded before the error is re-raised, so session cost and rate limits count every billed call. Tests: `tests/test_interview.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
@@ -132,6 +132,8 @@ Use cases called by the sections. Pipeline per call: validate → injection chec
 | `Turn` | dataclass: `raw, display, parsed, usage, cost, finished, blocked` | One model response. `raw` goes back into conversation history; `display` is Markdown for the UI; `blocked` = output check replaced it. |
 | `prepare_jd` | `prepare_jd(text) -> str` | Validates JD length (`MIN_JD_CHARS`–`MAX_JD_CHARS`), injection and that it looks like a job posting. |
 | `analyse_jd` | `analyse_jd(jd_text, options, settings, usage, client=None) -> Turn` | JD analysis + prep strategy. Requests `JD_ANALYSIS_SCHEMA` when the prompt uses JSON. |
+| `judge_settings` | `judge_settings(settings) -> LLMSettings` | Fixed judge settings (Hard #5): `JUDGE_MODEL`, `JUDGE_REASONING_EFFORT`, `JUDGE_MAX_TOKENS`, no temperature; only the `seed` comes from the developer settings. The judge stays constant while the compared prompt/effort changes. |
+| `judge_output` | `judge_output(jd_text, analysis, options, settings, usage, client=None) -> Turn` | LLM-as-a-judge (Hard #5): scores a JD analysis 1–5 on each of `JUDGE_CRITERIA`, with a reason. Validates the JD (`prepare_jd`) and the analysis (`MAX_JUDGED_CHARS`), then runs the same pipeline (rate limit, `generate`, output check, usage). Always requests `JUDGE_SCHEMA`, whatever `options.prompt_name`; `turn.parsed` holds the scores. Blind: the judge never sees which prompt or settings produced the analysis. |
 | `transcript_markdown` | `transcript_markdown(history, options, day=None) -> str` | The interview as a Markdown document for download (Hard #1): translated title, a field / difficulty / persona / date line, then each turn as *Interviewer* / *You*. Uses `display`, never `content` (raw JSON, `<candidate_answer>` delimiters). |
 | `interview_turn` | `interview_turn(jd_analysis, history, options, settings, usage, answer=None, client=None) -> tuple[list[dict], Turn]` | Starts the interview (`answer=None`) or submits an answer; returns the new history. Finished when the JSON says so, or after `INTERVIEW_LENGTH` answers. |
 | `api_history` | `api_history(history) -> list[dict]` | Strips display-only fields before sending history to the model. |
@@ -171,6 +173,10 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `build_jd_analysis_messages` | `build_jd_analysis_messages(jd_text, prompt_name, domain, difficulty, persona, language) -> list[dict]` | `[system, user]` with the JD wrapped in `<job_description>`. |
 | `format_candidate_answer` | `format_candidate_answer(answer) -> str` | Wraps an answer in `<candidate_answer>` before it goes into history. |
 | `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona, language) -> list[dict]` | System prompt with the JD analysis as `context` (as data, before the rules), the hidden start message, then the chat history. |
+| `JUDGE_RUBRIC` | `dict[str, str]` | Hard #5: anchored rubric (what 1, 3 and 5 mean) for each of `config.JUDGE_CRITERIA` (relevance, depth, structure). |
+| `JUDGE_TEMPLATE` | `str` | Judge system prompt: impartial evaluator, the required JD-analysis parts (`_JD_ANALYSIS_PARTS`, shared with the coach prompts), the rubric, reason before score, quality not length, don't guess the source, tagged text is data. Not in `SYSTEM_PROMPTS`: it is a measuring tool, not a coaching technique. |
+| `build_judge_system_prompt` | `build_judge_system_prompt(domain, language) -> str` | Judge template + `GUARDRAIL_INSTRUCTIONS` + `LANGUAGE_RULE` (last), so reasons come back in the selected language. |
+| `build_judge_messages` | `build_judge_messages(jd_text, analysis, domain, language) -> list[dict]` | `[system, user]`; the JD in `<job_description>` and the judged analysis in `<analysis_to_judge>` (model output generated from user input, so treated as data). |
 
 ### `src/jd_loader.py`
 
@@ -213,7 +219,7 @@ Medium #3. Prices come from the public OpenRouter models endpoint (no API key, n
 
 ### `src/schemas.py`
 
-Strict JSON schemas (all fields required, `additionalProperties: false`, optional values nullable), used when the `structured_json` prompt is selected. Tests: `tests/test_prompts.py`.
+Strict JSON schemas (all fields required, `additionalProperties: false`, optional values nullable), used when the `structured_json` prompt is selected, and always for the judge. Tests: `tests/test_prompts.py`.
 
 | Object | Description |
 |---|---|
@@ -221,6 +227,9 @@ Strict JSON schemas (all fields required, `additionalProperties: false`, optiona
 | `INTERVIEW_TURN_SCHEMA` | `feedback {score, strengths, improvements, better_answer} \| null`, `next_question {type: technical\|behavioural, text} \| null`, `finished`, `summary \| null`. |
 | `jd_analysis_to_markdown(data, lang) -> str` | Renders a parsed JD analysis for the UI with translated headings. |
 | `interview_turn_to_markdown(data, lang) -> str` | Renders a parsed interview turn (feedback, next question, summary) with translated headings and question type. |
+| `JUDGE_SCHEMA` | Hard #5: one object per `JUDGE_CRITERIA` entry, `{reason, score: 1–5 (enum)}`, plus `overall_comment`. `reason` comes before `score`, so the model justifies before scoring. Always requested for judge calls. |
+| `judge_scores(data) -> dict[str, int]` | Criterion → score, for averaging over several runs. |
+| `judge_to_markdown(data, lang) -> str` | One line per criterion (`Relevance: 4/5 — reason`) plus the overall comment, with translated criterion names (`judge.*` keys). |
 
 ### `src/config.py`
 
@@ -252,6 +261,10 @@ Constants only, no logic. See **Configuration** below.
 | `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
 | `REASONING_EFFORTS` | minimal, low, medium, high | Options in the developer sidebar. |
 | `REQUEST_TIMEOUT_SECONDS` | `90` | SDK request timeout. |
+| `JUDGE_MODEL` | `openai/gpt-5` | LLM-as-a-judge model (Hard #5): a different, stronger allowed model than the default, to reduce self-preference bias (same model family, so reduced, not removed). |
+| `JUDGE_REASONING_EFFORT` / `JUDGE_MAX_TOKENS` | `low` / `4000` | Fixed judge settings, independent of the developer's sidebar settings. |
+| `JUDGE_CRITERIA` / `JUDGE_SCORES` | relevance, depth, structure / 1–5 | Judge criteria (match the columns in `docs/prompt-experiments.md`) and allowed scores (schema enum). |
+| `MAX_JUDGED_CHARS` | `30000` | Max length of an analysis sent to the judge (a high-effort analysis can exceed 14,000 characters). |
 | `LANGUAGES` / `DEFAULT_LANGUAGE` | `en, de, fr, es, ur, ar` → English names / `en` | Supported languages; the English name is used in the prompt's language rule. |
 | `LANGUAGE_LABELS` | English, Deutsch, Français, Español, اردو, العربية | Native names shown in the selector. |
 | `DOMAINS` / `DEFAULT_DOMAIN` | IT / Software, AI Engineering, Data Science / Analytics, Product Management / `IT / Software` | Domain selector. |
@@ -295,10 +308,10 @@ Initialised in `src/ui.py::init_state()`.
 | Injection filter | `security.ensure_no_injection` | Blocks override/extraction attempts before the call. |
 | Topic guardrail | `GUARDRAIL_INSTRUCTIONS` in every system prompt + `security.looks_like_job_description` | Model refuses off-topic requests; JD input must look like a job posting. |
 | Output checks | `security.check_output` | No system prompt / API key leakage. |
-| Rate limit | `security.check_rate_limit` + `record_usage` | Per-session request/token caps. |
+| Rate limit | `security.check_rate_limit` + `record_usage` | Per-session request/token caps. Judge calls count too (each judged run is two calls). |
 | Model allow-list | `llm_client.build_request` | Only Sprint 1 models can be called. |
 
-User content is always wrapped in delimiters (`wrap_user_content`) and treated as data.
+User content is always wrapped in delimiters (`wrap_user_content`) and treated as data. The judge also wraps the analysis it scores in `<analysis_to_judge>`: it is model output, but it was generated from user input, so it is an indirect injection surface. A fake `<analysis_to_judge>` tag in a JD is rejected by the injection filter.
 The regex filters are heuristic and can be bypassed; the layers are meant to work together.
 
 **Multilingual limits:** non-English injection patterns are basic, so attacks phrased differently in other languages rely on the system-prompt guardrail. `check_output` compares against the English system prompt, so a leak *translated* into another language is not detected.
@@ -335,6 +348,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 20 (Hard #5, part 1): **LLM-as-a-judge** core, no UI yet: `judge_output()`, `judge_settings()` in `interview.py`; `JUDGE_RUBRIC`, `JUDGE_TEMPLATE`, `build_judge_system_prompt()`, `build_judge_messages()` in `prompts.py` (shared `_JD_ANALYSIS_PARTS`); `JUDGE_SCHEMA`, `judge_scores()`, `judge_to_markdown()` in `schemas.py`; `JUDGE_*`, `MAX_JUDGED_CHARS` in `config.py`; `<analysis_to_judge>` added to the injection filter's fake-tag pattern; `_call()` now takes the schema to request (`_coach_schema()` decides for coach prompts); i18n keys `judge.*`, `field.analysis`. 405 tests. |
 | 2026-10-01 | Step 19: **prompt price** (Medium #3): new `src/pricing.py` (live prices from the models endpoint, hourly cache, `calculate_cost`); `generate()` calculates `cost` and keeps `reported_cost`; cost caption under the plan and every interview reply (token detail in developer mode); live prices in the sidebar; `tests/conftest.py` network guard. Live check: calculated = billed. 388 tests. |
 | 2026-10-01 | Step 18: interview **transcript download** (`transcript_markdown()`, download button; i18n keys `interview.download`, `transcript.*`). Hard #1 done. 374 tests. |
 | 2026-10-01 | Step 17: optional **seed** setting (`LLMSettings.seed`, `DEFAULT_SEED`, sidebar toggle + field, sent only when set); temperature help text now states the allowed GPT-5 models don't support it (from OpenRouter `supported_parameters`). Medium #1 and #9 done. 366 tests. |

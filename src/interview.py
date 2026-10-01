@@ -17,14 +17,18 @@ from src.prompts import (
     SYSTEM_PROMPTS,
     build_interview_messages,
     build_jd_analysis_messages,
+    build_judge_messages,
+    build_judge_system_prompt,
     build_system_prompt,
     format_candidate_answer,
 )
 from src.schemas import (
     INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
+    JUDGE_SCHEMA,
     interview_turn_to_markdown,
     jd_analysis_to_markdown,
+    judge_to_markdown,
 )
 
 
@@ -67,13 +71,13 @@ def _call(
     options: PrepOptions,
     settings: LLMSettings,
     usage: dict,
-    schema: dict,
+    schema: dict | None,
     render,
     client=None,
 ) -> Turn:
+    """`schema` = the JSON schema to request, or None for free text."""
     security.check_rate_limit(usage)
-    uses_json = SYSTEM_PROMPTS[options.prompt_name].uses_json
-    call_settings = replace(settings, json_schema=schema if uses_json else None)
+    call_settings = replace(settings, json_schema=schema)
 
     try:
         result = generate(messages, call_settings, client=client)
@@ -99,6 +103,10 @@ def _call(
     )
 
 
+def _coach_schema(options: PrepOptions, schema: dict) -> dict | None:
+    return schema if SYSTEM_PROMPTS[options.prompt_name].uses_json else None
+
+
 def _base_system_prompt(options: PrepOptions) -> str:
     # The output check compares against the instructions only, not the user's
     # JD analysis, so quoting the JD back is not treated as a leak.
@@ -120,7 +128,46 @@ def analyse_jd(
     )
     return _call(
         messages, _base_system_prompt(options), options, settings, usage,
-        JD_ANALYSIS_SCHEMA, jd_analysis_to_markdown, client,
+        _coach_schema(options, JD_ANALYSIS_SCHEMA), jd_analysis_to_markdown, client,
+    )
+
+
+def judge_settings(settings: LLMSettings) -> LLMSettings:
+    """Fixed judge settings; only the seed is taken from the developer's settings.
+
+    The judge must stay constant while the thing being compared changes
+    (prompt, reasoning effort), otherwise score differences could come from
+    the judge rather than from what is being measured.
+    """
+    return LLMSettings(
+        model=config.JUDGE_MODEL,
+        temperature=None,
+        max_tokens=config.JUDGE_MAX_TOKENS,
+        reasoning_effort=config.JUDGE_REASONING_EFFORT,
+        seed=settings.seed,
+    )
+
+
+def judge_output(
+    jd_text: str,
+    analysis: str,
+    options: PrepOptions,
+    settings: LLMSettings,
+    usage: dict,
+    client=None,
+) -> Turn:
+    """Score a JD analysis with LLM-as-a-judge (Hard #5).
+
+    Blind: the judge only sees the JD and the analysis, never which prompt or
+    settings produced it. Always returns JSON (`JUDGE_SCHEMA`), whatever
+    prompt `options` names; `turn.parsed` holds the scores.
+    """
+    jd = prepare_jd(jd_text)
+    text = security.validate_input(analysis, max_chars=config.MAX_JUDGED_CHARS, field="field.analysis")
+    messages = build_judge_messages(jd, text, options.domain, options.language)
+    return _call(
+        messages, build_judge_system_prompt(options.domain, options.language), options,
+        judge_settings(settings), usage, JUDGE_SCHEMA, judge_to_markdown, client,
     )
 
 
@@ -181,7 +228,7 @@ def interview_turn(
     )
     turn = _call(
         messages, _base_system_prompt(options), options, settings, usage,
-        INTERVIEW_TURN_SCHEMA, interview_turn_to_markdown, client,
+        _coach_schema(options, INTERVIEW_TURN_SCHEMA), interview_turn_to_markdown, client,
     )
     if turn.parsed is not None:
         turn.finished = bool(turn.parsed.get("finished"))
