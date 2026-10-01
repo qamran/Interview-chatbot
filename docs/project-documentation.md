@@ -86,7 +86,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Medium | 6 | JD field / RAG | ⬜ |
 | Medium | 9 | Separate developer settings from user experience | ✅ |
 | Hard | 1 | Full chatbot (mock interview) | ✅ |
-| Hard | 5 | LLM-as-a-judge evaluation | 🟨 |
+| Hard | 5 | LLM-as-a-judge evaluation | ✅ |
 
 Bonus target: ≥2 medium + ≥1 hard.
 
@@ -158,3 +158,4 @@ uv run pytest
 - LangChain chains/agents (Hard #2) and vector DB for repeated-question detection (Hard #3).
 - Image generation (Medium #8).
 - Additional domains (Finance, HR / Communication).
+- A better LLM judge (Hard #5 follow-up): pairwise comparison or checklist criteria instead of absolute 1–5 scores, a stronger judge model once the guardrail allows one, and judging the interview feedback too.

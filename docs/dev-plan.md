@@ -37,7 +37,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 14 | Prompt price calculation from OpenRouter models endpoint | Medium #3 | ✅ |
 | 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | ⬜ |
 | 16 | Full chatbot polish (history, restart, export) | Hard #1 | ✅ |
-| 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | 🟨 |
+| 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | ✅ |
 
 ## Notes
 
@@ -46,16 +46,15 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 
 ## Next up (handoff, 2026-10-01)
 
-All required tasks and the bonus target are done. Two optional tasks remain; do them in this order.
+All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was finished on 2026-10-01: results and limits are in `docs/prompt-experiments.md`. One optional task remains.
 
-### 1. Hard #5 — LLM-as-a-judge (step 17)
+### Hard #5 follow-ups (optional, not started)
 
-- No new dependencies; builds directly on `docs/prompt-experiments.md`.
-- Idea: a judge system prompt scores outputs against a rubric (e.g. relevance, depth, structure, feedback quality) and returns JSON (score + reason per criterion). Reuse the experiment setup: same backend JD, the fixed interview question and mid-quality answer, all 5 techniques.
-- Goal: replace the single-reviewer 1–5 scores in `docs/prompt-experiments.md` with judge scores over several runs (use the sidebar **seed** for repeatability), and optionally add a "Judge" option to the Prompt lab.
-- Judge calls go through `generate()` like every other call (security, cost tracking). Consider a different allowed model as judge (e.g. `openai/gpt-5`) to reduce self-preference bias, and say so in the docs.
+- The judge (`openai/gpt-4o-mini`, organiser-approved; `openai/gpt-5` and `openai/gpt-4o` are blocked by the account's OpenRouter guardrail) gave every analysis 5/5. Ideas: pairwise comparison, yes/no checklist criteria (some checkable in code), a stricter rubric, or a stronger judge once one is allowed (one constant: `JUDGE_MODEL`, plus `JUDGE_ONLY_MODELS`).
+- Judging the interview feedback (fixed question + mid-quality answer) is not built; the judge only scores JD analyses.
+- A guardrail-blocked model shows the generic API error; a specific message would need an `err.*` key for OpenRouter's 404.
 
-### 2. Medium #6 — JD field / RAG (step 15)
+### Medium #6 — JD field / RAG (step 15)
 
 - Needs **new dependencies** (embeddings client, possibly LangChain and/or a vector store). Get the user's approval and present options with trade-offs **before writing any code**.
 - Embedding models allowed: `qwen/qwen3-embedding-8b` (default), `openai/text-embedding-3-small`, `openai/text-embedding-3-large`. LangChain is only allowed for RAG / Hard #2 (see `CLAUDE.md`).
