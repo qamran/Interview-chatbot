@@ -6,6 +6,9 @@ required and `additionalProperties` is false; optional values are nullable.
 
 from typing import Any
 
+from src import config
+from src.i18n import t
+
 
 def _string_list(description: str) -> dict:
     return {"type": "array", "items": {"type": "string"}, "description": description}
@@ -78,34 +81,39 @@ def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items) if items else "- —"
 
 
-def jd_analysis_to_markdown(data: dict[str, Any]) -> str:
+def jd_analysis_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
+    def section(key: str, field: str) -> str:
+        return f"### {t(key, lang)}\n{_bullets(data.get(field, []))}"
+
     sections = [
-        f"### Role summary\n{data.get('role_summary', '')}\n\n**Seniority:** {data.get('seniority', '')}",
-        f"### Key skills\n{_bullets(data.get('key_skills', []))}",
-        f"### Focus areas\n{_bullets(data.get('focus_areas', []))}",
-        f"### Likely technical questions\n{_bullets(data.get('likely_technical_questions', []))}",
-        f"### Likely behavioural questions\n{_bullets(data.get('likely_behavioural_questions', []))}",
-        f"### Skill gaps to prepare\n{_bullets(data.get('skill_gaps_to_prepare', []))}",
-        f"### Questions to ask the interviewer\n{_bullets(data.get('questions_to_ask_interviewer', []))}",
-        "### Preparation strategy\n"
+        f"### {t('md.role_summary', lang)}\n{data.get('role_summary', '')}\n\n"
+        f"**{t('md.seniority', lang)}:** {data.get('seniority', '')}",
+        section("md.key_skills", "key_skills"),
+        section("md.focus_areas", "focus_areas"),
+        section("md.technical_questions", "likely_technical_questions"),
+        section("md.behavioural_questions", "likely_behavioural_questions"),
+        section("md.skill_gaps", "skill_gaps_to_prepare"),
+        section("md.ask_interviewer", "questions_to_ask_interviewer"),
+        f"### {t('md.strategy', lang)}\n"
         + "\n".join(f"{i}. {step}" for i, step in enumerate(data.get("prep_strategy", []), 1)),
     ]
     return "\n\n".join(sections)
 
 
-def interview_turn_to_markdown(data: dict[str, Any]) -> str:
+def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
     parts = []
     feedback = data.get("feedback")
     if feedback:
         parts.append(
-            f"**Score: {feedback.get('score', '?')}/10**\n\n"
-            f"**Strengths**\n{_bullets(feedback.get('strengths', []))}\n\n"
-            f"**To improve**\n{_bullets(feedback.get('improvements', []))}\n\n"
-            f"**Stronger answer**\n{feedback.get('better_answer', '')}"
+            f"**{t('md.score', lang)}: {feedback.get('score', '?')}/10**\n\n"
+            f"**{t('md.strengths', lang)}**\n{_bullets(feedback.get('strengths', []))}\n\n"
+            f"**{t('md.improvements', lang)}**\n{_bullets(feedback.get('improvements', []))}\n\n"
+            f"**{t('md.better_answer', lang)}**\n{feedback.get('better_answer', '')}"
         )
     question = data.get("next_question")
     if question:
-        parts.append(f"**Next question ({question.get('type', '')}):**\n\n{question.get('text', '')}")
+        qtype = t(f"md.qtype.{question.get('type', '')}", lang)
+        parts.append(f"**{t('md.next_question', lang)} ({qtype}):**\n\n{question.get('text', '')}")
     if data.get("finished") and data.get("summary"):
-        parts.append(f"### Interview summary\n{data['summary']}")
+        parts.append(f"### {t('md.summary', lang)}\n{data['summary']}")
     return "\n\n---\n\n".join(parts)

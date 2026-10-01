@@ -52,7 +52,8 @@ sprint1_project/
 │   ├── security.py           # Input validation, injection filter, topic & output guards, rate limits
 │   ├── schemas.py            # Structured JSON output schemas + Markdown renderers
 │   ├── jd_loader.py          # Text extraction from uploaded .txt/.pdf/.docx
-│   ├── ui.py                 # Streamlit helpers: session state, error display
+│   ├── ui.py                 # Streamlit helpers: session state, tr(), error display
+│   ├── i18n.py               # UI strings in all supported languages + LocalizedError
 │   ├── pricing.py            # (V2) Token/cost calculation from OpenRouter models endpoint
 │   └── config.py             # Model IDs, defaults, domains, limits
 ├── tests/                    # pytest, LLM calls mocked
@@ -103,6 +104,13 @@ Image generation uses the standard `/chat/completions` endpoint with `modalities
 ### Domains
 
 Each domain has its own few-shot examples and evaluation rubric in `src/prompts.py`. Write IT / Software first, then AI Engineering, then the others. Adding a domain must only require adding data, not new code paths.
+
+### Languages
+
+Supported: English, German, French, Spanish, Urdu, Arabic (`config.LANGUAGES`). The selected language applies to **all UI text and all AI responses**, whatever the JD's language.
+- Never hard-code user-facing text in pages: add a key to `src/i18n.py` with **every** language and use `tr()` (or `label_func()` for widget `format_func`).
+- Errors raised in `src/` use i18n keys (`SecurityError("err.x", ...)`, `LLMError("err.x")`), never literal messages.
+- Prompts stay in English; `LANGUAGE_RULE` in `src/prompts.py` makes the model respond in the selected language.
 
 ### Developer vs user experience
 

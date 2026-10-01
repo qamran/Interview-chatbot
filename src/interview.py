@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from src import config, security
+from src.i18n import t
 from src.llm_client import LLMSettings, generate
 from src.prompts import (
     DEFAULT_PROMPT,
@@ -32,6 +33,7 @@ class PrepOptions:
     domain: str = config.DEFAULT_DOMAIN
     difficulty: str = config.DEFAULT_DIFFICULTY
     persona: str = config.DEFAULT_PERSONA
+    language: str = config.DEFAULT_LANGUAGE
 
 
 @dataclass
@@ -50,14 +52,11 @@ class Turn:
 def prepare_jd(text: str | None) -> str:
     """Validate a pasted or extracted job description."""
     jd = security.validate_input(
-        text, max_chars=config.MAX_JD_CHARS, min_chars=config.MIN_JD_CHARS, field="Job description"
+        text, max_chars=config.MAX_JD_CHARS, min_chars=config.MIN_JD_CHARS, field="field.jd"
     )
     security.ensure_no_injection(jd)
     if not security.looks_like_job_description(jd):
-        raise security.ValidationError(
-            "This doesn't look like a job description. Paste the full job posting "
-            "(role, responsibilities, requirements)."
-        )
+        raise security.ValidationError("err.not_jd")
     return jd
 
 
@@ -80,9 +79,10 @@ def _call(
 
     checked = security.check_output(result.text, system_prompt)
     if checked != result.text:
-        return Turn(raw=checked, display=checked, usage=result.usage, cost=result.cost, blocked=True)
+        refusal = t("refusal", options.language)
+        return Turn(raw=refusal, display=refusal, usage=result.usage, cost=result.cost, blocked=True)
 
-    display = render(result.parsed) if result.parsed is not None else result.text
+    display = render(result.parsed, options.language) if result.parsed is not None else result.text
     return Turn(
         raw=result.text,
         display=display,
@@ -95,7 +95,9 @@ def _call(
 def _base_system_prompt(options: PrepOptions) -> str:
     # The output check compares against the instructions only, not the user's
     # JD analysis, so quoting the JD back is not treated as a leak.
-    return build_system_prompt(options.prompt_name, options.domain, options.difficulty, options.persona)
+    return build_system_prompt(
+        options.prompt_name, options.domain, options.difficulty, options.persona, options.language
+    )
 
 
 def analyse_jd(
@@ -107,7 +109,7 @@ def analyse_jd(
 ) -> Turn:
     jd = prepare_jd(jd_text)
     messages = build_jd_analysis_messages(
-        jd, options.prompt_name, options.domain, options.difficulty, options.persona
+        jd, options.prompt_name, options.domain, options.difficulty, options.persona, options.language
     )
     return _call(
         messages, _base_system_prompt(options), options, settings, usage,
@@ -141,13 +143,13 @@ def interview_turn(
     """
     history = list(history)
     if answer is not None:
-        cleaned = security.validate_input(answer, field="Answer")
+        cleaned = security.validate_input(answer, field="field.answer")
         security.ensure_no_injection(cleaned)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
 
     messages = build_interview_messages(
         jd_analysis, api_history(history),
-        options.prompt_name, options.domain, options.difficulty, options.persona,
+        options.prompt_name, options.domain, options.difficulty, options.persona, options.language,
     )
     turn = _call(
         messages, _base_system_prompt(options), options, settings, usage,

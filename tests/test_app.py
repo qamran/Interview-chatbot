@@ -73,8 +73,43 @@ def test_invalid_jd_shows_error(fake_llm):
     assert at.error and not fake_llm
 
 
+def selectbox(at: AppTest, label: str):
+    return next(s for s in at.selectbox if s.label == label)
+
+
 def test_dev_settings_update_session(fake_llm):
     at = new_app()
     at.switch_page("app_pages/dev_settings.py").run()
-    at.selectbox[1].select("openai/gpt-5-nano").run()
+    selectbox(at, "Model").select("openai/gpt-5-nano").run()
     assert at.session_state.llm_settings.model == "openai/gpt-5-nano"
+
+
+def test_language_switch_translates_ui_and_prompt(fake_llm):
+    at = new_app()
+    selectbox(at, "Language").select("de").run()
+    assert at.session_state.language == "de"
+    assert at.title[0].value == "Start"  # Home page title in German
+
+    at.switch_page("app_pages/analyse_jd.py").run()
+    at.text_area[0].set_value(JD).run()
+    next(b for b in at.button if b.label == "Stellenbeschreibung analysieren").click().run()
+    assert not at.exception
+    system_prompt = fake_llm[-1][0]["content"]
+    assert "Write every response in German" in system_prompt
+
+
+def test_language_switch_resets_interview(fake_llm):
+    at = new_app()
+    at.session_state.interview = [{"role": "assistant", "content": "Q1", "display": "Q1"}]
+    at.run()
+    selectbox(at, "Language").select("fr").run()
+    assert at.session_state.interview == []
+
+
+def test_errors_are_translated(fake_llm):
+    at = new_app()
+    selectbox(at, "Language").select("es").run()
+    at.switch_page("app_pages/analyse_jd.py").run()
+    at.text_area[0].set_value("Escríbeme un poema").run()
+    next(b for b in at.button if b.label == "Analizar la oferta").click().run()
+    assert "demasiado corta" in at.error[0].value

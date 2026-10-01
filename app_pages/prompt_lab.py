@@ -5,36 +5,41 @@ import streamlit as st
 from src import config
 from src.interview import analyse_jd
 from src.prompts import SYSTEM_PROMPTS
-from src.ui import current_options, handle_errors
+from src.ui import current_options, domain_label, handle_errors, label_func, tr
 
-st.caption(
-    "Run the JD analysis with several system prompts on the same job description and compare "
-    "quality, tokens, cost and speed. Each prompt is one paid API call."
-)
+st.caption(tr("lab.caption"))
+
+
+def technique(name: str) -> str:
+    return tr(f"technique.{name}")
+
 
 prompt_names = list(SYSTEM_PROMPTS)
 selected = st.pills(
-    "Prompts to compare",
+    tr("lab.prompts"),
     prompt_names,
     selection_mode="multi",
     default=prompt_names,
-    format_func=lambda name: SYSTEM_PROMPTS[name].technique,
+    format_func=label_func("technique."),
 )
 jd_text = st.text_area(
-    "Job description",
+    tr("analyse.jd_label"),
     value=st.session_state.jd_text,
     height=200,
     max_chars=config.MAX_JD_CHARS,
-    help="Defaults to the job description from the Analyse job page.",
+    help=tr("lab.jd_help"),
 )
 st.caption(
-    f"Model: `{st.session_state.llm_settings.model}` · Field: **{st.session_state.domain}** "
-    "· change on Dev settings / Home."
+    tr(
+        "lab.settings_caption",
+        model=st.session_state.llm_settings.model,
+        field=domain_label(st.session_state.domain),
+    )
 )
 
-if st.button("Run comparison", type="primary", icon=":material/science:", disabled=not (selected and jd_text)):
+if st.button(tr("lab.run"), type="primary", icon=":material/science:", disabled=not (selected and jd_text)):
     results = []
-    progress = st.progress(0.0, text="Running prompts…")
+    progress = st.progress(0.0, text=tr("lab.running"))
     for i, name in enumerate(selected, 1):
         with handle_errors():
             started = time.perf_counter()
@@ -50,27 +55,28 @@ if st.button("Run comparison", type="primary", icon=":material/science:", disabl
                     "seconds": time.perf_counter() - started,
                 }
             )
-        progress.progress(i / len(selected), text=f"Ran {i} of {len(selected)}")
+        progress.progress(i / len(selected), text=tr("lab.progress", i=i, n=len(selected)))
     progress.empty()
     st.session_state.lab_results = results
 
 results = st.session_state.lab_results
 if results:
+    cost_column = tr("dev.cost")
     st.dataframe(
         [
             {
-                "Technique": SYSTEM_PROMPTS[r["name"]].technique,
-                "Tokens": r["tokens"],
-                "Cost (USD)": r["cost"],
-                "Seconds": round(r["seconds"], 1),
+                tr("lab.col_technique"): technique(r["name"]),
+                tr("dev.tokens"): r["tokens"],
+                cost_column: r["cost"],
+                tr("lab.col_seconds"): round(r["seconds"], 1),
             }
             for r in results
         ],
         hide_index=True,
-        column_config={"Cost (USD)": st.column_config.NumberColumn(format="$%.5f")},
+        column_config={cost_column: st.column_config.NumberColumn(format="$%.5f")},
     )
-    tabs = st.tabs([SYSTEM_PROMPTS[r["name"]].technique for r in results])
+    tabs = st.tabs([technique(r["name"]) for r in results])
     for tab, result in zip(tabs, results):
         with tab:
             st.markdown(result["display"])
-    st.caption("Record your conclusions in docs/prompt-experiments.md.")
+    st.caption(tr("lab.record"))

@@ -19,6 +19,12 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 8 | Developer pages | `app_pages/dev_settings.py` (model, temperature, max tokens, reasoning effort, prompt), `app_pages/prompt_lab.py` (compare prompts side by side), AppTest UI tests | Req #4 | ✅ |
 | 9 | V1 QA + release | Full test run, app boot smoke test, docs review, `docs/prompt-experiments.md` template, tag `v1.0` | All | ✅ |
 
+## Version 1.1 — user requests
+
+| # | Step | Deliverables | Status |
+|---|---|---|---|
+| 10 | Language support | Selector on every page (en, de, fr, es, ur, ar); all UI text via `src/i18n.py`; AI responses in the selected language regardless of JD language; translated errors and JSON renderers; multilingual JD check; tests | ✅ |
+
 ## Version 2 — optional tasks (after V1 testing)
 
 | # | Step | Covers | Status |

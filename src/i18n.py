@@ -1,0 +1,395 @@
+"""UI strings in every supported language.
+
+`t(key, lang, **params)` returns the text for a key, falling back to English.
+Translations were written with AI assistance; have a native speaker review them.
+"""
+
+from src import config
+
+STRINGS: dict[str, dict[str, str]] = {
+    # --- Navigation and language selector ---------------------------------
+    "page.home": {"en": "Home", "de": "Start", "fr": "Accueil", "es": "Inicio", "ur": "ہوم", "ar": "الرئيسية"},
+    "page.analyse": {"en": "Analyse job", "de": "Stelle analysieren", "fr": "Analyser l'offre", "es": "Analizar oferta", "ur": "ملازمت کا تجزیہ", "ar": "تحليل الوظيفة"},
+    "page.interview": {"en": "Mock interview", "de": "Probeinterview", "fr": "Entretien blanc", "es": "Entrevista simulada", "ur": "فرضی انٹرویو", "ar": "مقابلة تجريبية"},
+    "page.prompt_lab": {"en": "Prompt lab", "de": "Prompt-Labor", "fr": "Labo de prompts", "es": "Laboratorio de prompts", "ur": "پرامپٹ لیب", "ar": "مختبر الأوامر"},
+    "page.dev_settings": {"en": "Dev settings", "de": "Entwickler-Einstellungen", "fr": "Paramètres développeur", "es": "Ajustes de desarrollador", "ur": "ڈویلپر سیٹنگز", "ar": "إعدادات المطوّر"},
+    "nav.developer": {"en": "Developer", "de": "Entwickler", "fr": "Développeur", "es": "Desarrollador", "ur": "ڈویلپر", "ar": "المطوّر"},
+    "language": {"en": "Language", "de": "Sprache", "fr": "Langue", "es": "Idioma", "ur": "زبان", "ar": "اللغة"},
+
+    # --- Domains ------------------------------------------------------------
+    "domain.IT / Software": {"en": "IT / Software", "de": "IT / Software", "fr": "Informatique / Logiciel", "es": "TI / Software", "ur": "آئی ٹی / سافٹ ویئر", "ar": "تقنية المعلومات / البرمجيات"},
+    "domain.AI Engineering": {"en": "AI Engineering", "de": "KI-Engineering", "fr": "Ingénierie IA", "es": "Ingeniería de IA", "ur": "اے آئی انجینئرنگ", "ar": "هندسة الذكاء الاصطناعي"},
+    "domain.Data Science / Analytics": {"en": "Data Science / Analytics", "de": "Data Science / Analytik", "fr": "Science des données / Analyse", "es": "Ciencia de datos / Analítica", "ur": "ڈیٹا سائنس / تجزیات", "ar": "علم البيانات / التحليلات"},
+    "domain.Product Management": {"en": "Product Management", "de": "Produktmanagement", "fr": "Gestion de produit", "es": "Gestión de producto", "ur": "پروڈکٹ مینجمنٹ", "ar": "إدارة المنتجات"},
+
+    # --- Home ---------------------------------------------------------------
+    "home.intro": {
+        "en": "**{app}** helps you prepare for your next interview with AI. Paste a job description, get a tailored preparation plan, then practise in a mock interview with feedback on every answer.",
+        "de": "**{app}** hilft dir, dich mit KI auf dein nächstes Vorstellungsgespräch vorzubereiten. Füge eine Stellenbeschreibung ein, erhalte einen passenden Vorbereitungsplan und übe dann in einem Probeinterview mit Feedback zu jeder Antwort.",
+        "fr": "**{app}** vous aide à préparer votre prochain entretien grâce à l'IA. Collez une offre d'emploi, obtenez un plan de préparation personnalisé, puis entraînez-vous lors d'un entretien blanc avec un retour sur chaque réponse.",
+        "es": "**{app}** te ayuda a preparar tu próxima entrevista con IA. Pega una oferta de empleo, obtén un plan de preparación a medida y practica en una entrevista simulada con comentarios sobre cada respuesta.",
+        "ur": "**{app}** اے آئی کی مدد سے آپ کو اگلے انٹرویو کی تیاری میں مدد دیتا ہے۔ ملازمت کی تفصیل پیسٹ کریں، اپنے لیے تیاری کا منصوبہ حاصل کریں، پھر فرضی انٹرویو میں مشق کریں اور ہر جواب پر رائے پائیں۔",
+        "ar": "يساعدك **{app}** على الاستعداد لمقابلتك القادمة باستخدام الذكاء الاصطناعي. الصق وصف الوظيفة، واحصل على خطة تحضير مخصصة، ثم تدرّب في مقابلة تجريبية مع ملاحظات على كل إجابة.",
+    },
+    "home.choose_field": {"en": "1. Choose your field", "de": "1. Wähle dein Fachgebiet", "fr": "1. Choisissez votre domaine", "es": "1. Elige tu área", "ur": "1. اپنا شعبہ منتخب کریں", "ar": "1. اختر مجالك"},
+    "home.field": {"en": "Field", "de": "Fachgebiet", "fr": "Domaine", "es": "Área", "ur": "شعبہ", "ar": "المجال"},
+    "home.field_help": {
+        "en": "Questions, examples and scoring are tuned to this field.",
+        "de": "Fragen, Beispiele und Bewertung sind auf dieses Fachgebiet abgestimmt.",
+        "fr": "Les questions, exemples et notations sont adaptés à ce domaine.",
+        "es": "Las preguntas, ejemplos y puntuaciones se adaptan a esta área.",
+        "ur": "سوالات، مثالیں اور اسکورنگ اسی شعبے کے مطابق ہیں۔",
+        "ar": "الأسئلة والأمثلة والتقييم مصممة لهذا المجال.",
+    },
+    "home.how": {"en": "2. How it works", "de": "2. So funktioniert es", "fr": "2. Comment ça marche", "es": "2. Cómo funciona", "ur": "2. یہ کیسے کام کرتا ہے", "ar": "2. كيف يعمل"},
+    "home.how_body": {
+        "en": "- :material/description: **Analyse job** — paste or upload a job description to get skills, likely questions, gaps to prepare and a step-by-step strategy.\n- :material/forum: **Mock interview** — answer technical and behavioural questions one at a time and get a score, strengths, improvements and a stronger answer.\n- At the end you get an overall summary and smart questions to ask your interviewer.",
+        "de": "- :material/description: **Stelle analysieren** — füge eine Stellenbeschreibung ein oder lade sie hoch und erhalte Fähigkeiten, wahrscheinliche Fragen, Lücken zur Vorbereitung und eine Schritt-für-Schritt-Strategie.\n- :material/forum: **Probeinterview** — beantworte technische und verhaltensbezogene Fragen nacheinander und erhalte eine Bewertung, Stärken, Verbesserungen und eine bessere Antwort.\n- Am Ende erhältst du eine Zusammenfassung und kluge Fragen an deine Interviewer.",
+        "fr": "- :material/description: **Analyser l'offre** — collez ou importez une offre d'emploi pour obtenir les compétences, les questions probables, les lacunes à combler et une stratégie étape par étape.\n- :material/forum: **Entretien blanc** — répondez aux questions techniques et comportementales une par une et recevez une note, vos points forts, des axes d'amélioration et une meilleure réponse.\n- À la fin, vous obtenez un bilan global et des questions pertinentes à poser au recruteur.",
+        "es": "- :material/description: **Analizar oferta** — pega o sube una oferta de empleo para obtener habilidades, preguntas probables, carencias a preparar y una estrategia paso a paso.\n- :material/forum: **Entrevista simulada** — responde preguntas técnicas y de comportamiento una a una y recibe una puntuación, fortalezas, mejoras y una respuesta mejor.\n- Al final obtienes un resumen general y preguntas inteligentes para hacer al entrevistador.",
+        "ur": "- :material/description: **ملازمت کا تجزیہ** — ملازمت کی تفصیل پیسٹ یا اپ لوڈ کریں اور مہارتیں، متوقع سوالات، تیاری کے لیے کمزوریاں اور مرحلہ وار حکمت عملی حاصل کریں۔\n- :material/forum: **فرضی انٹرویو** — تکنیکی اور رویے سے متعلق سوالات کے ایک ایک کر کے جواب دیں اور اسکور، خوبیاں، بہتری کی تجاویز اور بہتر جواب حاصل کریں۔\n- آخر میں آپ کو مجموعی خلاصہ اور انٹرویو لینے والے سے پوچھنے کے لیے اچھے سوالات ملتے ہیں۔",
+        "ar": "- :material/description: **تحليل الوظيفة** — الصق وصف الوظيفة أو ارفعه لتحصل على المهارات والأسئلة المتوقعة والفجوات التي يجب التحضير لها واستراتيجية خطوة بخطوة.\n- :material/forum: **مقابلة تجريبية** — أجب عن الأسئلة التقنية والسلوكية واحدًا تلو الآخر واحصل على تقييم ونقاط قوة وتحسينات وإجابة أفضل.\n- في النهاية تحصل على ملخص شامل وأسئلة ذكية لتطرحها على من يجري المقابلة.",
+    },
+    "home.start": {"en": "Get started", "de": "Loslegen", "fr": "Commencer", "es": "Empezar", "ur": "شروع کریں", "ar": "ابدأ"},
+
+    # --- Shared captions ----------------------------------------------------
+    "common.field_caption": {
+        "en": "Field: **{field}** · change it on the Home page.",
+        "de": "Fachgebiet: **{field}** · auf der Startseite änderbar.",
+        "fr": "Domaine : **{field}** · modifiable sur la page d'accueil.",
+        "es": "Área: **{field}** · cámbiala en la página de inicio.",
+        "ur": "شعبہ: **{field}** · اسے ہوم صفحے پر تبدیل کریں۔",
+        "ar": "المجال: **{field}** · يمكنك تغييره من الصفحة الرئيسية.",
+    },
+
+    # --- Analyse job --------------------------------------------------------
+    "analyse.source": {"en": "Job description source", "de": "Quelle der Stellenbeschreibung", "fr": "Source de l'offre d'emploi", "es": "Origen de la oferta", "ur": "ملازمت کی تفصیل کا ذریعہ", "ar": "مصدر وصف الوظيفة"},
+    "analyse.paste": {"en": "Paste text", "de": "Text einfügen", "fr": "Coller le texte", "es": "Pegar texto", "ur": "متن پیسٹ کریں", "ar": "لصق النص"},
+    "analyse.upload": {"en": "Upload file", "de": "Datei hochladen", "fr": "Importer un fichier", "es": "Subir archivo", "ur": "فائل اپ لوڈ کریں", "ar": "رفع ملف"},
+    "analyse.file_label": {"en": "Job description file", "de": "Datei mit Stellenbeschreibung", "fr": "Fichier de l'offre d'emploi", "es": "Archivo de la oferta", "ur": "ملازمت کی تفصیل کی فائل", "ar": "ملف وصف الوظيفة"},
+    "analyse.file_help": {
+        "en": "Text-based .txt, .pdf or .docx (scanned PDFs are not supported).",
+        "de": "Textbasierte .txt-, .pdf- oder .docx-Datei (gescannte PDFs werden nicht unterstützt).",
+        "fr": "Fichier texte .txt, .pdf ou .docx (les PDF scannés ne sont pas pris en charge).",
+        "es": "Archivo de texto .txt, .pdf o .docx (no se admiten PDF escaneados).",
+        "ur": "متن والی ‎.txt، ‎.pdf یا ‎.docx فائل (اسکین شدہ PDF قابل قبول نہیں)۔",
+        "ar": "ملف نصي ‎.txt أو ‎.pdf أو ‎.docx (ملفات PDF الممسوحة ضوئيًا غير مدعومة).",
+    },
+    "analyse.extracted": {"en": "Extracted text", "de": "Extrahierter Text", "fr": "Texte extrait", "es": "Texto extraído", "ur": "نکالا گیا متن", "ar": "النص المستخرج"},
+    "analyse.jd_label": {"en": "Job description", "de": "Stellenbeschreibung", "fr": "Offre d'emploi", "es": "Oferta de empleo", "ur": "ملازمت کی تفصیل", "ar": "وصف الوظيفة"},
+    "analyse.jd_placeholder": {
+        "en": "Paste the full job posting: role, responsibilities, requirements…",
+        "de": "Füge die vollständige Stellenanzeige ein: Rolle, Aufgaben, Anforderungen…",
+        "fr": "Collez l'offre complète : poste, missions, exigences…",
+        "es": "Pega la oferta completa: puesto, responsabilidades, requisitos…",
+        "ur": "مکمل اشتہار پیسٹ کریں: عہدہ، ذمہ داریاں، تقاضے…",
+        "ar": "الصق إعلان الوظيفة كاملًا: الدور، المسؤوليات، المتطلبات…",
+    },
+    "analyse.button": {"en": "Analyse job description", "de": "Stellenbeschreibung analysieren", "fr": "Analyser l'offre d'emploi", "es": "Analizar la oferta", "ur": "ملازمت کی تفصیل کا تجزیہ کریں", "ar": "حلّل وصف الوظيفة"},
+    "analyse.spinner": {"en": "Analysing the job description…", "de": "Stellenbeschreibung wird analysiert…", "fr": "Analyse de l'offre en cours…", "es": "Analizando la oferta…", "ur": "ملازمت کی تفصیل کا تجزیہ ہو رہا ہے…", "ar": "جارٍ تحليل وصف الوظيفة…"},
+    "analyse.plan": {"en": "Your preparation plan", "de": "Dein Vorbereitungsplan", "fr": "Votre plan de préparation", "es": "Tu plan de preparación", "ur": "آپ کا تیاری کا منصوبہ", "ar": "خطة التحضير الخاصة بك"},
+    "analyse.start_interview": {"en": "Start mock interview", "de": "Probeinterview starten", "fr": "Commencer l'entretien blanc", "es": "Empezar la entrevista simulada", "ur": "فرضی انٹرویو شروع کریں", "ar": "ابدأ المقابلة التجريبية"},
+
+    # --- Mock interview -----------------------------------------------------
+    "interview.need_jd": {
+        "en": "Analyse a job description first, so the interview is tailored to the role.",
+        "de": "Analysiere zuerst eine Stellenbeschreibung, damit das Interview auf die Rolle zugeschnitten ist.",
+        "fr": "Analysez d'abord une offre d'emploi pour que l'entretien soit adapté au poste.",
+        "es": "Analiza primero una oferta para que la entrevista se adapte al puesto.",
+        "ur": "پہلے ملازمت کی تفصیل کا تجزیہ کریں تاکہ انٹرویو اس عہدے کے مطابق ہو۔",
+        "ar": "حلّل وصف الوظيفة أولًا لتكون المقابلة مناسبة للدور.",
+    },
+    "interview.go_analyse": {"en": "Analyse a job", "de": "Stelle analysieren", "fr": "Analyser une offre", "es": "Analizar una oferta", "ur": "ملازمت کا تجزیہ کریں", "ar": "حلّل وظيفة"},
+    "interview.thinking": {"en": "The interviewer is thinking…", "de": "Der Interviewer denkt nach…", "fr": "Le recruteur réfléchit…", "es": "El entrevistador está pensando…", "ur": "انٹرویو لینے والا سوچ رہا ہے…", "ar": "المُحاوِر يفكّر…"},
+    "interview.progress": {
+        "en": "Field: **{field}** · Question {n} of {total}",
+        "de": "Fachgebiet: **{field}** · Frage {n} von {total}",
+        "fr": "Domaine : **{field}** · Question {n} sur {total}",
+        "es": "Área: **{field}** · Pregunta {n} de {total}",
+        "ur": "شعبہ: **{field}** · سوال {n} از {total}",
+        "ar": "المجال: **{field}** · السؤال {n} من {total}",
+    },
+    "interview.restart": {"en": "Restart", "de": "Neu starten", "fr": "Recommencer", "es": "Reiniciar", "ur": "دوبارہ شروع کریں", "ar": "إعادة البدء"},
+    "interview.intro": {
+        "en": "You'll get **{total} questions** mixing technical and behavioural (STAR) questions. After each answer you get a score and feedback. Answer as you would in a real interview.",
+        "de": "Du bekommst **{total} Fragen**, gemischt aus technischen und verhaltensbezogenen (STAR) Fragen. Nach jeder Antwort erhältst du eine Bewertung und Feedback. Antworte wie in einem echten Interview.",
+        "fr": "Vous aurez **{total} questions**, techniques et comportementales (méthode STAR). Après chaque réponse, vous recevez une note et un retour. Répondez comme lors d'un vrai entretien.",
+        "es": "Recibirás **{total} preguntas** técnicas y de comportamiento (método STAR). Tras cada respuesta obtendrás una puntuación y comentarios. Responde como en una entrevista real.",
+        "ur": "آپ کو **{total} سوالات** ملیں گے جن میں تکنیکی اور رویے سے متعلق (STAR) سوالات شامل ہیں۔ ہر جواب کے بعد آپ کو اسکور اور رائے ملے گی۔ ایسے جواب دیں جیسے اصل انٹرویو میں دیتے۔",
+        "ar": "ستحصل على **{total} أسئلة** تجمع بين الأسئلة التقنية والسلوكية (أسلوب STAR). بعد كل إجابة تحصل على تقييم وملاحظات. أجب كما لو كنت في مقابلة حقيقية.",
+    },
+    "interview.start": {"en": "Start interview", "de": "Interview starten", "fr": "Commencer l'entretien", "es": "Empezar la entrevista", "ur": "انٹرویو شروع کریں", "ar": "ابدأ المقابلة"},
+    "interview.done": {
+        "en": "Interview complete. Review your feedback above, or restart to practise again.",
+        "de": "Interview abgeschlossen. Sieh dir dein Feedback oben an oder starte neu, um weiter zu üben.",
+        "fr": "Entretien terminé. Relisez vos retours ci-dessus ou recommencez pour vous entraîner encore.",
+        "es": "Entrevista terminada. Revisa tus comentarios arriba o reinicia para practicar de nuevo.",
+        "ur": "انٹرویو مکمل ہو گیا۔ اوپر اپنی رائے دیکھیں یا دوبارہ مشق کے لیے نئے سرے سے شروع کریں۔",
+        "ar": "انتهت المقابلة. راجع ملاحظاتك أعلاه أو أعد البدء للتدرّب مرة أخرى.",
+    },
+    "interview.placeholder": {"en": "Type your answer…", "de": "Gib deine Antwort ein…", "fr": "Saisissez votre réponse…", "es": "Escribe tu respuesta…", "ur": "اپنا جواب لکھیں…", "ar": "اكتب إجابتك…"},
+
+    # --- Dev settings -------------------------------------------------------
+    "dev.caption": {
+        "en": "Developer options. Candidates don't need to change anything here.",
+        "de": "Entwickleroptionen. Bewerber müssen hier nichts ändern.",
+        "fr": "Options développeur. Les candidats n'ont rien à modifier ici.",
+        "es": "Opciones de desarrollador. Los candidatos no necesitan cambiar nada aquí.",
+        "ur": "ڈویلپر کے اختیارات۔ امیدواروں کو یہاں کچھ تبدیل کرنے کی ضرورت نہیں۔",
+        "ar": "خيارات المطوّر. لا يحتاج المرشحون إلى تغيير أي شيء هنا.",
+    },
+    "dev.system_prompt": {"en": "System prompt", "de": "System-Prompt", "fr": "Prompt système", "es": "Prompt del sistema", "ur": "سسٹم پرامپٹ", "ar": "أمر النظام"},
+    "dev.technique": {"en": "Prompt technique", "de": "Prompt-Technik", "fr": "Technique de prompt", "es": "Técnica de prompt", "ur": "پرامپٹ تکنیک", "ar": "تقنية الأوامر"},
+    "dev.model_header": {"en": "Model", "de": "Modell", "fr": "Modèle", "es": "Modelo", "ur": "ماڈل", "ar": "النموذج"},
+    "dev.effort": {"en": "Reasoning effort", "de": "Denkaufwand", "fr": "Effort de raisonnement", "es": "Esfuerzo de razonamiento", "ur": "سوچ بچار کی سطح", "ar": "مستوى التفكير"},
+    "dev.effort_help": {
+        "en": "How much the model thinks before answering. Higher = better reasoning, slower, more tokens.",
+        "de": "Wie viel das Modell vor der Antwort nachdenkt. Höher = besseres Denken, langsamer, mehr Tokens.",
+        "fr": "Temps de réflexion du modèle avant de répondre. Plus élevé = meilleur raisonnement, plus lent, plus de jetons.",
+        "es": "Cuánto piensa el modelo antes de responder. Más alto = mejor razonamiento, más lento, más tokens.",
+        "ur": "ماڈل جواب سے پہلے کتنا سوچتا ہے۔ زیادہ = بہتر استدلال، سست رفتار، زیادہ ٹوکن۔",
+        "ar": "مقدار تفكير النموذج قبل الإجابة. أعلى = استدلال أفضل، أبطأ، رموز أكثر.",
+    },
+    "dev.effort_default": {"en": "default", "de": "Standard", "fr": "par défaut", "es": "predeterminado", "ur": "طے شدہ", "ar": "افتراضي"},
+    "dev.max_tokens": {"en": "Max tokens", "de": "Max. Tokens", "fr": "Jetons max.", "es": "Tokens máx.", "ur": "زیادہ سے زیادہ ٹوکن", "ar": "الحد الأقصى للرموز"},
+    "dev.max_tokens_help": {
+        "en": "Cap on output tokens. For reasoning models this includes hidden reasoning tokens.",
+        "de": "Obergrenze für Ausgabe-Tokens. Bei Reasoning-Modellen inklusive versteckter Denk-Tokens.",
+        "fr": "Limite de jetons en sortie. Pour les modèles de raisonnement, elle inclut les jetons de réflexion cachés.",
+        "es": "Límite de tokens de salida. En modelos de razonamiento incluye los tokens de razonamiento ocultos.",
+        "ur": "آؤٹ پٹ ٹوکن کی حد۔ ریزننگ ماڈلز میں اس میں پوشیدہ سوچ کے ٹوکن بھی شامل ہیں۔",
+        "ar": "الحد الأقصى لرموز الإخراج. في نماذج الاستدلال يشمل رموز التفكير المخفية.",
+    },
+    "dev.set_temp": {"en": "Set temperature", "de": "Temperatur festlegen", "fr": "Définir la température", "es": "Fijar temperatura", "ur": "ٹمپریچر مقرر کریں", "ar": "تحديد درجة الحرارة"},
+    "dev.set_temp_help": {
+        "en": "Off = model default. GPT-5 reasoning models may ignore temperature.",
+        "de": "Aus = Modellstandard. GPT-5-Reasoning-Modelle ignorieren die Temperatur eventuell.",
+        "fr": "Désactivé = valeur par défaut du modèle. Les modèles GPT-5 peuvent ignorer la température.",
+        "es": "Desactivado = valor del modelo. Los modelos GPT-5 pueden ignorar la temperatura.",
+        "ur": "بند = ماڈل کی طے شدہ قدر۔ GPT-5 ماڈلز ٹمپریچر کو نظر انداز کر سکتے ہیں۔",
+        "ar": "إيقاف = القيمة الافتراضية للنموذج. قد تتجاهل نماذج GPT-5 درجة الحرارة.",
+    },
+    "dev.temperature": {"en": "Temperature", "de": "Temperatur", "fr": "Température", "es": "Temperatura", "ur": "ٹمپریچر", "ar": "درجة الحرارة"},
+    "dev.usage": {"en": "Session usage", "de": "Nutzung in dieser Sitzung", "fr": "Utilisation de la session", "es": "Uso de la sesión", "ur": "سیشن کا استعمال", "ar": "استخدام الجلسة"},
+    "dev.requests": {"en": "Requests", "de": "Anfragen", "fr": "Requêtes", "es": "Solicitudes", "ur": "درخواستیں", "ar": "الطلبات"},
+    "dev.tokens": {"en": "Tokens", "de": "Tokens", "fr": "Jetons", "es": "Tokens", "ur": "ٹوکن", "ar": "الرموز"},
+    "dev.cost": {"en": "Cost (USD)", "de": "Kosten (USD)", "fr": "Coût (USD)", "es": "Coste (USD)", "ur": "لاگت (USD)", "ar": "التكلفة (USD)"},
+
+    # --- Prompt techniques --------------------------------------------------
+    "technique.zero_shot": {"en": "Zero-shot", "de": "Zero-Shot", "fr": "Zero-shot", "es": "Zero-shot", "ur": "زیرو شاٹ", "ar": "بدون أمثلة (Zero-shot)"},
+    "technique.few_shot": {"en": "Few-shot", "de": "Few-Shot", "fr": "Few-shot", "es": "Few-shot", "ur": "فیو شاٹ", "ar": "بأمثلة قليلة (Few-shot)"},
+    "technique.chain_of_thought": {"en": "Chain-of-Thought", "de": "Chain-of-Thought", "fr": "Chaîne de raisonnement", "es": "Cadena de razonamiento", "ur": "چین آف تھاٹ", "ar": "سلسلة التفكير"},
+    "technique.role_persona": {"en": "Role / persona prompting", "de": "Rollen-/Persona-Prompting", "fr": "Prompt par rôle / persona", "es": "Prompt de rol / persona", "ur": "کردار / پرسونا پرامپٹ", "ar": "أوامر الدور / الشخصية"},
+    "technique.structured_json": {"en": "Structured output (JSON)", "de": "Strukturierte Ausgabe (JSON)", "fr": "Sortie structurée (JSON)", "es": "Salida estructurada (JSON)", "ur": "منظم آؤٹ پٹ (JSON)", "ar": "إخراج منظم (JSON)"},
+    "technique_desc.zero_shot": {
+        "en": "Plain task instructions with no examples; relies on the model's general knowledge.",
+        "de": "Einfache Anweisungen ohne Beispiele; nutzt das Allgemeinwissen des Modells.",
+        "fr": "Instructions simples sans exemples ; s'appuie sur les connaissances générales du modèle.",
+        "es": "Instrucciones simples sin ejemplos; se basa en el conocimiento general del modelo.",
+        "ur": "بغیر مثالوں کے سادہ ہدایات؛ ماڈل کے عمومی علم پر انحصار۔",
+        "ar": "تعليمات بسيطة بلا أمثلة؛ تعتمد على المعرفة العامة للنموذج.",
+    },
+    "technique_desc.few_shot": {
+        "en": "Adds a worked example of a question, a weak answer and high-quality feedback, so the model copies the style and depth.",
+        "de": "Fügt ein Beispiel mit Frage, schwacher Antwort und hochwertigem Feedback hinzu, damit das Modell Stil und Tiefe übernimmt.",
+        "fr": "Ajoute un exemple de question, de réponse faible et de retour de qualité pour que le modèle en reprenne le style et la profondeur.",
+        "es": "Añade un ejemplo de pregunta, respuesta débil y comentario de calidad para que el modelo copie el estilo y la profundidad.",
+        "ur": "ایک سوال، کمزور جواب اور معیاری رائے کی مثال شامل کرتا ہے تاکہ ماڈل وہی انداز اور گہرائی اپنائے۔",
+        "ar": "يضيف مثالًا لسؤال وإجابة ضعيفة وملاحظات عالية الجودة ليحاكي النموذج الأسلوب والعمق.",
+    },
+    "technique_desc.chain_of_thought": {
+        "en": "Asks the model to reason step by step with an explicit evaluation procedure before giving its answer.",
+        "de": "Lässt das Modell Schritt für Schritt nach einem festen Bewertungsablauf denken, bevor es antwortet.",
+        "fr": "Demande au modèle de raisonner étape par étape selon une procédure d'évaluation explicite avant de répondre.",
+        "es": "Pide al modelo razonar paso a paso con un procedimiento de evaluación explícito antes de responder.",
+        "ur": "ماڈل سے کہتا ہے کہ جواب دینے سے پہلے واضح طریقہ کار کے ساتھ قدم بہ قدم سوچے۔",
+        "ar": "يطلب من النموذج التفكير خطوة بخطوة وفق إجراء تقييم واضح قبل الإجابة.",
+    },
+    "technique_desc.role_persona": {
+        "en": "Gives the model a detailed expert identity (senior hiring manager) whose experience shapes the questions and feedback.",
+        "de": "Gibt dem Modell eine detaillierte Expertenrolle (erfahrene Personalverantwortliche), die Fragen und Feedback prägt.",
+        "fr": "Donne au modèle une identité d'expert (responsable du recrutement senior) qui façonne les questions et les retours.",
+        "es": "Da al modelo una identidad experta (responsable de contratación sénior) que define las preguntas y los comentarios.",
+        "ur": "ماڈل کو ایک تفصیلی ماہر کی شناخت (سینئر ہائرنگ مینیجر) دیتا ہے جس کا تجربہ سوالات اور رائے کو تشکیل دیتا ہے۔",
+        "ar": "يمنح النموذج هوية خبير مفصلة (مدير توظيف أول) تشكّل خبرته الأسئلة والملاحظات.",
+    },
+    "technique_desc.structured_json": {
+        "en": "Forces a strict JSON schema so the app can render and reuse the output reliably.",
+        "de": "Erzwingt ein striktes JSON-Schema, damit die App die Ausgabe zuverlässig darstellen und weiterverwenden kann.",
+        "fr": "Impose un schéma JSON strict pour que l'application affiche et réutilise la sortie de façon fiable.",
+        "es": "Impone un esquema JSON estricto para que la app muestre y reutilice la salida de forma fiable.",
+        "ur": "سخت JSON اسکیما لازم کرتا ہے تاکہ ایپ آؤٹ پٹ کو قابل اعتماد طریقے سے دکھا اور استعمال کر سکے۔",
+        "ar": "يفرض مخطط JSON صارمًا ليتمكن التطبيق من عرض المخرجات وإعادة استخدامها بشكل موثوق.",
+    },
+
+    # --- Prompt lab ---------------------------------------------------------
+    "lab.caption": {
+        "en": "Run the JD analysis with several system prompts on the same job description and compare quality, tokens, cost and speed. Each prompt is one paid API call.",
+        "de": "Führe die Analyse mit mehreren System-Prompts für dieselbe Stellenbeschreibung aus und vergleiche Qualität, Tokens, Kosten und Geschwindigkeit. Jeder Prompt ist ein kostenpflichtiger API-Aufruf.",
+        "fr": "Lancez l'analyse avec plusieurs prompts système sur la même offre et comparez qualité, jetons, coût et vitesse. Chaque prompt est un appel API payant.",
+        "es": "Ejecuta el análisis con varios prompts del sistema sobre la misma oferta y compara calidad, tokens, coste y velocidad. Cada prompt es una llamada de pago a la API.",
+        "ur": "ایک ہی ملازمت کی تفصیل پر کئی سسٹم پرامپٹس سے تجزیہ چلائیں اور معیار، ٹوکن، لاگت اور رفتار کا موازنہ کریں۔ ہر پرامپٹ ایک ادائیگی والی API کال ہے۔",
+        "ar": "شغّل التحليل بعدة أوامر نظام على وصف الوظيفة نفسه وقارن الجودة والرموز والتكلفة والسرعة. كل أمر هو استدعاء API مدفوع.",
+    },
+    "lab.prompts": {"en": "Prompts to compare", "de": "Zu vergleichende Prompts", "fr": "Prompts à comparer", "es": "Prompts a comparar", "ur": "موازنے کے لیے پرامپٹس", "ar": "الأوامر المراد مقارنتها"},
+    "lab.jd_help": {
+        "en": "Defaults to the job description from the Analyse job page.",
+        "de": "Standardmäßig die Stellenbeschreibung von der Seite „Stelle analysieren“.",
+        "fr": "Par défaut, l'offre de la page « Analyser l'offre ».",
+        "es": "Por defecto, la oferta de la página «Analizar oferta».",
+        "ur": "طے شدہ طور پر \"ملازمت کا تجزیہ\" صفحے والی تفصیل۔",
+        "ar": "افتراضيًا وصف الوظيفة من صفحة \"تحليل الوظيفة\".",
+    },
+    "lab.settings_caption": {
+        "en": "Model: `{model}` · Field: **{field}** · change on Dev settings / Home.",
+        "de": "Modell: `{model}` · Fachgebiet: **{field}** · änderbar in den Entwickler-Einstellungen / auf der Startseite.",
+        "fr": "Modèle : `{model}` · Domaine : **{field}** · modifiable dans Paramètres développeur / Accueil.",
+        "es": "Modelo: `{model}` · Área: **{field}** · cámbialos en Ajustes de desarrollador / Inicio.",
+        "ur": "ماڈل: `{model}` · شعبہ: **{field}** · ڈویلپر سیٹنگز / ہوم پر تبدیل کریں۔",
+        "ar": "النموذج: `{model}` · المجال: **{field}** · يمكن تغييرهما من إعدادات المطوّر / الرئيسية.",
+    },
+    "lab.run": {"en": "Run comparison", "de": "Vergleich starten", "fr": "Lancer la comparaison", "es": "Ejecutar comparación", "ur": "موازنہ چلائیں", "ar": "تشغيل المقارنة"},
+    "lab.running": {"en": "Running prompts…", "de": "Prompts laufen…", "fr": "Exécution des prompts…", "es": "Ejecutando prompts…", "ur": "پرامپٹس چل رہے ہیں…", "ar": "جارٍ تشغيل الأوامر…"},
+    "lab.progress": {"en": "Ran {i} of {n}", "de": "{i} von {n} ausgeführt", "fr": "{i} sur {n} exécutés", "es": "{i} de {n} ejecutados", "ur": "{n} میں سے {i} مکمل", "ar": "تم تشغيل {i} من {n}"},
+    "lab.col_technique": {"en": "Technique", "de": "Technik", "fr": "Technique", "es": "Técnica", "ur": "تکنیک", "ar": "التقنية"},
+    "lab.col_seconds": {"en": "Seconds", "de": "Sekunden", "fr": "Secondes", "es": "Segundos", "ur": "سیکنڈ", "ar": "ثوانٍ"},
+    "lab.record": {
+        "en": "Record your conclusions in docs/prompt-experiments.md.",
+        "de": "Halte deine Schlussfolgerungen in docs/prompt-experiments.md fest.",
+        "fr": "Notez vos conclusions dans docs/prompt-experiments.md.",
+        "es": "Anota tus conclusiones en docs/prompt-experiments.md.",
+        "ur": "اپنے نتائج docs/prompt-experiments.md میں لکھیں۔",
+        "ar": "سجّل استنتاجاتك في docs/prompt-experiments.md.",
+    },
+
+    # --- Field names used in validation messages -----------------------------
+    "field.input": {"en": "Input", "de": "Eingabe", "fr": "La saisie", "es": "La entrada", "ur": "اندراج", "ar": "الإدخال"},
+    "field.jd": {"en": "Job description", "de": "Stellenbeschreibung", "fr": "L'offre d'emploi", "es": "La oferta", "ur": "ملازمت کی تفصیل", "ar": "وصف الوظيفة"},
+    "field.answer": {"en": "Answer", "de": "Antwort", "fr": "La réponse", "es": "La respuesta", "ur": "جواب", "ar": "الإجابة"},
+
+    # --- Errors: security ---------------------------------------------------
+    "err.empty": {"en": "{field} is empty.", "de": "{field} ist leer.", "fr": "{field} est vide.", "es": "{field} está vacía.", "ur": "{field} خالی ہے۔", "ar": "{field} فارغ."},
+    "err.too_short": {
+        "en": "{field} is too short (minimum {min} characters).",
+        "de": "{field} ist zu kurz (mindestens {min} Zeichen).",
+        "fr": "{field} est trop courte (minimum {min} caractères).",
+        "es": "{field} es demasiado corta (mínimo {min} caracteres).",
+        "ur": "{field} بہت مختصر ہے (کم از کم {min} حروف)۔",
+        "ar": "{field} قصير جدًا (الحد الأدنى {min} حرفًا).",
+    },
+    "err.too_long": {
+        "en": "{field} is too long ({length} characters, maximum {max}).",
+        "de": "{field} ist zu lang ({length} Zeichen, maximal {max}).",
+        "fr": "{field} est trop longue ({length} caractères, maximum {max}).",
+        "es": "{field} es demasiado larga ({length} caracteres, máximo {max}).",
+        "ur": "{field} بہت طویل ہے ({length} حروف، زیادہ سے زیادہ {max})۔",
+        "ar": "{field} طويل جدًا ({length} حرفًا، الحد الأقصى {max}).",
+    },
+    "err.injection": {
+        "en": "Your message looks like it tries to change the assistant's instructions, so it was blocked. Please rephrase it as normal interview content.",
+        "de": "Deine Nachricht scheint die Anweisungen des Assistenten ändern zu wollen und wurde deshalb blockiert. Bitte formuliere sie als normalen Interviewinhalt.",
+        "fr": "Votre message semble vouloir modifier les instructions de l'assistant, il a donc été bloqué. Reformulez-le comme un contenu d'entretien normal.",
+        "es": "Tu mensaje parece intentar cambiar las instrucciones del asistente, así que se ha bloqueado. Reformúlalo como contenido normal de entrevista.",
+        "ur": "آپ کا پیغام اسسٹنٹ کی ہدایات بدلنے کی کوشش لگتا ہے، اس لیے روک دیا گیا۔ براہ کرم اسے عام انٹرویو کے مواد کی طرح دوبارہ لکھیں۔",
+        "ar": "يبدو أن رسالتك تحاول تغيير تعليمات المساعد، لذلك تم حظرها. يرجى إعادة صياغتها كمحتوى مقابلة عادي.",
+    },
+    "err.not_jd": {
+        "en": "This doesn't look like a job description. Paste the full job posting (role, responsibilities, requirements).",
+        "de": "Das sieht nicht nach einer Stellenbeschreibung aus. Füge die vollständige Anzeige ein (Rolle, Aufgaben, Anforderungen).",
+        "fr": "Cela ne ressemble pas à une offre d'emploi. Collez l'annonce complète (poste, missions, exigences).",
+        "es": "Esto no parece una oferta de empleo. Pega el anuncio completo (puesto, responsabilidades, requisitos).",
+        "ur": "یہ ملازمت کی تفصیل نہیں لگتی۔ مکمل اشتہار پیسٹ کریں (عہدہ، ذمہ داریاں، تقاضے)۔",
+        "ar": "لا يبدو هذا وصفًا لوظيفة. الصق الإعلان كاملًا (الدور، المسؤوليات، المتطلبات).",
+    },
+    "err.rate_requests": {
+        "en": "You've reached the request limit for this session. Refresh the page to start a new one.",
+        "de": "Du hast das Anfragelimit dieser Sitzung erreicht. Lade die Seite neu, um eine neue zu starten.",
+        "fr": "Vous avez atteint la limite de requêtes de cette session. Actualisez la page pour en démarrer une nouvelle.",
+        "es": "Has alcanzado el límite de solicitudes de esta sesión. Recarga la página para empezar una nueva.",
+        "ur": "آپ اس سیشن کی درخواستوں کی حد تک پہنچ گئے ہیں۔ نیا سیشن شروع کرنے کے لیے صفحہ ریفریش کریں۔",
+        "ar": "لقد بلغت حد الطلبات لهذه الجلسة. حدّث الصفحة لبدء جلسة جديدة.",
+    },
+    "err.rate_tokens": {
+        "en": "You've reached the token limit for this session. Refresh the page to start a new one.",
+        "de": "Du hast das Token-Limit dieser Sitzung erreicht. Lade die Seite neu, um eine neue zu starten.",
+        "fr": "Vous avez atteint la limite de jetons de cette session. Actualisez la page pour en démarrer une nouvelle.",
+        "es": "Has alcanzado el límite de tokens de esta sesión. Recarga la página para empezar una nueva.",
+        "ur": "آپ اس سیشن کی ٹوکن حد تک پہنچ گئے ہیں۔ نیا سیشن شروع کرنے کے لیے صفحہ ریفریش کریں۔",
+        "ar": "لقد بلغت حد الرموز لهذه الجلسة. حدّث الصفحة لبدء جلسة جديدة.",
+    },
+    "refusal": {
+        "en": "Sorry, I can't help with that. I can only help you prepare for job interviews.",
+        "de": "Dabei kann ich leider nicht helfen. Ich kann dir nur bei der Vorbereitung auf Vorstellungsgespräche helfen.",
+        "fr": "Désolé, je ne peux pas vous aider avec cela. Je peux seulement vous aider à préparer vos entretiens d'embauche.",
+        "es": "Lo siento, no puedo ayudarte con eso. Solo puedo ayudarte a preparar entrevistas de trabajo.",
+        "ur": "معذرت، میں اس میں مدد نہیں کر سکتا۔ میں صرف ملازمت کے انٹرویو کی تیاری میں مدد کر سکتا ہوں۔",
+        "ar": "عذرًا، لا أستطيع المساعدة في ذلك. يمكنني فقط مساعدتك في التحضير لمقابلات العمل.",
+    },
+
+    # --- Errors: file upload ------------------------------------------------
+    "err.file_type": {"en": "Unsupported file type. Please upload {allowed}.", "de": "Nicht unterstützter Dateityp. Bitte lade {allowed} hoch.", "fr": "Type de fichier non pris en charge. Importez {allowed}.", "es": "Tipo de archivo no admitido. Sube {allowed}.", "ur": "یہ فائل قسم قابل قبول نہیں۔ براہ کرم {allowed} اپ لوڈ کریں۔", "ar": "نوع الملف غير مدعوم. يرجى رفع {allowed}."},
+    "err.file_empty": {"en": "The uploaded file is empty.", "de": "Die hochgeladene Datei ist leer.", "fr": "Le fichier importé est vide.", "es": "El archivo subido está vacío.", "ur": "اپ لوڈ کی گئی فائل خالی ہے۔", "ar": "الملف المرفوع فارغ."},
+    "err.file_too_large": {"en": "The file is too large (maximum {mb} MB).", "de": "Die Datei ist zu groß (maximal {mb} MB).", "fr": "Le fichier est trop volumineux (maximum {mb} Mo).", "es": "El archivo es demasiado grande (máximo {mb} MB).", "ur": "فائل بہت بڑی ہے (زیادہ سے زیادہ {mb} MB)۔", "ar": "الملف كبير جدًا (الحد الأقصى {mb} ميغابايت)."},
+    "err.file_mismatch": {"en": "The file content does not match the .{ext} extension.", "de": "Der Dateiinhalt passt nicht zur Endung .{ext}.", "fr": "Le contenu du fichier ne correspond pas à l'extension .{ext}.", "es": "El contenido del archivo no coincide con la extensión .{ext}.", "ur": "فائل کا مواد ‎.{ext} ایکسٹینشن سے مطابقت نہیں رکھتا۔", "ar": "محتوى الملف لا يطابق الامتداد ‎.{ext}."},
+    "err.file_unreadable": {"en": "The file could not be read. Try pasting the text instead.", "de": "Die Datei konnte nicht gelesen werden. Füge den Text stattdessen ein.", "fr": "Le fichier n'a pas pu être lu. Collez plutôt le texte.", "es": "No se pudo leer el archivo. Prueba a pegar el texto.", "ur": "فائل پڑھی نہیں جا سکی۔ اس کے بجائے متن پیسٹ کریں۔", "ar": "تعذّرت قراءة الملف. جرّب لصق النص بدلًا من ذلك."},
+    "err.file_no_text": {"en": "No text found in the file (it may be a scanned image). Try pasting the text instead.", "de": "Kein Text in der Datei gefunden (eventuell ein Scan). Füge den Text stattdessen ein.", "fr": "Aucun texte trouvé dans le fichier (il s'agit peut-être d'une image scannée). Collez plutôt le texte.", "es": "No se encontró texto en el archivo (puede ser una imagen escaneada). Prueba a pegar el texto.", "ur": "فائل میں کوئی متن نہیں ملا (شاید اسکین شدہ تصویر ہے)۔ اس کے بجائے متن پیسٹ کریں۔", "ar": "لم يُعثر على نص في الملف (قد يكون صورة ممسوحة ضوئيًا). جرّب لصق النص بدلًا من ذلك."},
+    "err.encoding": {"en": "The text file encoding is not supported. Save it as UTF-8.", "de": "Die Kodierung der Textdatei wird nicht unterstützt. Speichere sie als UTF-8.", "fr": "L'encodage du fichier texte n'est pas pris en charge. Enregistrez-le en UTF-8.", "es": "La codificación del archivo de texto no es compatible. Guárdalo como UTF-8.", "ur": "ٹیکسٹ فائل کی انکوڈنگ قابل قبول نہیں۔ اسے UTF-8 میں محفوظ کریں۔", "ar": "ترميز الملف النصي غير مدعوم. احفظه بترميز UTF-8."},
+    "err.pdf_encrypted": {"en": "The PDF is password-protected.", "de": "Die PDF ist passwortgeschützt.", "fr": "Le PDF est protégé par un mot de passe.", "es": "El PDF está protegido con contraseña.", "ur": "یہ PDF پاس ورڈ سے محفوظ ہے۔", "ar": "ملف PDF محمي بكلمة مرور."},
+
+    # --- Errors: LLM client -------------------------------------------------
+    "err.no_key": {"en": "No OpenRouter API key found. Add OPENROUTER_API_KEY to the .env file.", "de": "Kein OpenRouter-API-Schlüssel gefunden. Trage OPENROUTER_API_KEY in die .env-Datei ein.", "fr": "Aucune clé API OpenRouter trouvée. Ajoutez OPENROUTER_API_KEY au fichier .env.", "es": "No se encontró la clave de API de OpenRouter. Añade OPENROUTER_API_KEY al archivo .env.", "ur": "OpenRouter API کلید نہیں ملی۔ ‎.env فائل میں OPENROUTER_API_KEY شامل کریں۔", "ar": "لم يُعثر على مفتاح OpenRouter API. أضف OPENROUTER_API_KEY إلى ملف ‎.env."},
+    "err.model_not_allowed": {"en": "Model '{model}' is not on the allowed list.", "de": "Das Modell '{model}' ist nicht erlaubt.", "fr": "Le modèle « {model} » n'est pas autorisé.", "es": "El modelo «{model}» no está permitido.", "ur": "ماڈل '{model}' اجازت شدہ فہرست میں نہیں ہے۔", "ar": "النموذج '{model}' غير مسموح به."},
+    "err.auth": {"en": "The OpenRouter API key was rejected. Check your .env file.", "de": "Der OpenRouter-API-Schlüssel wurde abgelehnt. Prüfe deine .env-Datei.", "fr": "La clé API OpenRouter a été refusée. Vérifiez votre fichier .env.", "es": "La clave de API de OpenRouter fue rechazada. Revisa tu archivo .env.", "ur": "OpenRouter API کلید مسترد ہو گئی۔ اپنی ‎.env فائل چیک کریں۔", "ar": "تم رفض مفتاح OpenRouter API. تحقّق من ملف ‎.env."},
+    "err.rate_limit": {"en": "OpenRouter rate limit reached. Wait a moment and retry.", "de": "OpenRouter-Ratenlimit erreicht. Warte kurz und versuche es erneut.", "fr": "Limite de débit OpenRouter atteinte. Patientez un instant et réessayez.", "es": "Se alcanzó el límite de OpenRouter. Espera un momento y vuelve a intentarlo.", "ur": "OpenRouter کی حد پوری ہو گئی۔ تھوڑا انتظار کر کے دوبارہ کوشش کریں۔", "ar": "تم بلوغ حد الطلبات في OpenRouter. انتظر قليلًا وأعد المحاولة."},
+    "err.timeout": {"en": "The model took too long to respond. Please retry.", "de": "Das Modell hat zu lange gebraucht. Bitte versuche es erneut.", "fr": "Le modèle a mis trop de temps à répondre. Réessayez.", "es": "El modelo tardó demasiado en responder. Vuelve a intentarlo.", "ur": "ماڈل نے جواب دینے میں بہت دیر لگائی۔ دوبارہ کوشش کریں۔", "ar": "استغرق النموذج وقتًا طويلًا للرد. يرجى إعادة المحاولة."},
+    "err.api": {"en": "The AI service returned an error. Please retry.", "de": "Der KI-Dienst hat einen Fehler gemeldet. Bitte versuche es erneut.", "fr": "Le service d'IA a renvoyé une erreur. Réessayez.", "es": "El servicio de IA devolvió un error. Vuelve a intentarlo.", "ur": "اے آئی سروس نے خرابی بتائی۔ دوبارہ کوشش کریں۔", "ar": "أعادت خدمة الذكاء الاصطناعي خطأً. يرجى إعادة المحاولة."},
+    "err.empty_response": {"en": "The model returned an empty response. Please retry.", "de": "Das Modell hat eine leere Antwort geliefert. Bitte versuche es erneut.", "fr": "Le modèle a renvoyé une réponse vide. Réessayez.", "es": "El modelo devolvió una respuesta vacía. Vuelve a intentarlo.", "ur": "ماڈل نے خالی جواب دیا۔ دوبارہ کوشش کریں۔", "ar": "أعاد النموذج ردًا فارغًا. يرجى إعادة المحاولة."},
+    "err.no_text": {"en": "The model returned no text (it may have used all tokens on reasoning). Try again or raise max tokens.", "de": "Das Modell hat keinen Text geliefert (eventuell alle Tokens fürs Denken verbraucht). Versuche es erneut oder erhöhe die max. Tokens.", "fr": "Le modèle n'a renvoyé aucun texte (il a peut-être utilisé tous ses jetons pour réfléchir). Réessayez ou augmentez les jetons max.", "es": "El modelo no devolvió texto (puede que gastara todos los tokens en razonar). Vuelve a intentarlo o sube los tokens máx.", "ur": "ماڈل نے کوئی متن نہیں دیا (شاید تمام ٹوکن سوچنے میں استعمال ہو گئے)۔ دوبارہ کوشش کریں یا زیادہ سے زیادہ ٹوکن بڑھائیں۔", "ar": "لم يُعد النموذج أي نص (ربما استهلك كل الرموز في التفكير). أعد المحاولة أو زِد الحد الأقصى للرموز."},
+    "err.invalid_json": {"en": "The model returned invalid JSON. Please try again.", "de": "Das Modell hat ungültiges JSON geliefert. Bitte versuche es erneut.", "fr": "Le modèle a renvoyé un JSON invalide. Réessayez.", "es": "El modelo devolvió un JSON no válido. Vuelve a intentarlo.", "ur": "ماڈل نے غلط JSON دیا۔ دوبارہ کوشش کریں۔", "ar": "أعاد النموذج JSON غير صالح. يرجى المحاولة مرة أخرى."},
+    "err.generic": {"en": "Something went wrong. Please try again.", "de": "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "fr": "Une erreur s'est produite. Réessayez.", "es": "Algo salió mal. Vuelve a intentarlo.", "ur": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", "ar": "حدث خطأ ما. يرجى المحاولة مرة أخرى."},
+
+    # --- Rendered JSON output headings --------------------------------------
+    "md.role_summary": {"en": "Role summary", "de": "Rollenübersicht", "fr": "Résumé du poste", "es": "Resumen del puesto", "ur": "عہدے کا خلاصہ", "ar": "ملخص الدور"},
+    "md.seniority": {"en": "Seniority", "de": "Erfahrungsstufe", "fr": "Niveau", "es": "Nivel", "ur": "سینیارٹی", "ar": "مستوى الأقدمية"},
+    "md.key_skills": {"en": "Key skills", "de": "Wichtige Fähigkeiten", "fr": "Compétences clés", "es": "Habilidades clave", "ur": "اہم مہارتیں", "ar": "المهارات الأساسية"},
+    "md.focus_areas": {"en": "Focus areas", "de": "Schwerpunkte", "fr": "Axes principaux", "es": "Áreas de enfoque", "ur": "توجہ کے شعبے", "ar": "مجالات التركيز"},
+    "md.technical_questions": {"en": "Likely technical questions", "de": "Wahrscheinliche Fachfragen", "fr": "Questions techniques probables", "es": "Preguntas técnicas probables", "ur": "متوقع تکنیکی سوالات", "ar": "الأسئلة التقنية المتوقعة"},
+    "md.behavioural_questions": {"en": "Likely behavioural questions", "de": "Wahrscheinliche Verhaltensfragen", "fr": "Questions comportementales probables", "es": "Preguntas de comportamiento probables", "ur": "رویے سے متعلق متوقع سوالات", "ar": "الأسئلة السلوكية المتوقعة"},
+    "md.skill_gaps": {"en": "Skill gaps to prepare", "de": "Lücken zur Vorbereitung", "fr": "Lacunes à combler", "es": "Carencias a preparar", "ur": "تیاری کے لیے کمزور پہلو", "ar": "فجوات المهارات للتحضير"},
+    "md.ask_interviewer": {"en": "Questions to ask the interviewer", "de": "Fragen an die Interviewer", "fr": "Questions à poser au recruteur", "es": "Preguntas para el entrevistador", "ur": "انٹرویو لینے والے سے پوچھنے کے سوالات", "ar": "أسئلة لطرحها على المُحاوِر"},
+    "md.strategy": {"en": "Preparation strategy", "de": "Vorbereitungsstrategie", "fr": "Stratégie de préparation", "es": "Estrategia de preparación", "ur": "تیاری کی حکمت عملی", "ar": "استراتيجية التحضير"},
+    "md.score": {"en": "Score", "de": "Bewertung", "fr": "Note", "es": "Puntuación", "ur": "اسکور", "ar": "التقييم"},
+    "md.strengths": {"en": "Strengths", "de": "Stärken", "fr": "Points forts", "es": "Fortalezas", "ur": "خوبیاں", "ar": "نقاط القوة"},
+    "md.improvements": {"en": "To improve", "de": "Verbesserungen", "fr": "À améliorer", "es": "A mejorar", "ur": "بہتری کی ضرورت", "ar": "ما يجب تحسينه"},
+    "md.better_answer": {"en": "Stronger answer", "de": "Bessere Antwort", "fr": "Meilleure réponse", "es": "Respuesta mejor", "ur": "بہتر جواب", "ar": "إجابة أقوى"},
+    "md.next_question": {"en": "Next question", "de": "Nächste Frage", "fr": "Question suivante", "es": "Siguiente pregunta", "ur": "اگلا سوال", "ar": "السؤال التالي"},
+    "md.qtype.technical": {"en": "technical", "de": "fachlich", "fr": "technique", "es": "técnica", "ur": "تکنیکی", "ar": "تقني"},
+    "md.qtype.behavioural": {"en": "behavioural", "de": "verhaltensbezogen", "fr": "comportementale", "es": "de comportamiento", "ur": "رویے سے متعلق", "ar": "سلوكي"},
+    "md.summary": {"en": "Interview summary", "de": "Zusammenfassung des Interviews", "fr": "Bilan de l'entretien", "es": "Resumen de la entrevista", "ur": "انٹرویو کا خلاصہ", "ar": "ملخص المقابلة"},
+}
+
+
+class LocalizedError(Exception):
+    """An error whose message is an i18n key; `str(error)` is the English text."""
+
+    def __init__(self, key: str, **params):
+        self.key = key
+        self.params = params
+        super().__init__(t(key, "en", **params))
+
+    def translated(self, lang: str) -> str:
+        return t(self.key, lang, **self.params)
+
+
+def t(key: str, lang: str = config.DEFAULT_LANGUAGE, **params) -> str:
+    """Text for `key` in `lang` (English fallback). String params that are
+    themselves keys (e.g. "field.jd") are translated too."""
+    entry = STRINGS.get(key)
+    if entry is None:
+        return key
+    text = entry.get(lang) or entry["en"]
+    resolved = {
+        name: t(value, lang) if isinstance(value, str) and value in STRINGS else value
+        for name, value in params.items()
+    }
+    return text.format(**resolved) if resolved else text

@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/qamran/sprint1_project
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-09-30 (V1)
+**Last updated:** 2026-10-01 (V1.1)
 
 ## 1. Overview
 
@@ -35,6 +35,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy.
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer. Feedback and a score after each answer.
 4. **Options**: difficulty (easy / medium / hard), interviewer persona (strict / neutral / friendly).
+5. **Language**: English, German, French, Spanish, Urdu or Arabic, selectable on every page. The whole UI and all AI responses (analysis, questions, feedback, summary) use the selected language, regardless of the job description's language.
 
 ### Developer pages
 
@@ -88,6 +89,8 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-09-30 | `st.navigation` + `app_pages/` instead of `pages/` | Streamlit's current recommended multipage pattern; legacy `pages/` auto-discovery can conflict. |
 | 2026-09-30 | Service layer `src/interview.py` | Keeps pages thin and runs every call through the same security pipeline. |
 | 2026-09-30 | `role_persona` as default prompt | Placeholder until Prompt lab experiments pick the best technique. |
+| 2026-10-01 | Language support for AI responses **and** all UI text (en, de, fr, es, ur, ar) | User request; communication must follow the selected language whatever the JD language. |
+| 2026-10-01 | Errors carry i18n keys (`LocalizedError`) | Logic in `src/` stays language-independent; the UI translates at display time. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments
@@ -108,6 +111,10 @@ uv run pytest
 - LLM output can be wrong or inconsistent; feedback is guidance, not a verdict.
 - Prompt-injection filters are heuristic and can be bypassed; defence relies on multiple layers.
 - API usage costs money; rate limits cap spend per session.
+- UI translations were written with AI assistance and should be reviewed by native speakers.
+- Urdu and Arabic text is shown left-aligned (Streamlit has no built-in right-to-left layout); words render correctly but alignment is not RTL.
+- The model is instructed to answer in the selected language; this is not enforced by code, so occasional mixed-language output is possible.
+- Prompt-injection detection is strongest in English; other languages have basic patterns only.
 
 ## 10. Future improvements
 

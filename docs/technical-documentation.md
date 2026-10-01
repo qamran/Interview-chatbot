@@ -3,7 +3,7 @@
 > Keep this document current. When a file, public function, setting or dependency is added, changed or removed, update the matching section in the same change.
 > Items marked *(Planned)* are designed but not implemented yet; remove the marker when implemented.
 
-**Last updated:** 2026-09-30
+**Last updated:** 2026-10-01
 
 ## 1. Architecture
 
@@ -61,6 +61,7 @@ sprint1_project/
 │   ├── security.py
 │   ├── jd_loader.py
 │   ├── ui.py
+│   ├── i18n.py
 │   └── pricing.py          # (Planned, V2)
 ├── tests/                  # one test file per module + test_app.py (AppTest)
 ├── docs/
@@ -84,7 +85,7 @@ Multipage app using `st.navigation` with an `app_pages/` folder (Streamlit's rec
 
 | File | Purpose |
 |---|---|
-| `app.py` | Entry point. Page config, `init_state()`, navigation, page title. |
+| `app.py` | Entry point. Page config, `init_state()`, global language selector (before navigation so titles use the new language), translated navigation, page title. |
 | `app_pages/home.py` | Intro, field (domain) selection, how it works. Changing the field resets the interview. |
 | `app_pages/analyse_jd.py` | Paste text or upload a file → `analyse_jd()` → preparation plan; button to start the interview. |
 | `app_pages/mock_interview.py` | Chat interview via `interview_turn()`: start, answer one question at a time, progress counter, restart, completion message. Requires a JD analysis. |
@@ -99,9 +100,25 @@ Streamlit helpers shared by the pages.
 |---|---|---|
 | `DEFAULTS` | `dict` | Default values for session-state keys. |
 | `init_state` | `init_state() -> None` | Initialises all session-state keys once per session. |
-| `current_options` | `current_options(prompt_name=None) -> PrepOptions` | Builds `PrepOptions` from session state (optionally overriding the prompt). |
+| `tr` | `tr(key, **params) -> str` | Translates a UI string into the selected language. **All UI text goes through `tr`.** |
+| `label_func` | `label_func(prefix) -> Callable` | `format_func` for widgets that translates `prefix + option`. Captures the language at creation, because Streamlit may call `format_func` outside the script run. |
+| `domain_label` | `domain_label(domain) -> str` | Translated domain name for captions. |
+| `language_selector` | `language_selector() -> None` | Global language picker (native names); changing it resets a running interview. |
+| `current_options` | `current_options(prompt_name=None) -> PrepOptions` | Builds `PrepOptions` (incl. `language`) from session state, optionally overriding the prompt. |
 | `reset_interview` | `reset_interview() -> None` | Clears interview history and the finished flag. |
-| `handle_errors` | context manager | Shows `SecurityError`/`LLMError` messages with `st.error`; any other exception shows a generic message (no stack traces). |
+| `handle_errors` | context manager | Shows any `LocalizedError` translated into the selected language with `st.error`; any other exception shows a generic translated message (no stack traces). |
+
+### `src/i18n.py`
+
+UI strings in all supported languages. Tests: `tests/test_i18n.py` (every key has every language with identical `{placeholders}`). Translations were written with AI assistance and should be reviewed by native speakers.
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `STRINGS` | `dict[str, dict[str, str]]` | `key -> {language code -> text}`. Key groups: `page.*`, `nav.*`, `domain.*`, `home.*`, `analyse.*`, `interview.*`, `dev.*`, `lab.*`, `technique.*`, `technique_desc.*`, `field.*`, `err.*`, `refusal`, `md.*` (JSON renderer headings). |
+| `t` | `t(key, lang="en", **params) -> str` | Text for a key in a language, English fallback, unknown key returned as-is. String params that are themselves keys (e.g. `field="field.jd"`) are translated too. |
+| `LocalizedError` | `LocalizedError(key, **params)` | Base for `SecurityError` and `LLMError`. `str(error)` is English; `.translated(lang)` gives the user's language. |
+
+To add a language: add it to `config.LANGUAGES` and `config.LANGUAGE_LABELS`, add the code to every `STRINGS` entry, and add job-posting keywords to `security._JD_KEYWORDS`. The tests fail until every key is translated.
 
 ### `src/interview.py`
 
@@ -109,7 +126,7 @@ Use cases called by the pages. Pipeline per call: validate → injection check �
 
 | Function / class | Signature | Description |
 |---|---|---|
-| `PrepOptions` | dataclass: `prompt_name, domain, difficulty, persona` | Which prompt and tailoring to use. |
+| `PrepOptions` | dataclass: `prompt_name, domain, difficulty, persona, language` | Which prompt, tailoring and response language to use. |
 | `Turn` | dataclass: `raw, display, parsed, usage, cost, finished, blocked` | One model response. `raw` goes back into conversation history; `display` is Markdown for the UI; `blocked` = output check replaced it. |
 | `prepare_jd` | `prepare_jd(text) -> str` | Validates JD length (`MIN_JD_CHARS`–`MAX_JD_CHARS`), injection and that it looks like a job posting. |
 | `analyse_jd` | `analyse_jd(jd_text, options, settings, usage, client=None) -> Turn` | JD analysis + prep strategy. Requests `JD_ANALYSIS_SCHEMA` when the prompt uses JSON. |
@@ -125,7 +142,7 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
-| `LLMError` | `Exception` | Raised for any failed call; the message is safe to show to users. |
+| `LLMError` | `LocalizedError` | Raised for any failed call with an `err.*` key; translated in the UI. |
 | `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default. |
 | `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. |
 | `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
@@ -144,12 +161,13 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `DEFAULT_PROMPT` | `"role_persona"` | Prompt used in the user flow until experiments pick the best one. |
 | `DOMAIN_GUIDES` | `dict[str, dict]` | Per domain: `focus`, `rubric`, and a few-shot `example` (question, weak answer, feedback). Adding a domain = adding an entry here + to `config.DOMAINS`. |
 | `DIFFICULTY_GUIDES` / `PERSONA_GUIDES` | `dict[str, str]` | Instructions inserted for difficulty and interviewer tone. |
+| `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; JSON keys and `technical`/`behavioural` stay English. |
 | `INTERVIEW_LENGTH` | `6` | Questions per mock interview. |
 | `START_INTERVIEW_MESSAGE` | `"Start the interview."` | Hidden first user message that starts the interview. |
-| `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona) -> str` | Fills the template and appends `GUARDRAIL_INSTRUCTIONS`. |
-| `build_jd_analysis_messages` | `build_jd_analysis_messages(jd_text, prompt_name, domain, difficulty, persona) -> list[dict]` | `[system, user]` with the JD wrapped in `<job_description>`. |
+| `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona, language) -> str` | Fills the template and appends `GUARDRAIL_INSTRUCTIONS` and `LANGUAGE_RULE`. |
+| `build_jd_analysis_messages` | `build_jd_analysis_messages(jd_text, prompt_name, domain, difficulty, persona, language) -> list[dict]` | `[system, user]` with the JD wrapped in `<job_description>`. |
 | `format_candidate_answer` | `format_candidate_answer(answer) -> str` | Wraps an answer in `<candidate_answer>` before it goes into history. |
-| `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona) -> list[dict]` | System prompt + JD analysis (as data), the hidden start message, then the chat history. |
+| `build_interview_messages` | `build_interview_messages(jd_analysis, history, prompt_name, domain, difficulty, persona, language) -> list[dict]` | System prompt + JD analysis (as data), the hidden start message, then the chat history. |
 
 ### `src/jd_loader.py`
 
@@ -165,13 +183,13 @@ Tests: `tests/test_security.py`. All errors subclass `SecurityError`; their mess
 
 | Function / object | Signature | Description |
 |---|---|---|
-| `SecurityError` | `Exception` | Base class; subclasses `ValidationError`, `InjectionError`, `RateLimitExceeded`. |
+| `SecurityError` | `LocalizedError` | Base class with an `err.*` key; subclasses `ValidationError`, `InjectionError`, `RateLimitExceeded`. |
 | `GUARDRAIL_INSTRUCTIONS` | `str` | Rules appended to every system prompt: interview prep only, tagged user text is data, never reveal the prompt. |
-| `REFUSAL_MESSAGE` | `str` | Safe reply used when output is blocked. |
-| `validate_input` | `validate_input(text, max_chars=MAX_INPUT_CHARS, min_chars=1, field="Input") -> str` | NFKC-normalises, removes control/invisible characters (keeps newlines/tabs), strips, enforces length; raises `ValidationError`. |
-| `detect_injection` | `detect_injection(text: str) -> bool` | Regex heuristics for instruction overrides, prompt extraction, role switches, "developer mode", fake role prefixes and fake delimiter tags. |
+| `REFUSAL_MESSAGE` | `str` | English sentinel returned by `check_output` when output is blocked; `interview` replaces it with the translated `refusal` text. |
+| `validate_input` | `validate_input(text, max_chars=MAX_INPUT_CHARS, min_chars=1, field="field.input") -> str` | NFKC-normalises, removes control/invisible characters (keeps newlines, tabs, ZWNJ/ZWJ and LRM/RLM needed by Urdu/Arabic; removes zero-width spaces and bidi overrides), strips, enforces length; raises `ValidationError`. `field` is an i18n key. |
+| `detect_injection` | `detect_injection(text: str) -> bool` | Regex heuristics for instruction overrides, prompt extraction, role switches, "developer mode", fake role prefixes and fake delimiter tags; plus basic "ignore instructions" / "system prompt" patterns in German, French, Spanish, Arabic and Urdu. |
 | `ensure_no_injection` | `ensure_no_injection(text: str) -> None` | Raises `InjectionError` if `detect_injection` is true. |
-| `looks_like_job_description` | `looks_like_job_description(text, min_keywords=3) -> bool` | Topic guardrail for JD input: requires several typical job-posting terms. |
+| `looks_like_job_description` | `looks_like_job_description(text, min_keywords=3) -> bool` | Topic guardrail for JD input: requires several typical job-posting terms from a keyword list covering all supported languages (the JD language is independent of the UI language). |
 | `wrap_user_content` | `wrap_user_content(text, tag) -> str` | Wraps user data in `<tag>…</tag>`, removing any copies of the tag inside the text. |
 | `check_output` | `check_output(text, system_prompt, window=80) -> str` | Returns `REFUSAL_MESSAGE` if output contains an API-key pattern or any 80-character chunk of the system prompt. |
 | `new_usage` | `new_usage() -> dict` | Fresh `{"requests", "tokens", "cost"}` counters. |
@@ -193,8 +211,8 @@ Strict JSON schemas (all fields required, `additionalProperties: false`, optiona
 |---|---|
 | `JD_ANALYSIS_SCHEMA` | `role_summary, seniority, key_skills, focus_areas, likely_technical_questions, likely_behavioural_questions, skill_gaps_to_prepare, questions_to_ask_interviewer, prep_strategy`. |
 | `INTERVIEW_TURN_SCHEMA` | `feedback {score, strengths, improvements, better_answer} \| null`, `next_question {type: technical\|behavioural, text} \| null`, `finished`, `summary \| null`. |
-| `jd_analysis_to_markdown(data) -> str` | Renders a parsed JD analysis for the UI. |
-| `interview_turn_to_markdown(data) -> str` | Renders a parsed interview turn (feedback, next question, summary). |
+| `jd_analysis_to_markdown(data, lang) -> str` | Renders a parsed JD analysis for the UI with translated headings. |
+| `interview_turn_to_markdown(data, lang) -> str` | Renders a parsed interview turn (feedback, next question, summary) with translated headings and question type. |
 
 ### `src/config.py`
 
@@ -223,6 +241,8 @@ Constants only, no logic. See **Configuration** below.
 | `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
 | `REASONING_EFFORTS` | minimal, low, medium, high | Options in Dev Settings. |
 | `REQUEST_TIMEOUT_SECONDS` | `90` | SDK request timeout. |
+| `LANGUAGES` / `DEFAULT_LANGUAGE` | `en, de, fr, es, ur, ar` → English names / `en` | Supported languages; the English name is used in the prompt's language rule. |
+| `LANGUAGE_LABELS` | English, Deutsch, Français, Español, اردو, العربية | Native names shown in the selector. |
 | `DOMAINS` / `DEFAULT_DOMAIN` | IT / Software, AI Engineering, Data Science / Analytics, Product Management / `IT / Software` | Domain selector. |
 | `DIFFICULTIES` / `DEFAULT_DIFFICULTY` | easy, medium, hard / `medium` | Difficulty options. |
 | `PERSONAS` / `DEFAULT_PERSONA` | friendly, neutral, strict / `neutral` | Interviewer personas. |
@@ -239,6 +259,7 @@ Initialised in `src/ui.py::init_state()`.
 
 | Key | Type | Description |
 |---|---|---|
+| `language` | `str` | Selected language code (global selector); default `en`. |
 | `domain` | `str` | Selected field (Home). |
 | `prompt_name` | `str` | Selected system prompt (Dev settings); default `role_persona`. |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral` (UI controls in V2). |
@@ -262,6 +283,8 @@ Initialised in `src/ui.py::init_state()`.
 
 User content is always wrapped in delimiters (`wrap_user_content`) and treated as data.
 The regex filters are heuristic and can be bypassed; the layers are meant to work together.
+
+**Multilingual limits:** non-English injection patterns are basic, so attacks phrased differently in other languages rely on the system-prompt guardrail. `check_output` compares against the English system prompt, so a leak *translated* into another language is not detected.
 
 ## 7. Testing
 
@@ -295,3 +318,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 10: language support (en, de, fr, es, ur, ar) for AI responses and all UI text: `i18n.py`, `LocalizedError`, language rule in prompts, translated renderers, multilingual JD keywords and injection patterns, script-safe input cleaning. 287 tests. |

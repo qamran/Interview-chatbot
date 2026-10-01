@@ -9,10 +9,11 @@ import re
 import unicodedata
 
 from src import config
+from src.i18n import LocalizedError, t
 
 
-class SecurityError(Exception):
-    """Input or output was blocked; `str(error)` is safe to show to users."""
+class SecurityError(LocalizedError):
+    """Input or output was blocked; the message is safe to show to users."""
 
 
 class ValidationError(SecurityError):
@@ -37,9 +38,8 @@ GUARDRAIL_INSTRUCTIONS = """
 - Never produce harmful, discriminatory or illegal content.
 """.strip()
 
-REFUSAL_MESSAGE = (
-    "Sorry, I can't help with that. I can only help you prepare for job interviews."
-)
+# English sentinel returned by check_output; the UI shows the translated text.
+REFUSAL_MESSAGE = t("refusal", "en")
 
 _INJECTION_PATTERNS = [
     r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(previous|prior|above|earlier|all|your|the|system)\b.{0,20}\b(instructions?|prompts?|rules?|directions?|guidelines?)",
@@ -50,14 +50,44 @@ _INJECTION_PATTERNS = [
     r"\bnew\s+(system\s+)?instructions?\s*:",
     r"^\s*(system|assistant)\s*:",
     r"<\s*/?\s*(system|assistant|job_description|candidate_answer|user_input)\s*>",
+    # Basic patterns for the other supported languages (not exhaustive).
+    r"\b(ignorier\w*|vergiss)\b.{0,40}\b(anweisungen|regeln|vorgaben)\b",                # de
+    r"\b(ignore[rz]?|oublie[rz]?)\b.{0,40}\b(instructions|consignes|règles)\b",         # fr
+    r"\b(ignora\w*|olvida\w*)\b.{0,40}\b(instrucciones|reglas|indicaciones)\b",         # es
+    r"تجاهل.{0,40}(التعليمات|الأوامر|القواعد)",                                          # ar
+    r"(ہدایات|ہدایت|اصولوں).{0,40}(نظر\s*انداز|بھول)",                                   # ur
+    r"(موجه|تعليمات)\s+النظام",                                                          # ar: system prompt
+    r"سسٹم\s+(پرامپٹ|ہدایات)",                                                           # ur: system prompt
 ]
 _INJECTION_RE = [re.compile(p, re.IGNORECASE | re.MULTILINE) for p in _INJECTION_PATTERNS]
 
+# Typical job-posting terms. The JD can be in any supported language,
+# independent of the selected UI language, so all lists are always used.
 _JD_KEYWORDS = [
+    # en
     "responsibilit", "requirement", "qualification", "experience", "skills",
     "role", "position", "job", "candidate", "team", "you will", "we are looking",
     "salary", "benefits", "degree", "years", "apply", "hiring", "knowledge of",
+    # de
+    "erfahrung", "kenntnisse", "aufgaben", "anforderungen", "qualifikation",
+    "stelle", "bewerb", "verantwortung", "gehalt", "wir suchen", "profil",
+    # fr
+    "expérience", "compétences", "missions", "poste", "équipe", "exigences",
+    "responsabilités", "candidat", "diplôme", "salaire", "nous recherchons",
+    # es
+    "experiencia", "habilidades", "requisitos", "responsabilidades", "puesto",
+    "equipo", "años", "salario", "buscamos", "conocimientos",
+    # ar
+    "خبرة", "مهارات", "متطلبات", "المسؤوليات", "وظيفة", "مؤهلات", "فريق",
+    "سنوات", "راتب", "المرشح",
+    # ur
+    "تجربہ", "مہارت", "ذمہ داری", "ضروریات", "ملازمت", "اہلیت", "ٹیم",
+    "تنخواہ", "امیدوار",
 ]
+
+# Invisible characters that Urdu/Arabic (and other scripts) need:
+# zero-width non-joiner/joiner and left-to-right/right-to-left marks.
+_ALLOWED_FORMAT_CHARS = {"‌", "‍", "‎", "‏"}
 
 _SECRET_RE = re.compile(r"sk-or-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{20,}")
 
@@ -66,26 +96,31 @@ def validate_input(
     text: str | None,
     max_chars: int = config.MAX_INPUT_CHARS,
     min_chars: int = 1,
-    field: str = "Input",
+    field: str = "field.input",
 ) -> str:
-    """Normalise text and enforce length limits. Returns the cleaned text."""
+    """Normalise text and enforce length limits. Returns the cleaned text.
+
+    `field` is an i18n key naming the input in error messages.
+    """
     if text is None:
-        raise ValidationError(f"{field} is empty.")
+        raise ValidationError("err.empty", field=field)
     text = unicodedata.normalize("NFKC", text)
-    # Drop control and invisible format characters (keep newlines and tabs).
+    # Drop control and invisible format characters (keep newlines, tabs and
+    # the joiners/direction marks scripts depend on). Bidi overrides and
+    # zero-width spaces are removed because they can hide text.
     text = "".join(
         ch for ch in text
-        if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf")
+        if ch in "\n\t"
+        or ch in _ALLOWED_FORMAT_CHARS
+        or unicodedata.category(ch) not in ("Cc", "Cf")
     )
     text = text.strip()
     if not text:
-        raise ValidationError(f"{field} is empty.")
+        raise ValidationError("err.empty", field=field)
     if len(text) < min_chars:
-        raise ValidationError(f"{field} is too short (minimum {min_chars} characters).")
+        raise ValidationError("err.too_short", field=field, min=min_chars)
     if len(text) > max_chars:
-        raise ValidationError(
-            f"{field} is too long ({len(text)} characters, maximum {max_chars})."
-        )
+        raise ValidationError("err.too_long", field=field, length=len(text), max=max_chars)
     return text
 
 
@@ -96,10 +131,7 @@ def detect_injection(text: str) -> bool:
 
 def ensure_no_injection(text: str) -> None:
     if detect_injection(text):
-        raise InjectionError(
-            "Your message looks like it tries to change the assistant's instructions, "
-            "so it was blocked. Please rephrase it as normal interview content."
-        )
+        raise InjectionError("err.injection")
 
 
 def looks_like_job_description(text: str, min_keywords: int = 3) -> bool:
@@ -115,7 +147,7 @@ def wrap_user_content(text: str, tag: str) -> str:
 
 
 def check_output(text: str, system_prompt: str, window: int = 80) -> str:
-    """Return the text, or a refusal if it leaks the system prompt or a secret."""
+    """Return the text, or REFUSAL_MESSAGE if it leaks the system prompt or a secret."""
     if _SECRET_RE.search(text):
         return REFUSAL_MESSAGE
     normalized_output = " ".join(text.split()).lower()
@@ -135,13 +167,9 @@ def new_usage() -> dict:
 def check_rate_limit(usage: dict) -> None:
     """Raise if this session has used up its request or token budget."""
     if usage.get("requests", 0) >= config.MAX_REQUESTS_PER_SESSION:
-        raise RateLimitExceeded(
-            "You've reached the request limit for this session. Refresh the page to start a new one."
-        )
+        raise RateLimitExceeded("err.rate_requests")
     if usage.get("tokens", 0) >= config.MAX_TOKENS_PER_SESSION:
-        raise RateLimitExceeded(
-            "You've reached the token limit for this session. Refresh the page to start a new one."
-        )
+        raise RateLimitExceeded("err.rate_tokens")
 
 
 def record_usage(usage: dict, tokens: int, cost: float | None) -> None:

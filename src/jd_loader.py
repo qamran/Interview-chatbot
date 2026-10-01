@@ -19,7 +19,7 @@ def _read_txt(data: bytes) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValidationError("The text file encoding is not supported. Save it as UTF-8.")
+    raise ValidationError("err.encoding")
 
 
 def _read_pdf(data: bytes) -> str:
@@ -27,7 +27,7 @@ def _read_pdf(data: bytes) -> str:
 
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
-        raise ValidationError("The PDF is password-protected.")
+        raise ValidationError("err.pdf_encrypted")
     return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
@@ -46,25 +46,23 @@ def load_jd_file(filename: str, data: bytes) -> str:
     extension = _extension(filename)
     if extension not in config.ALLOWED_UPLOAD_TYPES:
         allowed = ", ".join(f".{t}" for t in config.ALLOWED_UPLOAD_TYPES)
-        raise ValidationError(f"Unsupported file type. Please upload {allowed}.")
+        raise ValidationError("err.file_type", allowed=allowed)
     if not data:
-        raise ValidationError("The uploaded file is empty.")
+        raise ValidationError("err.file_empty")
     if len(data) > config.MAX_UPLOAD_BYTES:
         limit_mb = config.MAX_UPLOAD_BYTES // (1024 * 1024)
-        raise ValidationError(f"The file is too large (maximum {limit_mb} MB).")
+        raise ValidationError("err.file_too_large", mb=limit_mb)
     magic = _MAGIC.get(extension)
     if magic and not data.startswith(magic):
-        raise ValidationError(f"The file content does not match the .{extension} extension.")
+        raise ValidationError("err.file_mismatch", ext=extension)
 
     try:
         text = _READERS[extension](data)
     except ValidationError:
         raise
     except Exception as exc:  # parsers raise many different error types on bad files
-        raise ValidationError("The file could not be read. Try pasting the text instead.") from exc
+        raise ValidationError("err.file_unreadable") from exc
 
     if not text.strip():
-        raise ValidationError(
-            "No text found in the file (it may be a scanned image). Try pasting the text instead."
-        )
+        raise ValidationError("err.file_no_text")
     return text

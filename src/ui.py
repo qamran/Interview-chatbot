@@ -1,16 +1,18 @@
-"""Streamlit helpers shared by all pages: session state and error display."""
+"""Streamlit helpers shared by all pages: session state, translation and error display."""
 
 from contextlib import contextmanager
 
 import streamlit as st
 
 from src import config
+from src.i18n import LocalizedError, t
 from src.interview import PrepOptions
-from src.llm_client import LLMError, LLMSettings
+from src.llm_client import LLMSettings
 from src.prompts import DEFAULT_PROMPT
-from src.security import SecurityError, new_usage
+from src.security import new_usage
 
 DEFAULTS = {
+    "language": config.DEFAULT_LANGUAGE,
     "domain": config.DEFAULT_DOMAIN,
     "prompt_name": DEFAULT_PROMPT,
     "difficulty": config.DEFAULT_DIFFICULTY,
@@ -34,12 +36,32 @@ def init_state() -> None:
         st.session_state.usage = new_usage()
 
 
+def tr(key: str, **params) -> str:
+    """Translate a UI string into the selected language."""
+    return t(key, st.session_state.get("language", config.DEFAULT_LANGUAGE), **params)
+
+
+def label_func(prefix: str):
+    """A widget format_func translating `prefix + option`.
+
+    The language is captured now, because Streamlit may call format_func
+    outside the script run.
+    """
+    lang = st.session_state.get("language", config.DEFAULT_LANGUAGE)
+    return lambda option: t(f"{prefix}{option}", lang)
+
+
+def domain_label(domain: str) -> str:
+    return tr(f"domain.{domain}")
+
+
 def current_options(prompt_name: str | None = None) -> PrepOptions:
     return PrepOptions(
         prompt_name=prompt_name or st.session_state.prompt_name,
         domain=st.session_state.domain,
         difficulty=st.session_state.difficulty,
         persona=st.session_state.persona,
+        language=st.session_state.language,
     )
 
 
@@ -48,12 +70,28 @@ def reset_interview() -> None:
     st.session_state.interview_finished = False
 
 
+def language_selector() -> None:
+    """Global language picker. Changing language restarts a running interview."""
+    codes = list(config.LANGUAGES)
+    selected = st.selectbox(
+        tr("language"),
+        codes,
+        index=codes.index(st.session_state.language),
+        format_func=config.LANGUAGE_LABELS.get,
+        label_visibility="collapsed",
+        width=180,
+    )
+    if selected != st.session_state.language:
+        st.session_state.language = selected
+        reset_interview()
+
+
 @contextmanager
 def handle_errors():
-    """Show friendly messages instead of stack traces."""
+    """Show friendly, translated messages instead of stack traces."""
     try:
         yield
-    except (SecurityError, LLMError) as exc:
-        st.error(str(exc), icon=":material/error:")
+    except LocalizedError as exc:
+        st.error(exc.translated(st.session_state.language), icon=":material/error:")
     except Exception:
-        st.error("Something went wrong. Please try again.", icon=":material/error:")
+        st.error(tr("err.generic"), icon=":material/error:")

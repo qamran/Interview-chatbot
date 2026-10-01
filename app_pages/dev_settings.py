@@ -3,49 +3,53 @@ import streamlit as st
 from src import config
 from src.llm_client import LLMSettings
 from src.prompts import SYSTEM_PROMPTS
+from src.ui import label_func, tr
 
-st.caption("Developer options. Candidates don't need to change anything here.")
+st.caption(tr("dev.caption"))
 
 current: LLMSettings = st.session_state.llm_settings
 prompt_names = list(SYSTEM_PROMPTS)
 
 with st.container(border=True):
-    st.subheader("System prompt", anchor=False)
+    st.subheader(tr("dev.system_prompt"), anchor=False)
     prompt_name = st.selectbox(
-        "Prompt technique",
+        tr("dev.technique"),
         prompt_names,
         index=prompt_names.index(st.session_state.prompt_name),
-        format_func=lambda name: SYSTEM_PROMPTS[name].technique,
+        format_func=label_func("technique."),
     )
-    st.caption(SYSTEM_PROMPTS[prompt_name].description)
+    st.caption(tr(f"technique_desc.{prompt_name}"))
 
 with st.container(border=True):
-    st.subheader("Model", anchor=False)
-    model = st.selectbox("Model", config.ALLOWED_MODELS, index=config.ALLOWED_MODELS.index(current.model))
+    st.subheader(tr("dev.model_header"), anchor=False)
+    model = st.selectbox(
+        tr("dev.model_header"), config.ALLOWED_MODELS, index=config.ALLOWED_MODELS.index(current.model)
+    )
     effort_options = ["default", *config.REASONING_EFFORTS]
     effort = st.segmented_control(
-        "Reasoning effort",
+        tr("dev.effort"),
         effort_options,
         default=current.reasoning_effort or "default",
         required=True,
-        help="How much the model thinks before answering. Higher = better reasoning, slower, more tokens.",
+        format_func=lambda option, default=tr("dev.effort_default"): default if option == "default" else option,
+        help=tr("dev.effort_help"),
     )
     max_tokens = st.number_input(
-        "Max tokens",
+        tr("dev.max_tokens"),
         min_value=500,
         max_value=32000,
         value=current.max_tokens,
         step=500,
-        help="Cap on output tokens. For reasoning models this includes hidden reasoning tokens.",
+        help=tr("dev.max_tokens_help"),
     )
     set_temperature = st.toggle(
-        "Set temperature",
+        tr("dev.set_temp"),
         value=current.temperature is not None,
-        help="Off = model default. GPT-5 reasoning models may ignore temperature.",
+        help=tr("dev.set_temp_help"),
     )
     temperature = None
     if set_temperature:
-        temperature = st.slider("Temperature", 0.0, 2.0, current.temperature or 1.0, 0.1)
+        temperature = st.slider(tr("dev.temperature"), 0.0, 2.0, current.temperature or 1.0, 0.1)
 
 st.session_state.prompt_name = prompt_name
 st.session_state.llm_settings = LLMSettings(
@@ -56,9 +60,9 @@ st.session_state.llm_settings = LLMSettings(
 )
 
 with st.container(border=True):
-    st.subheader("Session usage", anchor=False)
+    st.subheader(tr("dev.usage"), anchor=False)
     usage = st.session_state.usage
     with st.container(horizontal=True):
-        st.metric("Requests", f"{usage['requests']} / {config.MAX_REQUESTS_PER_SESSION}", border=True)
-        st.metric("Tokens", f"{usage['tokens']:,}", border=True)
-        st.metric("Cost (USD)", f"${usage['cost']:.4f}", border=True)
+        st.metric(tr("dev.requests"), f"{usage['requests']} / {config.MAX_REQUESTS_PER_SESSION}", border=True)
+        st.metric(tr("dev.tokens"), f"{usage['tokens']:,}", border=True)
+        st.metric(tr("dev.cost"), f"${usage['cost']:.4f}", border=True)

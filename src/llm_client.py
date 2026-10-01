@@ -13,10 +13,11 @@ import openai
 from dotenv import load_dotenv
 
 from src import config
+from src.i18n import LocalizedError
 
 
-class LLMError(Exception):
-    """A call failed; `str(error)` is safe to show to users."""
+class LLMError(LocalizedError):
+    """A call failed; the message is safe to show to users."""
 
 
 @dataclass
@@ -49,9 +50,7 @@ def get_api_key() -> str:
         except Exception:
             key = ""
     if not key:
-        raise LLMError(
-            "No OpenRouter API key found. Add OPENROUTER_API_KEY to the .env file."
-        )
+        raise LLMError("err.no_key")
     return key
 
 
@@ -66,7 +65,7 @@ def get_client() -> openai.OpenAI:
 def build_request(messages: list[dict], settings: LLMSettings) -> dict:
     """Translate settings into chat.completions keyword arguments."""
     if settings.model not in config.ALLOWED_MODELS:
-        raise LLMError(f"Model '{settings.model}' is not on the allowed list.")
+        raise LLMError("err.model_not_allowed", model=settings.model)
 
     request: dict[str, Any] = {
         "model": settings.model,
@@ -96,7 +95,7 @@ def _parse_json(text: str) -> Any:
     try:
         return json.loads(cleaned)
     except json.JSONDecodeError as exc:
-        raise LLMError("The model returned invalid JSON. Please try again.") from exc
+        raise LLMError("err.invalid_json") from exc
 
 
 def generate(
@@ -112,22 +111,19 @@ def generate(
     try:
         response = client.chat.completions.create(**request)
     except openai.AuthenticationError as exc:
-        raise LLMError("The OpenRouter API key was rejected. Check your .env file.") from exc
+        raise LLMError("err.auth") from exc
     except openai.RateLimitError as exc:
-        raise LLMError("OpenRouter rate limit reached. Wait a moment and retry.") from exc
+        raise LLMError("err.rate_limit") from exc
     except openai.APITimeoutError as exc:
-        raise LLMError("The model took too long to respond. Please retry.") from exc
+        raise LLMError("err.timeout") from exc
     except openai.APIError as exc:
-        raise LLMError("The AI service returned an error. Please retry.") from exc
+        raise LLMError("err.api") from exc
 
     if not response.choices:
-        raise LLMError("The model returned an empty response. Please retry.")
+        raise LLMError("err.empty_response")
     text = response.choices[0].message.content or ""
     if not text.strip():
-        raise LLMError(
-            "The model returned no text (it may have used all tokens on reasoning). "
-            "Try again or raise max tokens."
-        )
+        raise LLMError("err.no_text")
 
     usage: dict = {}
     cost = None

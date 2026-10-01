@@ -21,6 +21,25 @@ DEFAULT_REASONING_EFFORT = "low"
 REASONING_EFFORTS = ["minimal", "low", "medium", "high"]
 REQUEST_TIMEOUT_SECONDS = 90
 
+# Languages: code -> English name (used in prompts) and native label (selector).
+DEFAULT_LANGUAGE = "en"
+LANGUAGES = {
+    "en": "English",
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "ur": "Urdu",
+    "ar": "Arabic",
+}
+LANGUAGE_LABELS = {
+    "en": "English",
+    "de": "Deutsch",
+    "fr": "Français",
+    "es": "Español",
+    "ur": "اردو",
+    "ar": "العربية",
+}
+
 DOMAINS = [
     "IT / Software",
     "AI Engineering",
