@@ -17,7 +17,20 @@ from src.i18n import LocalizedError
 
 
 class LLMError(LocalizedError):
-    """A call failed; the message is safe to show to users."""
+    """A call failed; the message is safe to show to users.
+
+    `usage` / `cost` are set when the failure came after a billed response
+    (cut off, no text, invalid JSON), so the caller can still count it.
+    """
+
+    usage: dict | None = None
+    cost: float | None = None
+
+
+def _billed_error(key: str, usage: dict, cost: float | None) -> LLMError:
+    error = LLMError(key)
+    error.usage, error.cost = usage, cost
+    return error
 
 
 @dataclass
@@ -87,6 +100,23 @@ def build_request(messages: list[dict], settings: LLMSettings) -> dict:
     return request
 
 
+def _read_usage(response) -> tuple[dict, float | None]:
+    if response.usage is None:
+        return {}, None
+    usage = {
+        "prompt_tokens": response.usage.prompt_tokens,
+        "completion_tokens": response.usage.completion_tokens,
+        "total_tokens": response.usage.total_tokens,
+    }
+    # Hidden "thinking" tokens are billed as output but never shown, so
+    # report them separately to explain what reasoning effort costs.
+    details = getattr(response.usage, "completion_tokens_details", None)
+    reasoning = getattr(details, "reasoning_tokens", None)
+    if reasoning is not None:
+        usage["reasoning_tokens"] = reasoning
+    return usage, getattr(response.usage, "cost", None)
+
+
 def _parse_json(text: str) -> Any:
     cleaned = text.strip()
     if cleaned.startswith("```"):
@@ -119,29 +149,23 @@ def generate(
     except openai.APIError as exc:
         raise LLMError("err.api") from exc
 
+    usage, cost = _read_usage(response)
     if not response.choices:
-        raise LLMError("err.empty_response")
-    text = response.choices[0].message.content or ""
+        raise _billed_error("err.empty_response", usage, cost)
+    choice = response.choices[0]
+    text = choice.message.content or ""
+    # "length" = stopped at max_tokens. Reasoning tokens count toward that
+    # cap, so the visible answer can be cut off or missing entirely; a
+    # half answer would look complete, so treat it as a failure.
+    if getattr(choice, "finish_reason", None) == "length":
+        raise _billed_error("err.truncated", usage, cost)
     if not text.strip():
-        raise LLMError("err.no_text")
+        raise _billed_error("err.no_text", usage, cost)
 
-    usage: dict = {}
-    cost = None
-    if response.usage is not None:
-        usage = {
-            "prompt_tokens": response.usage.prompt_tokens,
-            "completion_tokens": response.usage.completion_tokens,
-            "total_tokens": response.usage.total_tokens,
-        }
-        # Hidden "thinking" tokens are billed as output but never shown, so
-        # report them separately to explain what reasoning effort costs.
-        details = getattr(response.usage, "completion_tokens_details", None)
-        reasoning = getattr(details, "reasoning_tokens", None)
-        if reasoning is not None:
-            usage["reasoning_tokens"] = reasoning
-        cost = getattr(response.usage, "cost", None)
-
-    parsed = _parse_json(text) if settings.json_schema is not None else None
+    try:
+        parsed = _parse_json(text) if settings.json_schema is not None else None
+    except LLMError as exc:
+        raise _billed_error(exc.key, usage, cost) from exc
     return LLMResult(
         text=text,
         model=getattr(response, "model", settings.model),

@@ -13,7 +13,7 @@ from src.interview import (
     interview_turn,
     prepare_jd,
 )
-from src.llm_client import LLMSettings
+from src.llm_client import LLMError, LLMSettings
 from src.prompts import INTERVIEW_LENGTH, build_system_prompt
 from src.security import REFUSAL_MESSAGE, InjectionError, RateLimitExceeded, ValidationError, new_usage
 
@@ -92,6 +92,13 @@ def test_rate_limit_blocks_before_call():
     with pytest.raises(RateLimitExceeded):
         analyse_jd(JD, PrepOptions(), LLMSettings(), usage, client=client)
     client.chat.completions.create.assert_not_called()
+
+
+def test_failed_but_billed_call_still_counts_toward_usage():
+    usage = new_usage()
+    with pytest.raises(LLMError):
+        analyse_jd(JD, PrepOptions(), LLMSettings(), usage, client=fake_client(""))
+    assert usage["requests"] == 1 and usage["tokens"] == 150 and usage["cost"] == 0.001
 
 
 def test_interview_start_and_answer():

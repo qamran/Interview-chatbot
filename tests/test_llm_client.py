@@ -66,6 +66,35 @@ def test_generate_reports_reasoning_tokens_when_present():
     assert "reasoning_tokens" not in generate(MESSAGES, client=fake_client()).usage
 
 
+@pytest.mark.parametrize("content", ["Half an ans", ""])
+def test_generate_rejects_cut_off_answer_but_keeps_usage(content):
+    client = fake_client(content)
+    client.chat.completions.create.return_value.choices[0].finish_reason = "length"
+    with pytest.raises(LLMError) as exc:
+        generate(MESSAGES, client=client)
+    assert exc.value.key == "err.truncated"
+    assert exc.value.usage["total_tokens"] == 15 and exc.value.cost == 0.0001
+
+
+def test_generate_no_text_and_invalid_json_keep_usage():
+    with pytest.raises(LLMError) as exc:
+        generate(MESSAGES, client=fake_client("   "))
+    assert exc.value.key == "err.no_text" and exc.value.usage["total_tokens"] == 15
+
+    schema = {"name": "x", "schema": {"type": "object"}}
+    with pytest.raises(LLMError) as exc:
+        generate(MESSAGES, LLMSettings(json_schema=schema), client=fake_client("not json"))
+    assert exc.value.key == "err.invalid_json" and exc.value.cost == 0.0001
+
+
+def test_api_errors_carry_no_usage():
+    client = MagicMock()
+    client.chat.completions.create.side_effect = openai.APIConnectionError(request=MagicMock())
+    with pytest.raises(LLMError) as exc:
+        generate(MESSAGES, client=client)
+    assert exc.value.usage is None
+
+
 def test_generate_parses_json_including_code_fence():
     settings = LLMSettings(json_schema={"name": "x", "schema": {"type": "object"}})
     result = generate(MESSAGES, settings, client=fake_client('```json\n{"a": 1}\n```'))

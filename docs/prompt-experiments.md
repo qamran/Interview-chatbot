@@ -84,10 +84,10 @@ Score each output 1–5 on the criteria below.
 - **medium** is a reasonable upgrade if deeper plans are worth roughly 1.5–2× the cost and time.
 - **high** is only usable with `max_tokens` ≥ ~12,000. Its gain (expected-answer guidance) is better added to the prompt itself, which works at any effort level.
 
-**Issues found:**
+**Issues found** (both fixed on 2026-10-01, right after the experiment):
 
-- A response cut off by `max_tokens` is shown as if it were complete (the 30-word high run). The app could check `finish_reason == "length"` and warn the user.
-- A call that fails with no text is still billed, but the error is raised before the usage is recorded, so session cost and rate-limit totals under-count it.
+- A response cut off by `max_tokens` was shown as if it were complete (the 30-word high run). **Fixed:** `generate()` now checks `finish_reason == "length"` and raises `err.truncated` instead.
+- A call that failed with no text was still billed, but the error was raised before the usage was recorded, so session cost and rate-limit totals under-counted it. **Fixed:** errors after a billed response carry `usage` / `cost`, and the service layer records them.
 
 ### Experiment 2: max tokens / temperature
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from src import config, security
 from src.i18n import t
-from src.llm_client import LLMSettings, generate
+from src.llm_client import LLMError, LLMSettings, generate
 from src.prompts import (
     DEFAULT_PROMPT,
     INTERVIEW_LENGTH,
@@ -74,7 +74,13 @@ def _call(
     uses_json = SYSTEM_PROMPTS[options.prompt_name].uses_json
     call_settings = replace(settings, json_schema=schema if uses_json else None)
 
-    result = generate(messages, call_settings, client=client)
+    try:
+        result = generate(messages, call_settings, client=client)
+    except LLMError as exc:
+        # A failed but billed call must still count toward cost and rate limits.
+        if exc.usage is not None:
+            security.record_usage(usage, exc.usage.get("total_tokens", 0), exc.cost)
+        raise
     security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
 
     checked = security.check_output(result.text, system_prompt)

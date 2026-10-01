@@ -122,7 +122,7 @@ To add a language: add it to `config.LANGUAGES` and `config.LANGUAGE_LABELS`, ad
 
 ### `src/interview.py`
 
-Use cases called by the sections. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. Tests: `tests/test_interview.py`.
+Use cases called by the sections. Pipeline per call: validate → injection check → rate limit → build messages → `generate` → output check → record usage → render. If `generate` fails after a billed response, its usage is recorded before the error is re-raised, so session cost and rate limits count every billed call. Tests: `tests/test_interview.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
@@ -142,13 +142,13 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 
 | Function / class | Signature | Description |
 |---|---|---|
-| `LLMError` | `LocalizedError` | Raised for any failed call with an `err.*` key; translated in the UI. |
+| `LLMError` | `LocalizedError` with `usage: dict \| None`, `cost: float \| None` | Raised for any failed call with an `err.*` key; translated in the UI. `usage` / `cost` are set when the failure came after a billed response (cut off, no text, invalid JSON), so the call is still counted; `None` for API errors. |
 | `LLMSettings` | dataclass: `model, temperature: float \| None, max_tokens, reasoning_effort: str \| None, json_schema: dict \| None` | Per-call model settings; defaults from `config`. `temperature=None` uses the model default. |
 | `LLMResult` | dataclass: `text, model, parsed, usage: dict, cost: float \| None` | Normalised result. `parsed` is set when `json_schema` was requested; `cost` comes from OpenRouter usage accounting. `usage` has `prompt_tokens`, `completion_tokens`, `total_tokens` and, when the provider reports it, `reasoning_tokens` (hidden thinking tokens, billed as output). |
 | `get_api_key` | `get_api_key() -> str` | Reads `OPENROUTER_API_KEY` from `.env`/environment, then Streamlit secrets; raises `LLMError` if missing. |
 | `get_client` | `get_client() -> openai.OpenAI` | Client with the OpenRouter base URL, API key and timeout. |
 | `build_request` | `build_request(messages, settings) -> dict` | Maps settings to `chat.completions.create` kwargs. Rejects models not in `ALLOWED_MODELS`; adds `response_format` (strict JSON schema), and OpenRouter `extra_body` (`usage.include`, `reasoning.effort`). |
-| `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`, rejects empty output, parses JSON (tolerates code fences). `client` is injectable for tests. |
+| `generate` | `generate(messages: list[dict], settings: LLMSettings \| None = None, client=None) -> LLMResult` | Single entry point for all LLM calls. Maps SDK errors to `LLMError`. Rejects a response cut off at `max_tokens` (`finish_reason == "length"` → `err.truncated`) and empty output (`err.no_text`); parses JSON (tolerates code fences). These post-response errors carry the call's usage and cost. `client` is injectable for tests. |
 
 ### `src/prompts.py`
 
@@ -322,6 +322,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 14: fixes from the Easy #8 experiment: answers cut off at `max_tokens` raise `err.truncated` instead of being shown as complete; failed but billed calls are recorded in session usage (`LLMError.usage` / `.cost`). 361 tests. |
 | 2026-10-01 | Step 13: Prompt lab **Compare: Reasoning effort** mode (Easy #8); `generate()` reports `reasoning_tokens`; new i18n keys `lab.mode*`, `lab.prompt`, `lab.caption_settings`, `lab.col_reasoning` (`lab.caption` renamed to `lab.caption_prompts`); fixed the Arabic `lab.jd_help` text. Live experiment results in `docs/prompt-experiments.md`. 355 tests. |
 | 2026-10-01 | Step 12: difficulty (Easy #4) and interviewer persona (Easy #7) controls in the interview section; i18n keys `interview.difficulty`, `interview.persona` (+ `_help`), `difficulty.*`, `persona.*`; tests for prompt guides, translations and the UI flow. 347 tests. |
 | 2026-10-01 | Step 11: converted to a **single-page website** as the brief requires: `sections/` render functions replace `app_pages/` and `st.navigation`; developer settings move to the sidebar behind a Developer mode toggle; Prompt lab shown in developer mode. 288 tests. |
