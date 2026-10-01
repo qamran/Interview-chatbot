@@ -202,8 +202,17 @@ def test_judge_settings_are_fixed_except_seed():
     judge = judge_settings(developer)
     assert judge.model == config.JUDGE_MODEL
     assert judge.reasoning_effort == config.JUDGE_REASONING_EFFORT
+    assert judge.temperature == config.JUDGE_TEMPERATURE
     assert judge.max_tokens == config.JUDGE_MAX_TOKENS
     assert judge.seed == 42
+
+
+def test_judge_only_model_is_not_allowed_for_coach_calls():
+    # The organiser-approved judge model widens the allow-list for judge calls only.
+    assert config.JUDGE_MODEL in config.JUDGE_ONLY_MODELS
+    assert not set(config.JUDGE_ONLY_MODELS) & set(config.ALLOWED_MODELS)
+    with pytest.raises(LLMError, match="not on the allowed list"):
+        analyse_jd(JD, PrepOptions(), LLMSettings(model=config.JUDGE_MODEL), new_usage(), client=fake_client("x"))
 
 
 def test_judge_output_request_and_result():
@@ -215,7 +224,9 @@ def test_judge_output_request_and_result():
     request = client.chat.completions.create.call_args.kwargs
     assert request["model"] == config.JUDGE_MODEL
     assert request["seed"] == 7
-    assert request["extra_body"]["reasoning"] == {"effort": config.JUDGE_REASONING_EFFORT}
+    # gpt-4o-mini is not a reasoning model: temperature 0, no reasoning field.
+    assert request["temperature"] == 0.0
+    assert "reasoning" not in request["extra_body"]
     assert request["response_format"]["json_schema"]["name"] == "judge_scores"
     user = request["messages"][1]["content"]
     assert "<analysis_to_judge>\n## Analysis\nSome plan.\n</analysis_to_judge>" in user

@@ -54,6 +54,13 @@ def test_build_request_rejects_unknown_model():
         build_request(MESSAGES, LLMSettings(model="some/other-model"))
 
 
+def test_build_request_allowed_models_widens_the_list_for_one_call():
+    settings = LLMSettings(model="openai/gpt-4o", reasoning_effort=None)
+    with pytest.raises(LLMError):
+        build_request(MESSAGES, settings)  # default: Sprint 1 list only
+    assert build_request(MESSAGES, settings, ["openai/gpt-4o"])["model"] == "openai/gpt-4o"
+
+
 def test_generate_returns_text_usage_and_cost():
     result = generate(MESSAGES, client=fake_client("A question"))
     assert result.text == "A question"

@@ -56,7 +56,93 @@ Same question and answer for every prompt, 2 runs each.
 - **Best technique for JD analysis:** **Structured output (JSON)**. It covers everything as well as the others, is the only one with consistent headings and no off-script chat, and it's the cheapest and fastest. Few-shot gives the richest content (cheat-sheet, STAR stories), but with unreliable formatting.
 - **Best technique for the interview:** **Few-shot** and **Role / persona** give the best coaching text; **Structured output** is the most reliable for the app (score and `finished` are fields).
 - **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** **`structured_json`** (switched from `role_persona` on 2026-10-01), because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability.
-- **Limits of this experiment:** one JD, one domain, one answer, 1–2 runs per prompt; quality scores are one reviewer's judgement. LLM-as-a-judge (Hard #5) could score many runs automatically.
+- **Limits of this experiment:** one JD, one domain, one answer, 1–2 runs per prompt; quality scores are one reviewer's judgement. LLM-as-a-judge (Hard #5) scored 3 runs per prompt automatically; see the next section.
+
+## LLM-as-a-judge (Hard #5)
+
+**Question:** can a second LLM score the JD analyses automatically, and does it agree with the human scores above?
+
+**Method:** the same path as **Prompt lab → Compare: Prompts** with **Score with LLM judge** on and **3 runs per option**. Each analysis is sent to the judge together with the JD. The judge never sees which prompt produced the analysis (blind judging). It scores relevance, depth and structure from 1 to 5 against an anchored rubric (what a 1, a 3 and a 5 look like; `JUDGE_RUBRIC` in `src/prompts.py`), writing a reason before each score. The judge scores what the user sees: for the JSON prompt, the app-rendered Markdown. The same 15 analyses were scored by two judges.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-01 |
+| Judged model / settings | `openai/gpt-5-mini`, reasoning effort low, max tokens 4000 (the app defaults) |
+| Judge 1 (configured, `JUDGE_MODEL`) | `openai/gpt-4o-mini`, temperature 0, no reasoning (not a reasoning model), fixed settings (`judge_settings()`) |
+| Judge 2 (for comparison) | `openai/gpt-5-mini`, reasoning effort medium, i.e. the judged model judging itself |
+| Field / difficulty / persona / language | IT / Software · medium · neutral · English |
+| Seed | 42; run *i* uses seed 42 + *i* (`run_seed()`), so runs differ but the experiment is reproducible |
+| Job description | Mid-level Backend Software Engineer (Python), same description as above. The original text was not saved, so it was rewritten from that description (1,257 characters, full text below). |
+| Runs | 15 analyses + 15 calls per judge. Analyses $0.058, gpt-5-mini judge $0.034, gpt-4o-mini judge $0.008; $0.100 in total |
+
+**Choice of judge.** A judge from a different model than the one it grades reduces **self-preference bias** (models tend to rate outputs like their own more highly). The plan was `openai/gpt-5`, but our OpenRouter account's guardrail refuses it (HTTP 404, `model-ignored-by-guardrail`). The course organisers approved a 4o model instead; `openai/gpt-4o` is blocked the same way, and `openai/gpt-4o-mini` works. It is not on the Sprint 1 list, so it is allowed **for judge calls only** (`JUDGE_ONLY_MODELS`); the app's model list is unchanged. gpt-5-mini was also run as a judge, to see whether a different model generation changes the result.
+
+### Results (mean of 3 runs)
+
+| Technique | gpt-4o-mini judge (R / D / S) | gpt-5-mini judge (R / D / S) | Human (R / D / S) | Words | Tokens | Cost (USD) | Seconds | Ends with an off-script offer |
+|---|---|---|---|---|---|---|---|---|
+| Zero-shot | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 4 / 3 | 1,258 | 2,611 | 0.0040 | 14.9 | 3 of 3 |
+| Few-shot | 5 / 5 / 5 | 5 / 4.7 / 5 | 5 / 5 / 3 | 1,138 | 2,784 | 0.0040 | 14.2 | 2 of 3 |
+| Chain-of-Thought | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 4 / 3 | 1,350 | 2,947 | 0.0044 | 16.5 | 3 of 3 |
+| Role / persona | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 4 / 3 | 1,206 | 2,651 | 0.0039 | 13.7 | 2 of 3 |
+| Structured output (JSON) | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 4 / 5 | 898 | 2,453 | 0.0030 | 11.3 | 0 of 3 |
+
+R / D / S = relevance / depth / structure. Human scores are from the single-run comparison above (an earlier text of the same JD). Per judgement: gpt-4o-mini ≈ $0.0005 (≈2,900 input and ≈160 output tokens); gpt-5-mini ≈ $0.002 (≈2,900 input and ≈780 output tokens, of which ≈470 reasoning).
+
+### Findings
+
+1. **Both judges hit the ceiling.** gpt-4o-mini gave 45 of 45 scores 5/5. gpt-5-mini gave 44 of 45; its only lower score was one few-shot run (depth 4: "could include more concrete examples"). A judge that gives everything top marks can't rank the techniques, so in this setup neither answers "which prompt is best?".
+2. **Both agree with the human on relevance, but miss the formatting problem.** Relevance was 5 everywhere, for all three. Structure: the human gave the four free-text prompts 3 because they use no Markdown headings and end with chatty offers. This run shows the same: **0 Markdown headings in all 12 free-text outputs, and 10 of 12 end with "If you want, I can…"**. The rubric's anchor for 3 explicitly includes "padded with unrequested chat", yet both judges gave 5 every time.
+3. **gpt-4o-mini's reasons can be wrong.** For a zero-shot output with no headings that ends with an off-script offer, it wrote "well-structured, with clear headings for each section … without any off-topic content". Its reasons are short and nearly identical across outputs, so they read like a template, not an inspection. gpt-5-mini's reasons cite real details from each analysis (e.g. "idempotency key implementation, SELECT ... FOR UPDATE, Celery retries/backoff"), so they are useful feedback even though its scores don't discriminate.
+4. **Changing the judge model didn't change the outcome.** A different model generation (gpt-4o-mini) was just as lenient as self-judging (gpt-5-mini), so self-preference is not the main problem here. Likely causes:
+   - **Leniency bias:** LLM judges tend to score generously on absolute scales.
+   - **The rubric's 5 is easy to reach:** all five prompts produce complete, tailored analyses on a capable model, the same conclusion as finding 1 of the human comparison.
+   - **Small judges check content, not presentation:** both confirm that each required part is there, but not how it is shown.
+5. **Cost and the other measurements match the earlier comparison.** JSON is again the cheapest (≈$0.0030), fastest (11.3 s) and shortest output, and the only one with real headings and no off-script chat. Chain-of-Thought is the most expensive.
+
+### Conclusion
+
+- **The judge pipeline works** (blind, fixed settings, seeded, reasons first, JSON scores averaged over runs) and is cheap: gpt-4o-mini adds about 12% to the cost of each analysis.
+- **As configured, it can't rank the prompts.** Both judges confirm the outputs are relevant and complete, but miss the formatting and off-script-chat differences that decided the human comparison. The choice of `structured_json` as the default still rests on the human review and on the measurable differences (cost, speed, headings, no off-script offers).
+- **This is a limitation of the judge models available to us.** The stronger models (`openai/gpt-5`, `openai/gpt-4o`) are blocked by the account's guardrail. The course organisers asked to be told if results are poor for that reason.
+- **Possible improvements, not yet tested:**
+  - **Pairwise comparison:** ask "which of these two is better?" instead of absolute 1–5 scores. Judges are more reliable when comparing.
+  - **Checklist criteria:** yes/no questions such as "uses headings for every section?" and "ends with an offer the app can't fulfil?" instead of an overall structure score. Some of these could be checked by code instead of a model.
+  - **A stricter rubric:** a 5 only for outputs with no weaknesses, and examples of a 3.
+  - **A stronger judge model** once the guardrail allows one.
+
+<details>
+<summary>Job description used in this run (1,257 characters)</summary>
+
+```text
+Backend Software Engineer (Python) - Mid-level
+
+About us: We run the order platform for a fast-growing e-commerce marketplace, processing around 2 million orders per month across web and mobile.
+
+The role: You will join the Orders team to build and operate the services that take an order from checkout to fulfilment. You will design APIs, own background processing, and help keep the platform reliable as traffic grows.
+
+Responsibilities:
+- Build and maintain REST APIs in Python with FastAPI
+- Design and run asynchronous jobs with Celery and Redis (payments, stock reservation, notifications)
+- Model data and write efficient queries in PostgreSQL
+- Deploy and monitor services on AWS (ECS, RDS, SQS, CloudWatch)
+- Write automated tests and take part in code reviews
+- Share an on-call rotation and lead incident follow-ups
+
+Requirements:
+- 3+ years of professional experience with Python backend development
+- Experience with FastAPI, Django or Flask
+- Solid SQL and PostgreSQL knowledge
+- Experience with message queues or task workers (Celery, RQ, SQS)
+- Familiarity with Docker and AWS
+- Good communication skills in English
+
+Nice to have: Kubernetes, Terraform, event-driven architecture.
+
+We offer: hybrid work, learning budget, 30 days of holiday.
+```
+
+</details>
 
 ## Settings experiments (Easy #8)
 

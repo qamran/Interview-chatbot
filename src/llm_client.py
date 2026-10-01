@@ -78,9 +78,15 @@ def get_client() -> openai.OpenAI:
     )
 
 
-def build_request(messages: list[dict], settings: LLMSettings) -> dict:
-    """Translate settings into chat.completions keyword arguments."""
-    if settings.model not in config.ALLOWED_MODELS:
+def build_request(
+    messages: list[dict], settings: LLMSettings, allowed_models: list[str] | None = None
+) -> dict:
+    """Translate settings into chat.completions keyword arguments.
+
+    `allowed_models` widens the allow-list for one call path (the judge);
+    by default only the Sprint 1 models are accepted.
+    """
+    if settings.model not in (allowed_models or config.ALLOWED_MODELS):
         raise LLMError("err.model_not_allowed", model=settings.model)
 
     request: dict[str, Any] = {
@@ -145,10 +151,11 @@ def generate(
     messages: list[dict],
     settings: LLMSettings | None = None,
     client: openai.OpenAI | None = None,
+    allowed_models: list[str] | None = None,
 ) -> LLMResult:
     """Send messages to the model and return a normalised result."""
     settings = settings or LLMSettings()
-    request = build_request(messages, settings)
+    request = build_request(messages, settings, allowed_models)
     client = client or get_client()
 
     try:

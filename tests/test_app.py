@@ -20,7 +20,7 @@ JD = (
 def fake_llm(monkeypatch):
     calls = []
 
-    def fake_generate(messages, settings=None, client=None):
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
         calls.append(messages)
         return LLMResult(
             text=f"Coach reply {len(calls)}",
@@ -109,7 +109,7 @@ def test_difficulty_and_persona_survive_language_switch(fake_llm):
 def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
     efforts = []
 
-    def fake_generate(messages, settings=None, client=None):
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
         efforts.append(settings.reasoning_effort)
         return LLMResult(
             text=f"Analysis at {settings.reasoning_effort}",
@@ -145,10 +145,13 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
         "overall_comment": "Good.",
     }
 
-    def fake_generate(messages, settings=None, client=None):
-        calls.append(settings.model)
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
+        # Tell judge calls apart by the schema they request: the judge may use
+        # the same model as the analysis.
+        is_judge = (settings.json_schema or {}).get("name") == "judge_scores"
+        calls.append(("judge" if is_judge else "analysis", settings.model, settings.reasoning_effort))
         seeds.append(settings.seed)
-        if settings.model == config.JUDGE_MODEL:
+        if is_judge:
             return LLMResult(text=json.dumps(verdict), model=settings.model, parsed=verdict,
                              usage={"total_tokens": 50}, cost=0.002)
         return LLMResult(text="Analysis", model=settings.model, usage={"total_tokens": 100}, cost=0.001)
@@ -166,8 +169,11 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
     at.button(key="lab_run").click().run()
 
     assert not at.exception
-    # Each run: one analysis with the developer's model, then one judge call.
-    assert calls == ["openai/gpt-5-mini", config.JUDGE_MODEL] * 4
+    # Each run: one analysis with the developer's settings, then one judge call with the judge's.
+    assert calls == [
+        ("analysis", config.DEFAULT_MODEL, config.DEFAULT_REASONING_EFFORT),
+        ("judge", config.JUDGE_MODEL, config.JUDGE_REASONING_EFFORT),
+    ] * 4
     # Run i uses seed + i for its analysis and its judge call; each option restarts at the seed.
     assert seeds == [42, 42, 43, 43] * 2
     assert at.session_state.llm_settings.seed == 42  # the sidebar setting is unchanged

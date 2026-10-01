@@ -29,11 +29,19 @@ REASONING_EFFORTS = ["minimal", "low", "medium", "high"]
 REQUEST_TIMEOUT_SECONDS = 90
 
 # LLM-as-a-judge (Hard #5). The judge is the measuring instrument, so its
-# settings are fixed and independent of the settings being compared. A
-# different (stronger) model than the default reduces self-preference bias;
-# it is still the same model family, so the bias is reduced, not removed.
-JUDGE_MODEL = "openai/gpt-5"
-JUDGE_REASONING_EFFORT = "low"
+# settings are fixed and independent of the settings being compared.
+# A model from a different generation than the judged gpt-5-mini reduces
+# self-preference bias. openai/gpt-5 and openai/gpt-4o are both blocked by
+# our OpenRouter guardrail (404 "model-ignored-by-guardrail"); the course
+# organisers approved a 4o model for the judge, so it is gpt-4o-mini. It is
+# allowed for judge calls only: ALLOWED_MODELS (the Sprint 1 list the app
+# uses) is unchanged.
+JUDGE_MODEL = "openai/gpt-4o-mini"
+JUDGE_ONLY_MODELS = ["openai/gpt-4o-mini"]
+# gpt-4o-mini is not a reasoning model, so no reasoning effort; it does
+# support temperature, and 0 makes the judge as consistent as possible.
+JUDGE_REASONING_EFFORT: str | None = None
+JUDGE_TEMPERATURE: float | None = 0.0
 JUDGE_MAX_TOKENS = 4000
 JUDGE_CRITERIA = ["relevance", "depth", "structure"]  # scored 1-5 each
 JUDGE_SCORES = [1, 2, 3, 4, 5]

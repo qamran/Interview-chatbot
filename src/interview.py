@@ -74,13 +74,17 @@ def _call(
     schema: dict | None,
     render,
     client=None,
+    allowed_models: list[str] | None = None,
 ) -> Turn:
-    """`schema` = the JSON schema to request, or None for free text."""
+    """`schema` = the JSON schema to request, or None for free text.
+
+    `allowed_models` = None keeps the Sprint 1 allow-list; only the judge widens it.
+    """
     security.check_rate_limit(usage)
     call_settings = replace(settings, json_schema=schema)
 
     try:
-        result = generate(messages, call_settings, client=client)
+        result = generate(messages, call_settings, client=client, allowed_models=allowed_models)
     except LLMError as exc:
         # A failed but billed call must still count toward cost and rate limits.
         if exc.usage is not None:
@@ -141,7 +145,7 @@ def judge_settings(settings: LLMSettings) -> LLMSettings:
     """
     return LLMSettings(
         model=config.JUDGE_MODEL,
-        temperature=None,
+        temperature=config.JUDGE_TEMPERATURE,
         max_tokens=config.JUDGE_MAX_TOKENS,
         reasoning_effort=config.JUDGE_REASONING_EFFORT,
         seed=settings.seed,
@@ -168,6 +172,7 @@ def judge_output(
     return _call(
         messages, build_judge_system_prompt(options.domain, options.language), options,
         judge_settings(settings), usage, JUDGE_SCHEMA, judge_to_markdown, client,
+        allowed_models=[*config.ALLOWED_MODELS, *config.JUDGE_ONLY_MODELS],
     )
 
 
