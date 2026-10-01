@@ -14,7 +14,10 @@ from src.interview import (
     interview_turn,
     judge_output,
     judge_settings,
+    lab_call_count,
+    lab_runs,
     prepare_jd,
+    summarise_runs,
     transcript_markdown,
 )
 from src.llm_client import LLMError, LLMSettings
@@ -243,3 +246,39 @@ def test_judge_output_counts_toward_rate_limit():
     usage["requests"] = config.MAX_REQUESTS_PER_SESSION
     with pytest.raises(RateLimitExceeded):
         judge_output(JD, "plan", PrepOptions(), LLMSettings(), usage, client=fake_client("x"))
+
+
+# --- Prompt lab helpers -----------------------------------------------------
+
+def test_lab_runs_is_clamped():
+    # Widget limits are only enforced in the browser, so the server clamps too.
+    assert lab_runs(3) == 3
+    assert lab_runs(0) == 1 and lab_runs(None) == 1 and lab_runs("x") == 1
+    assert lab_runs(999) == config.LAB_MAX_RUNS
+
+
+def test_lab_call_count():
+    assert lab_call_count(5, 2, judge=False) == 10
+    assert lab_call_count(5, 2, judge=True) == 20
+
+
+def test_summarise_runs_averages_and_skips_unjudged():
+    runs = [
+        {"tokens": 100, "reasoning_tokens": None, "cost": 0.001, "seconds": 10.0,
+         "scores": {"relevance": 5, "depth": 3, "structure": 4}, "judge_cost": 0.002},
+        {"tokens": 200, "reasoning_tokens": None, "cost": 0.003, "seconds": 20.0,
+         "scores": {"relevance": 4, "depth": 4, "structure": 4}, "judge_cost": 0.004},
+        {"tokens": 300, "reasoning_tokens": None, "cost": 0.002, "seconds": 30.0,
+         "scores": None, "judge_cost": None},  # judge call failed
+    ]
+    summary = summarise_runs(runs)
+    assert summary["runs"] == 3 and summary["judged"] == 2
+    assert summary["tokens"] == 200 and summary["seconds"] == 20.0
+    assert summary["reasoning_tokens"] is None
+    assert summary["scores"] == {"relevance": 4.5, "depth": 3.5, "structure": 4.0}
+    assert summary["judge_cost"] == pytest.approx(0.003)
+
+
+def test_summarise_runs_without_judge():
+    summary = summarise_runs([{"tokens": 10, "cost": None, "seconds": 1.0, "scores": None}])
+    assert summary["scores"] == {} and summary["judged"] == 0 and summary["cost"] is None

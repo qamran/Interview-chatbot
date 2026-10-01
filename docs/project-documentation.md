@@ -57,7 +57,7 @@ A **single-page website** (as the brief requires): field → job analysis and pl
 ### Developer mode
 
 - **Settings** (sidebar): prompt technique, model, reasoning effort, max tokens, seed, temperature (shown but unsupported by the allowed models), session usage and cost.
-- **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output).
+- **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output). Optionally an **LLM judge** (`openai/gpt-5`) scores every output 1–5 for relevance, depth and structure, and each option can run several times so the table shows averages (Hard #5).
 
 ## 5. Requirements tracker
 
@@ -117,6 +117,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-01 | Medium #1: the sidebar covers every parameter the allowed models support; add an optional **seed**; keep temperature but label it unsupported | OpenRouter's `supported_parameters` for gpt-5 / mini / nano: `max_tokens`, `reasoning(_effort)`, `response_format`, `seed`, tools; **no temperature or top_p**. Seed makes experiments repeatable (both experiments showed run-to-run variance). Temperature stays as a labelled teaching control rather than being silently ignored. |
 | 2026-10-01 | Medium #3: calculate each call's cost from live prices; show the price to users, token details only in developer mode; no pre-send estimate yet | The brief asks to *calculate* the price and show it *to the user*. A price is understandable without LLM knowledge; tokens are not. OpenRouter's reported cost is kept as a cross-check (they matched exactly live). A pre-send estimate needs a tokenizer (new dependency) and can't know the output length. |
 | 2026-10-01 | Hard #5: **LLM-as-a-judge with `openai/gpt-5`**: fixed judge settings, blind judging, anchored 1–5 rubric (relevance, depth, structure), reason before score | Only the three GPT-5 models are allowed (Required #3), so the judge is the strongest of them rather than the judged `gpt-5-mini`, to reduce self-preference bias (same family, so reduced, not removed). Fixed settings keep the judge constant while prompts and settings are compared; only the seed is shared, for repeatability. The criteria match the existing human-score columns; human scores are kept next to the judge scores rather than replaced, because human-vs-judge agreement shows how far the judge can be trusted. First scope: JD analyses (what the Prompt lab runs); judging interview feedback can follow. |
+| 2026-10-01 | Hard #5 UI: the judge is a toggle in both Prompt lab modes (not a third mode), with a runs-per-option count averaged in the table; the run is blocked up front if it needs more calls than the session has left | One switch reuses both existing experiments (prompts and reasoning effort). Outputs vary between runs (see Easy #8), so averages over several runs are a fairer measurement than one sample. Checking the call count first avoids a comparison stopping halfway at the rate limit. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
 
 ## 7. Prompt experiments

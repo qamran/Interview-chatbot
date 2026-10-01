@@ -1,8 +1,11 @@
 """Headless UI tests of the single-page app with Streamlit AppTest. The LLM call is patched."""
 
+import json
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from src import config
 from src.llm_client import LLMResult
 from src.prompts import DIFFICULTY_GUIDES, PERSONA_GUIDES
 
@@ -128,9 +131,55 @@ def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
     assert efforts == ["minimal", "high"]  # natural order, not click order
     results = at.session_state.lab_results
     assert [(r["kind"], r["value"]) for r in results] == [("effort", "minimal"), ("effort", "high")]
-    assert results[0]["reasoning_tokens"] == 40
+    assert results[0]["runs"][0]["reasoning_tokens"] == 40
     # The sidebar settings are not changed by the experiment.
     assert at.session_state.llm_settings.reasoning_effort == "low"
+
+
+def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
+    calls = []
+    verdict = {
+        "relevance": {"reason": "Tailored.", "score": 5},
+        "depth": {"reason": "Thin.", "score": 3},
+        "structure": {"reason": "Clear.", "score": 4},
+        "overall_comment": "Good.",
+    }
+
+    def fake_generate(messages, settings=None, client=None):
+        calls.append(settings.model)
+        if settings.model == config.JUDGE_MODEL:
+            return LLMResult(text=json.dumps(verdict), model=settings.model, parsed=verdict,
+                             usage={"total_tokens": 50}, cost=0.002)
+        return LLMResult(text="Analysis", model=settings.model, usage={"total_tokens": 100}, cost=0.001)
+
+    monkeypatch.setattr("src.interview.generate", fake_generate)
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.pills(key="lab_prompts").set_value(["zero_shot", "few_shot"]).run()
+    at.text_area(key="lab_jd").set_value(JD).run()
+    at.toggle(key="lab_judge").set_value(True).run()
+    at.number_input(key="lab_runs").set_value(2).run()
+    assert any("8 LLM calls" in c for c in captions(at))
+    at.button(key="lab_run").click().run()
+
+    assert not at.exception
+    # Each run: one analysis with the developer's model, then one judge call.
+    assert calls == ["openai/gpt-5-mini", config.JUDGE_MODEL] * 4
+    results = at.session_state.lab_results
+    assert [len(r["runs"]) for r in results] == [2, 2]
+    assert results[0]["runs"][0]["scores"] == {"relevance": 5, "depth": 3, "structure": 4}
+    assert "Relevance" in at.dataframe[0].value.columns
+    assert at.session_state.usage["requests"] == 8
+
+
+def test_prompt_lab_blocks_comparison_over_session_limit(fake_llm):
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.text_area(key="lab_jd").set_value(JD).run()
+    at.session_state.usage["requests"] = config.MAX_REQUESTS_PER_SESSION - 3
+    at.run()  # 5 prompts x 1 run = 5 calls > 3 left
+    assert at.warning and "only 3 are left" in at.warning[0].value
+    assert at.button(key="lab_run").disabled
 
 
 def test_transcript_download_appears_once_interview_started(fake_llm):

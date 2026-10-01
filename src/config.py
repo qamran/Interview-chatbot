@@ -38,6 +38,7 @@ JUDGE_MAX_TOKENS = 4000
 JUDGE_CRITERIA = ["relevance", "depth", "structure"]  # scored 1-5 each
 JUDGE_SCORES = [1, 2, 3, 4, 5]
 MAX_JUDGED_CHARS = 30000  # a high-effort analysis can exceed 14,000 characters
+LAB_MAX_RUNS = 5  # runs per option in the Prompt lab; 5 prompts x 5 runs x 2 calls = 50 < 60
 
 # Languages: code -> English name (used in prompts) and native label (selector).
 DEFAULT_LANGUAGE = "en"

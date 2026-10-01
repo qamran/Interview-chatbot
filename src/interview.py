@@ -171,6 +171,44 @@ def judge_output(
     )
 
 
+def lab_runs(requested: int | float | None) -> int:
+    """Clamp the runs-per-option value; widget limits are only enforced in the browser."""
+    try:
+        return max(1, min(int(requested or 1), config.LAB_MAX_RUNS))
+    except (TypeError, ValueError):
+        return 1
+
+
+def lab_call_count(options: int, runs: int, judge: bool) -> int:
+    """LLM calls a Prompt lab comparison will make (each judged run adds one)."""
+    return options * runs * (2 if judge else 1)
+
+
+def _mean(values: list) -> float | None:
+    present = [v for v in values if v is not None]
+    return sum(present) / len(present) if present else None
+
+
+def summarise_runs(runs: list[dict]) -> dict:
+    """Average the repeated runs of one Prompt lab option.
+
+    Each run is {"tokens", "reasoning_tokens", "cost", "seconds",
+    "scores" (criterion -> 1-5, or None if not judged), "judge_cost"}.
+    One run is an anecdote; the mean over several runs is a measurement.
+    """
+    judged = [r["scores"] for r in runs if r.get("scores")]
+    return {
+        "runs": len(runs),
+        "tokens": _mean([r.get("tokens") for r in runs]),
+        "reasoning_tokens": _mean([r.get("reasoning_tokens") for r in runs]),
+        "cost": _mean([r.get("cost") for r in runs]),
+        "seconds": _mean([r.get("seconds") for r in runs]),
+        "judged": len(judged),
+        "scores": {name: _mean([s.get(name) for s in judged]) for name in config.JUDGE_CRITERIA} if judged else {},
+        "judge_cost": _mean([r.get("judge_cost") for r in runs]),
+    }
+
+
 def api_history(history: list[dict]) -> list[dict]:
     """Strip display-only fields before sending history to the model."""
     return [{"role": item["role"], "content": item["content"]} for item in history]
