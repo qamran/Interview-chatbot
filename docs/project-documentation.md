@@ -13,6 +13,18 @@
 A single-page Streamlit web app that helps users prepare for job interviews using LLMs via OpenRouter.
 The user pastes a job description, gets an analysis and preparation strategy, then practises in a chat-based mock interview with feedback.
 
+### Solution type
+
+**Combined solution: a job-description-driven interview coach.** It is built on the brief's *Job description analyser* starting point and extends it with a chat-based mock interview (Hard #1). The interview brings in parts of three other starting points. The *Self-introduction polisher* is not covered.
+
+| Starting point (TaskDescription.md) | Coverage | How the app covers it | Gap vs the starting point |
+|---|---|---|---|
+| Job description analyser | ✅ Full (core) | **Analyse the job** section: key skills, focus areas (likely topics), skill gaps and a step-by-step preparation strategy (study plan). | — |
+| Role-based Q&A generator | 🟨 Partial | The JD analysis lists likely technical and behavioural questions; the mock interview asks 6 of them one at a time. | Input is a full JD, not just a job title + seniority; returns about 6 interview questions plus the lists in the plan, not a fixed 8–10. |
+| Behavioural answer coach (STAR) | 🟨 Partial | Behavioural interview questions follow the STAR method; each answer gets a score, strengths, improvements and a stronger rewrite. | Answers are typed in the interview rather than pasting a standalone draft; feedback is one score per answer, not scored per STAR beat. |
+| "Questions to ask the interviewer" generator | 🟨 Partial | Included in the JD analysis and in the end-of-interview summary. | Based on the JD's role, not on a separately entered company name; no company-specific research. |
+| Self-introduction polisher | ⬜ Not covered | — | Could be added as an extra section. |
+
 ## 2. Goals
 
 - Practise interviews efficiently for a specific job description and domain.

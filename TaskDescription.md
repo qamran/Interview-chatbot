@@ -14,6 +14,23 @@ You will need to call OpenRouter, write a system prompt as the instructions for 
 
 You will have a lot of freedom in the things you want to practise for your interview. We don't want you to put it in a box. Interview Questions? Specific programming language questions? Asking questions at the end of the interview? Analysing the job description to come up with the interview preparation strategy? Experiment!
 
+## Starting points
+
+Role-based Q&A generator. The student enters a job title and seniority level (e.g. "Junior Data Analyst"). The app returns 8–10 likely interview questions for that role. Good for a first read-through before a real interview.
+A simple role-based question generator: pick a job title, get a starter set of questions.
+
+Behavioural answer coach (STAR). The student pastes a draft answer to a behavioural question. The app critiques it against the STAR framework (Situation, Task, Action, Result) and suggests a tighter rewrite.
+STAR coach: paste a draft answer, get scored feedback per beat.
+
+"Questions to ask the interviewer" generator. The student provides a company name and role. The app returns 5–8 thoughtful questions to ask at the end of the interview, tailored to that company.
+Type a company and role, get sharp questions to ask back.
+
+Job description analyser. The student pastes a job description. The app extracts the key skills, likely interview topics, and a short study plan to brush up on them.
+Paste a job description, get the skills, topics, and a short study plan to focus on.
+
+Self-introduction polisher. The student pastes their 30-second elevator pitch. The app rewrites it for an interview context and highlights what to emphasise or cut.
+Polish your elevator pitch: see what to keep, what to sharpen, and what to cut.
+
 ---
 
 ## Task requirements
