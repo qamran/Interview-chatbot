@@ -231,8 +231,8 @@ Strict JSON schemas (all fields required, `additionalProperties: false`, optiona
 | `INTERVIEW_TURN_SCHEMA` | `feedback {score, strengths, improvements, better_answer} \| null`, `next_question {type: technical\|behavioural, text} \| null`, `finished`, `summary \| null`. |
 | `jd_analysis_to_markdown(data, lang) -> str` | Renders a parsed JD analysis for the UI with translated headings. |
 | `interview_turn_to_markdown(data, lang) -> str` | Renders a parsed interview turn (feedback, next question, summary) with translated headings and question type. |
-| `JUDGE_SCHEMA` | Hard #5: one object per `JUDGE_CRITERIA` entry, `{reason, score: 1–5 (enum)}`, plus `overall_comment`. `reason` comes before `score`, so the model justifies before scoring. Always requested for judge calls. |
-| `judge_scores(data) -> dict[str, int]` | Criterion → score, for averaging over several runs. |
+| `JUDGE_SCHEMA` | Hard #5: one object per `JUDGE_CRITERIA` entry, `{reason, score: integer}`, plus `overall_comment`. `reason` comes before `score`, so the model justifies before scoring. No integer `enum` on `score`: Gemini's structured output only supports string enums and returned empty objects; the 1–5 range is in the description and checked in code. Always requested for judge calls. |
+| `judge_scores(data) -> dict[str, int]` | Criterion → score, for averaging over several runs. Leaves out missing, non-integer or out-of-range scores (not every provider enforces the schema fully). |
 | `judge_to_markdown(data, lang) -> str` | One line per criterion (`Relevance: 4/5 — reason`) plus the overall comment, with translated criterion names (`judge.*` keys). |
 
 ### `src/config.py`
@@ -265,10 +265,10 @@ Constants only, no logic. See **Configuration** below.
 | `DEFAULT_REASONING_EFFORT` | `low` | Sent as OpenRouter `reasoning.effort`. |
 | `REASONING_EFFORTS` | minimal, low, medium, high | Options in the developer sidebar. |
 | `REQUEST_TIMEOUT_SECONDS` | `90` | SDK request timeout. |
-| `JUDGE_MODEL` | `openai/gpt-4o-mini` | LLM-as-a-judge model (Hard #5), approved by the course organisers. A different model generation than the judged gpt-5-mini reduces self-preference bias. `openai/gpt-5` and `openai/gpt-4o` are blocked by the account's OpenRouter guardrail (HTTP 404 `model-ignored-by-guardrail`). |
-| `JUDGE_ONLY_MODELS` | `openai/gpt-4o-mini` | Models allowed for judge calls only (`judge_output` passes `ALLOWED_MODELS + JUDGE_ONLY_MODELS` to `generate`). `ALLOWED_MODELS` and the sidebar are unchanged. |
-| `JUDGE_REASONING_EFFORT` / `JUDGE_TEMPERATURE` / `JUDGE_MAX_TOKENS` | `None` / `0.0` / `4000` | Fixed judge settings, independent of the developer's sidebar settings. gpt-4o-mini is not a reasoning model (no reasoning effort) but supports temperature; 0 makes the judge as consistent as possible. |
-| `JUDGE_CRITERIA` / `JUDGE_SCORES` | relevance, depth, structure / 1–5 | Judge criteria (match the columns in `docs/prompt-experiments.md`) and allowed scores (schema enum). |
+| `JUDGE_MODEL` | `google/gemini-3.8-flash` | LLM-as-a-judge model (Hard #5). Another provider than the judged gpt-5-mini (OpenAI), to avoid self-preference bias; the only judge tested that ranked the prompts like the human review. `openai/gpt-5` and `openai/gpt-4o` are blocked by the account's OpenRouter guardrail; `openai/gpt-4o-mini` worked but gave every analysis 5/5. |
+| `JUDGE_ONLY_MODELS` | `google/gemini-3.8-flash` | Models allowed for judge calls only (`judge_output` passes `ALLOWED_MODELS + JUDGE_ONLY_MODELS` to `generate`). `ALLOWED_MODELS` and the sidebar are unchanged. |
+| `JUDGE_REASONING_EFFORT` / `JUDGE_TEMPERATURE` / `JUDGE_MAX_TOKENS` | `low` / `0.0` / `4000` | Fixed judge settings, independent of the developer's sidebar settings. Gemini 3.8 Flash supports both reasoning and temperature: low effort like the app default, temperature 0 for consistency. |
+| `JUDGE_CRITERIA` / `JUDGE_SCORES` | relevance, depth, structure / 1–5 | Judge criteria (match the columns in `docs/prompt-experiments.md`) and valid scores (checked in `judge_scores()`, not a schema enum). |
 | `LAB_MAX_RUNS` | `5` | Max Prompt lab runs per option (5 prompts × 5 runs × 2 calls = 50, under `MAX_REQUESTS_PER_SESSION`). |
 | `MAX_JUDGED_CHARS` | `30000` | Max length of an analysis sent to the judge (a high-effort analysis can exceed 14,000 characters). |
 | `LANGUAGES` / `DEFAULT_LANGUAGE` | `en, de, fr, es, ur, ar` → English names / `en` | Supported languages; the English name is used in the prompt's language rule. |
@@ -354,6 +354,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-01 | Step 25: judge switched to **`google/gemini-3.8-flash`** (temperature 0, reasoning effort low; judge-only). `JUDGE_SCHEMA` score is a plain integer (an integer `enum` made Gemini return empty objects); `judge_scores()` validates the range and skips bad values. Third live judge run recorded in `docs/prompt-experiments.md`. 427 tests. |
 | 2026-10-01 | Hard #5 marked done in the requirements tracker and dev plan (docs only). |
 | 2026-10-01 | Step 24: judge switched to **`openai/gpt-4o-mini`** (organiser-approved; `openai/gpt-4o` is also blocked by the guardrail): `JUDGE_ONLY_MODELS`, `JUDGE_TEMPERATURE` (0), `JUDGE_REASONING_EFFORT` `None`; `build_request()` / `generate()` / `_call()` take `allowed_models`, used only by `judge_output()`; `fetch_pricing()` also prices judge-only models. Second live judge run recorded in `docs/prompt-experiments.md`. 426 tests. |
 | 2026-10-01 | Step 23: live LLM-as-a-judge run (5 prompts × 3 runs, seed 42) recorded in `docs/prompt-experiments.md`. `openai/gpt-5` is blocked by the account's OpenRouter guardrail, so `JUDGE_MODEL` is now `openai/gpt-5-mini` with `JUDGE_REASONING_EFFORT` `medium`. The Prompt lab UI test now tells judge calls apart by the requested schema, not the model. 424 tests. |

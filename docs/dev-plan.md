@@ -50,7 +50,7 @@ All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was f
 
 ### Hard #5 follow-ups (optional, not started)
 
-- The judge (`openai/gpt-4o-mini`, organiser-approved; `openai/gpt-5` and `openai/gpt-4o` are blocked by the account's OpenRouter guardrail) gave every analysis 5/5. Ideas: pairwise comparison, yes/no checklist criteria (some checkable in code), a stricter rubric, or a stronger judge once one is allowed (one constant: `JUDGE_MODEL`, plus `JUDGE_ONLY_MODELS`).
+- The judge is `google/gemini-3.8-flash` (judge-only; `openai/gpt-5` and `openai/gpt-4o` are blocked by the account's OpenRouter guardrail, `gpt-4o-mini` scored everything 5/5). It ranks structure like the human review but is milder. Ideas: pairwise comparison, yes/no checklist criteria (some checkable in code), a stricter rubric.
 - Judging the interview feedback (fixed question + mid-quality answer) is not built; the judge only scores JD analyses.
 - A guardrail-blocked model shows the generic API error; a specific message would need an `err.*` key for OpenRouter's 404.
 

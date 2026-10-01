@@ -224,9 +224,11 @@ def test_judge_output_request_and_result():
     request = client.chat.completions.create.call_args.kwargs
     assert request["model"] == config.JUDGE_MODEL
     assert request["seed"] == 7
-    # gpt-4o-mini is not a reasoning model: temperature 0, no reasoning field.
-    assert request["temperature"] == 0.0
-    assert "reasoning" not in request["extra_body"]
+    # The judge's own fixed settings are sent, not the developer's.
+    assert request["temperature"] == config.JUDGE_TEMPERATURE
+    assert request["extra_body"].get("reasoning") == (
+        {"effort": config.JUDGE_REASONING_EFFORT} if config.JUDGE_REASONING_EFFORT else None
+    )
     assert request["response_format"]["json_schema"]["name"] == "judge_scores"
     user = request["messages"][1]["content"]
     assert "<analysis_to_judge>\n## Analysis\nSome plan.\n</analysis_to_judge>" in user

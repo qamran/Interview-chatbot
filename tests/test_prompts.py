@@ -162,9 +162,18 @@ def test_judge_messages_delimit_jd_and_analysis():
 def test_judge_schema_scores_and_reason_first():
     for name in config.JUDGE_CRITERIA:
         criterion = JUDGE_SCHEMA["schema"]["properties"][name]
-        assert criterion["properties"]["score"]["enum"] == [1, 2, 3, 4, 5]
+        # Plain integer: an integer enum made Gemini return empty objects.
+        assert criterion["properties"]["score"]["type"] == "integer"
+        assert "enum" not in criterion["properties"]["score"]
         # Reason before score: the model justifies first, then scores.
         assert list(criterion["properties"]) == ["reason", "score"]
+
+
+def test_judge_scores_skips_missing_and_out_of_range():
+    # Gemini once returned empty objects; a model may also ignore the 1-5 range.
+    assert judge_scores({"relevance": {}, "depth": {}, "structure": {}, "overall_comment": ""}) == {}
+    data = {"relevance": {"score": 7}, "depth": {"score": True}, "structure": {"score": 4}}
+    assert judge_scores(data) == {"structure": 4}
 
 
 def test_judge_scores_and_markdown():

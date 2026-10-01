@@ -86,7 +86,9 @@ def _criterion(name: str) -> dict:
         "required": ["reason", "score"],
         "properties": {
             "reason": {"type": "string", "description": f"1-2 sentences of evidence for the {name} score."},
-            "score": {"type": "integer", "enum": config.JUDGE_SCORES, "description": "1 (poor) to 5 (excellent)."},
+            # No integer `enum`: Gemini's structured output only supports string
+            # enums and returned empty objects. The range is checked in judge_scores().
+            "score": {"type": "integer", "description": "1 (poor) to 5 (excellent)."},
         },
     }
 
@@ -148,8 +150,18 @@ def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_
 
 
 def judge_scores(data: dict[str, Any]) -> dict[str, int]:
-    """Criterion -> score, for averaging judge results over several runs."""
-    return {name: data[name]["score"] for name in config.JUDGE_CRITERIA if isinstance(data.get(name), dict)}
+    """Criterion -> score, for averaging judge results over several runs.
+
+    Missing or out-of-range scores are left out rather than trusted: not
+    every provider enforces the schema fully.
+    """
+    scores = {}
+    for name in config.JUDGE_CRITERIA:
+        item = data.get(name)
+        score = item.get("score") if isinstance(item, dict) else None
+        if isinstance(score, int) and not isinstance(score, bool) and score in config.JUDGE_SCORES:
+            scores[name] = score
+    return scores
 
 
 def judge_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:

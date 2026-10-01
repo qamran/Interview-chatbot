@@ -30,17 +30,17 @@ REQUEST_TIMEOUT_SECONDS = 90
 
 # LLM-as-a-judge (Hard #5). The judge is the measuring instrument, so its
 # settings are fixed and independent of the settings being compared.
-# A model from a different generation than the judged gpt-5-mini reduces
-# self-preference bias. openai/gpt-5 and openai/gpt-4o are both blocked by
-# our OpenRouter guardrail (404 "model-ignored-by-guardrail"); the course
-# organisers approved a 4o model for the judge, so it is gpt-4o-mini. It is
-# allowed for judge calls only: ALLOWED_MODELS (the Sprint 1 list the app
-# uses) is unchanged.
-JUDGE_MODEL = "openai/gpt-4o-mini"
-JUDGE_ONLY_MODELS = ["openai/gpt-4o-mini"]
-# gpt-4o-mini is not a reasoning model, so no reasoning effort; it does
-# support temperature, and 0 makes the judge as consistent as possible.
-JUDGE_REASONING_EFFORT: str | None = None
+# A model from another provider than the judged gpt-5-mini (OpenAI) avoids
+# self-preference bias. openai/gpt-5 and openai/gpt-4o are blocked by our
+# OpenRouter guardrail (404 "model-ignored-by-guardrail"); gpt-4o-mini
+# worked but gave every analysis 5/5. Gemini 3.8 Flash is outside the
+# Sprint 1 list, so it is allowed for judge calls only: ALLOWED_MODELS (the
+# list the app uses) is unchanged.
+JUDGE_MODEL = "google/gemini-3.8-flash"
+JUDGE_ONLY_MODELS = ["google/gemini-3.8-flash"]
+# A reasoning model that also supports temperature: low effort (like the app
+# default) and temperature 0 to keep the judge as consistent as possible.
+JUDGE_REASONING_EFFORT: str | None = "low"
 JUDGE_TEMPERATURE: float | None = 0.0
 JUDGE_MAX_TOKENS = 4000
 JUDGE_CRITERIA = ["relevance", "depth", "structure"]  # scored 1-5 each
