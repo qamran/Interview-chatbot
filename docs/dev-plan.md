@@ -43,3 +43,27 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 
 - Tests never call OpenRouter; the LLM client is mocked.
 - Live testing requires `OPENROUTER_API_KEY` in `.env` (user adds it).
+
+## Next up (handoff, 2026-10-01)
+
+All required tasks and the bonus target are done. Two optional tasks remain; do them in this order.
+
+### 1. Hard #5 — LLM-as-a-judge (step 17)
+
+- No new dependencies; builds directly on `docs/prompt-experiments.md`.
+- Idea: a judge system prompt scores outputs against a rubric (e.g. relevance, depth, structure, feedback quality) and returns JSON (score + reason per criterion). Reuse the experiment setup: same backend JD, the fixed interview question and mid-quality answer, all 5 techniques.
+- Goal: replace the single-reviewer 1–5 scores in `docs/prompt-experiments.md` with judge scores over several runs (use the sidebar **seed** for repeatability), and optionally add a "Judge" option to the Prompt lab.
+- Judge calls go through `generate()` like every other call (security, cost tracking). Consider a different allowed model as judge (e.g. `openai/gpt-5`) to reduce self-preference bias, and say so in the docs.
+
+### 2. Medium #6 — JD field / RAG (step 15)
+
+- Needs **new dependencies** (embeddings client, possibly LangChain and/or a vector store). Get the user's approval and present options with trade-offs **before writing any code**.
+- Embedding models allowed: `qwen/qwen3-embedding-8b` (default), `openai/text-embedding-3-small`, `openai/text-embedding-3-large`. LangChain is only allowed for RAG / Hard #2 (see `CLAUDE.md`).
+- Must stay a single-page app; all embedding calls go through `src/llm_client.py`.
+
+### Working agreements
+
+- One step per approval: do the step, report, then wait. Commit and push are their own step.
+- Live experiments cost cents, but every live run needs the user's OK first.
+- `tests/conftest.py` blocks the pricing endpoint; tests must never hit the network.
+- Stage only the files that belong to the change being committed.
