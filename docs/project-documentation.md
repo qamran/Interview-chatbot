@@ -58,7 +58,7 @@ A **single-page website** (as the brief requires): field → job analysis and pl
 ### Developer mode
 
 - **Settings** (sidebar): prompt technique, model, reasoning effort, max tokens, seed, temperature (shown but unsupported by the allowed models), session usage and cost.
-- **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output). Optionally an **LLM judge** (`openai/gpt-5`) scores every output 1–5 for relevance, depth and structure, and each option can run several times so the table shows averages (Hard #5).
+- **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output). Optionally an **LLM judge** (`google/gemini-3.8-flash`, judge calls only) scores every output 1–5 for relevance, depth and structure, and each option can run several times so the table shows averages (Hard #5).
 
 ## 5. Requirements tracker
 

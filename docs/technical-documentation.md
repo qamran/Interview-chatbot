@@ -69,9 +69,11 @@ sprint1_project/
 │   ├── project-documentation.md
 │   ├── technical-documentation.md
 │   ├── dev-plan.md
-│   └── prompt-experiments.md
+│   ├── prompt-experiments.md
+│   └── presentation-guide.md   # demo script + talking points per grading criterion
 ├── .claude/skills/
 ├── .env.example
+├── README.md               # repo landing page: features, tasks, setup, doc links
 ├── pyproject.toml          # dependencies + pytest config
 ├── uv.lock
 ├── CLAUDE.md
@@ -379,6 +381,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-02 | #20: `README.md` and `docs/presentation-guide.md` (demo script, talking points per evaluation criterion, likely questions); project doc judge model corrected to `google/gemini-3.8-flash`. No code changes. |
 | 2026-10-02 | #19: off-topic messages in the mock interview are politely refused. `INTERVIEW_TURN_SCHEMA` gains `off_topic {reply} \| null` (before `feedback`); interview task rules and the structured-JSON output rules say how to handle them; `interview_turn_to_markdown` shows no score for them; `interview_turn` marks the user item `off_topic`; `answers_given` skips it. Live check in `prompt-experiments.md`. 465 tests. |
 | 2026-10-02 | End-to-end live smoke test recorded in `prompt-experiments.md`; off-topic limitation documented; no code changes. 456 tests. |
 | 2026-10-02 | Medium #6 done: live retrieval check recorded in `prompt-experiments.md`; no code changes. 456 tests. |
