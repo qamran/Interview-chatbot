@@ -35,7 +35,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 12 | Full settings UI (incl. seed), clean dev/user separation | Medium #1, #9 | ✅ |
 | 13 | Structured JSON outputs (≥2 formats) rendered in UI; JSON prompt is the default | Medium #2 | ✅ |
 | 14 | Prompt price calculation from OpenRouter models endpoint | Medium #3 | ✅ |
-| 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | 🟨 |
+| 15 | JD RAG (embeddings, retrieval of relevant JD chunks) | Medium #6 | ✅ |
 | 16 | Full chatbot polish (history, restart, export) | Hard #1 | ✅ |
 | 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | ✅ |
 
@@ -46,7 +46,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 
 ## Next up (handoff, 2026-10-01)
 
-All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was finished on 2026-10-01: results and limits are in `docs/prompt-experiments.md`. One optional task remains.
+All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was finished on 2026-10-01: results and limits are in `docs/prompt-experiments.md`. Medium #6 (JD retrieval / RAG) was finished on 2026-10-02: the live check is in `docs/prompt-experiments.md`. All in-scope optional tasks are done.
 
 ### Hard #5 follow-ups (optional, not started)
 
@@ -54,11 +54,9 @@ All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was f
 - Judging the interview feedback (fixed question + mid-quality answer) is not built; the judge only scores JD analyses.
 - A guardrail-blocked model shows the generic API error; a specific message would need an `err.*` key for OpenRouter's 404.
 
-### Medium #6 — JD field / RAG (step 15)
+### Medium #6 follow-ups (optional, not started)
 
-- Needs **new dependencies** (embeddings client, possibly LangChain and/or a vector store). Get the user's approval and present options with trade-offs **before writing any code**.
-- Embedding models allowed: `qwen/qwen3-embedding-8b` (default), `openai/text-embedding-3-small`, `openai/text-embedding-3-large`. LangChain is only allowed for RAG / Hard #2 (see `CLAUDE.md`).
-- Must stay a single-page app; all embedding calls go through `src/llm_client.py`.
+- With a normal-length JD, 3 chunks and top-3 return the whole JD, so retrieval only reorders it. Smaller chunks (≈250 characters) and top-2 would make it selective; not tested yet.
 
 ### Working agreements
 

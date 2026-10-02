@@ -143,6 +143,38 @@ We offer: hybrid work, learning budget, 30 days of holiday.
 
 </details>
 
+## JD retrieval live check (Medium #6)
+
+**Question:** does retrieval pick the JD passages that match each answer, and does it change the feedback?
+
+**Method:** the app's own path (`analyse_jd` → `ensure_jd_index` → `interview_turn`), with the default prompt (`structured_json`), `gpt-5-mini`, seed 42 and the same JD as the judge experiment (1,257 characters). Two scripted answers on different topics: an on-call incident with Celery, and PostgreSQL query tuning. Answer 1 was also sent **without** retrieval, on the same history, for comparison.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-01 |
+| Embedding model | `qwen/qwen3-embedding-8b` |
+| Chunks / top-k | 3 chunks of ≤500 characters (intro, responsibilities, requirements) / 3 |
+| Cost | 8 calls, $0.0099 in total (analysis $0.0028; ≈ $0.0021 per interview reply, of which retrieval ≈ $0.0000001) |
+
+**Retrieved passages** (cosine similarity, best first):
+
+| Answer | 1st | 2nd | 3rd |
+|---|---|---|---|
+| On-call incident, Celery workers failing | Intro: order platform, 2M orders/month (0.58) | Responsibilities: Celery, on-call rotation (0.53) | Requirements (0.42) |
+| PostgreSQL slow query, EXPLAIN, B-tree index | Responsibilities: "efficient queries in PostgreSQL" (0.40) | Requirements: "Solid SQL and PostgreSQL knowledge" (0.40) | Intro (0.34) |
+
+### Findings
+
+1. **The pipeline works live.** The JD was indexed once with one embedding call, and each answer cost one more embedding call (≈ $0.0000001), so retrieval adds practically nothing to the price.
+2. **The ranking is sensible.** The PostgreSQL answer moved the two chunks that mention PostgreSQL to the top, and the incident answer ranked the order-platform intro and the responsibilities (Celery, on-call) first.
+3. **But with this JD, retrieval doesn't select anything.** 3 chunks and top-3 means every turn gets the whole JD, only in a different order. Similarity scores are also close (0.40 vs 0.40 vs 0.34).
+4. **The feedback was about the same with and without retrieval.** Both scored answer 1 at 3/10 with the same criticisms (no STAR structure, no root cause, no metrics, no prevention). The JD details already reach the coach through the JD analysis. The retrieval version's model answer used a few more JD terms ("ECS", order-processing latency); the version without retrieval also used JD terms that come from the analysis (Redis, CloudWatch).
+
+### Conclusion
+
+- **Retrieval works as designed but adds little for a short JD**, because the analysis already summarises the whole job and the JD fits in very few chunks. This matches the expectation in the decisions log: RAG pays off for long or multiple documents.
+- **To make retrieval selective** on normal-length JDs, the chunks would need to be smaller than the JD's sections and top-k smaller than the number of chunks (e.g. ≈250-character chunks and top-2). This is not tested yet.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort

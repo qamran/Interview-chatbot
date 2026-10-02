@@ -3,7 +3,7 @@
 > Keep this document current. When a file, public function, setting or dependency is added, changed or removed, update the matching section in the same change.
 > Items marked *(Planned)* are designed but not implemented yet; remove the marker when implemented.
 
-**Last updated:** 2026-10-01
+**Last updated:** 2026-10-02
 
 ## 1. Architecture
 
@@ -379,6 +379,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-02 | Medium #6 done: live retrieval check recorded in `prompt-experiments.md`; no code changes. 456 tests. |
 | 2026-10-01 | Step 27 (Medium #6, part 2): **retrieval in the interview**. `ensure_jd_index()`; `interview_turn(..., jd_index=None)` retrieves JD passages for each answer (query = last question + answer) and adds them to the prompt; `Turn.excerpts`; history items gain `question` / `excerpts`; reply cost includes retrieval. `build_interview_messages(..., excerpts=None)` adds a `<job_excerpts>` block; the tag is in `GUARDRAIL_INSTRUCTIONS` and the injection filter. Session key `jd_index`; developer-mode expander with passages and scores; i18n `interview.excerpts`, `interview.similarity`. `tests/conftest.py` blocks the real API client in every test. 456 tests. |
 | 2026-10-01 | Step 26 (Medium #6, part 1): **JD retrieval core**, no UI yet: `embed()` + `EmbedResult` in `llm_client.py` (SDK error mapping shared via `_api_errors()`); new `src/rag.py` (`JDIndex`, `chunk_text`, `normalise`, `make_index`, `top_k`, `format_excerpts`, `is_stale`); `build_jd_index()`, `retrieve_excerpts()` in `interview.py`; `fetch_pricing()` also reads `/embeddings/models`; config `EMBEDDING_MODELS`, `OPENROUTER_EMBEDDING_MODELS_URL`, `RAG_*`; dependency `numpy`. 447 tests. |
 | 2026-10-01 | Step 25: judge switched to **`google/gemini-3.8-flash`** (temperature 0, reasoning effort low; judge-only). `JUDGE_SCHEMA` score is a plain integer (an integer `enum` made Gemini return empty objects); `judge_scores()` validates the range and skips bad values. Third live judge run recorded in `docs/prompt-experiments.md`. 427 tests. |

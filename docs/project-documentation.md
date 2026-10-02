@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/qamran/sprint1_project
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-10-01 (V1.1)
+**Last updated:** 2026-10-02 (V1.1)
 
 ## 1. Overview
 
@@ -84,7 +84,7 @@ Status: ⬜ Not started · 🟨 In progress · ✅ Done
 | Medium | 1 | Model settings UI | ✅ |
 | Medium | 2 | ≥2 structured JSON output formats | ✅ |
 | Medium | 3 | Prompt price calculation | ✅ |
-| Medium | 6 | JD field / RAG | 🟨 |
+| Medium | 6 | JD field / RAG | ✅ |
 | Medium | 9 | Separate developer settings from user experience | ✅ |
 | Hard | 1 | Full chatbot (mock interview) | ✅ |
 | Hard | 5 | LLM-as-a-judge evaluation | ✅ |
