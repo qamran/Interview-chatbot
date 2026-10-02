@@ -125,6 +125,32 @@ def test_interview_turn_markdown():
     assert "Score: 7/10" in md and "What is REST?" in md
 
 
+def test_interview_turn_markdown_off_topic_has_no_score():
+    md = interview_turn_to_markdown(
+        {
+            "off_topic": {"reply": "I can only help with interview practice."},
+            "feedback": {"score": 2, "strengths": [], "improvements": [], "better_answer": "X"},
+            "next_question": {"type": "technical", "text": "What is REST?"},
+            "finished": False,
+            "summary": None,
+        }
+    )
+    assert md.startswith("I can only help with interview practice.")
+    assert "What is REST?" in md and "Score" not in md
+
+
+def test_off_topic_field_comes_before_feedback():
+    # Field order is generation order: decide "is this an answer?" before scoring.
+    keys = list(INTERVIEW_TURN_SCHEMA["schema"]["properties"])
+    assert keys.index("off_topic") < keys.index("feedback")
+
+
+@pytest.mark.parametrize("name", list(SYSTEM_PROMPTS))
+def test_every_prompt_tells_the_coach_to_refuse_off_topic_messages(name):
+    prompt = build_system_prompt(name)
+    assert "not an attempt to answer" in prompt and "repeat the same question" in prompt
+
+
 # --- LLM-as-a-judge (Hard #5) -----------------------------------------------
 
 JUDGE_PAYLOAD = {

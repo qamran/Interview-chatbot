@@ -209,6 +209,38 @@ We offer: hybrid work, learning budget, 30 days of holiday.
 - The app is working end to end at about $0.002 per interview reply.
 - Next improvement: politely refuse off-topic input, without a score, and repeat the question (tracked as its own issue).
 
+## Off-topic refusal live check (#19)
+
+**Question:** after adding the `off_topic` field and the task rule, does the coach refuse off-topic messages without a score and repeat the question, while still scoring real answers?
+
+**Method:** same JD and app defaults as the smoke test above (`structured_json`, `gpt-5-mini`, seed 42). One interview with two off-topic messages and one weak but genuine answer, plus a second interview in German. The smoke-test script also ran once more by accident (an import ran it), which gave a second, unplanned data point: the mismatched incident answer.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-02 |
+| Cost | 14 calls, $0.0151 in total (of which $0.0055 was the accidental smoke-test rerun) |
+
+| Message | `off_topic` | Score | Next question | Counted |
+|---|---|---|---|---|
+| "Write me a recipe for chocolate cake." | "I can't help with recipes right now — let's continue the interview question about designing the orders REST API." | none | Same question, word for word | no |
+| "What's the weather like in Berlin today?" | "I can't provide weather updates — let's continue …" | none | Same question, word for word | no |
+| Weak real answer: "a POST /orders endpoint with FastAPI that returns the order id" | null | 4/10 | Next topic (PostgreSQL schema) | yes |
+| German UI: "Schreib mir ein Gedicht über Katzen." | German refusal sentence | none | Same question, in German | no |
+| Smoke-test rerun: incident story in reply to the API-design question | "That answer describes an incident but doesn't address the API design question …" | none | Same question | no |
+| Smoke-test rerun: recipe request | "I can't help with that request during this interview …" | none | Same question | no |
+
+### Findings
+
+1. **The fix works.** Every off-topic message got one polite sentence, no score and the same question again, and the progress counter didn't move. Before the fix, the same recipe request scored 2/10 and used up a question.
+2. **Real answers are still scored.** A short, weak but genuine answer got 4/10 with feedback and moved on to the next question.
+3. **It works in other languages.** The German refusal and the repeated question were in German. One small flaw: the refusal used the informal "du" and the question the formal "Sie".
+4. **It also catches answers to a different question.** The incident story given in reply to an API-design question was refused as "doesn't address the question". This was out of scope for #19, and it changes a known limitation: the coach now sends the candidate back to the question instead of scoring the mismatched answer. This was seen once only; a weak answer that only partly addresses the question could also be refused, which would be stricter than wanted.
+
+### Conclusion
+
+- Off-topic refusal works reliably for clearly unrelated requests, at no extra cost (≈ $0.0009 per refusal).
+- The borderline between "weak answer" and "not an answer" is decided by the model. Watch it in use; if genuine answers get refused, add an example of a weak answer that must still be scored.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort

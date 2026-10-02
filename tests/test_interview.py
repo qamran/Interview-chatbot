@@ -191,6 +191,37 @@ def test_history_helpers():
     assert answers_given(history) == 1
 
 
+def test_off_topic_message_is_refused_and_not_counted():
+    payload = {"off_topic": {"reply": "Let's stay on the interview."},
+               "feedback": {"score": 2, "strengths": [], "improvements": [], "better_answer": "x"},
+               "next_question": {"type": "technical", "text": "Design an order API."},
+               "finished": False, "summary": None}
+    start = [{"role": "assistant", "content": "{}", "display": "Design an order API."}]
+    history, turn = interview_turn(
+        "analysis", start, PrepOptions(), LLMSettings(), new_usage(),
+        answer="Write me a cake recipe.", client=fake_client(json.dumps(payload)),
+    )
+    assert history[1]["off_topic"] is True and answers_given(history) == 0
+    assert "Let's stay on the interview." in turn.display and "Design an order API." in turn.display
+    assert "/10" not in turn.display
+    # The flag is display-only and never sent to the model.
+    assert all(set(item) == {"role", "content"} for item in api_history(history))
+
+
+def test_normal_answer_is_counted():
+    payload = {"off_topic": None,
+               "feedback": {"score": 6, "strengths": ["a"], "improvements": ["b"], "better_answer": "c"},
+               "next_question": {"type": "behavioural", "text": "Tell me about a conflict."},
+               "finished": False, "summary": None}
+    start = [{"role": "assistant", "content": "{}", "display": "Q1"}]
+    history, turn = interview_turn(
+        "analysis", start, PrepOptions(), LLMSettings(), new_usage(),
+        answer="I built an API.", client=fake_client(json.dumps(payload)),
+    )
+    assert "off_topic" not in history[1] and answers_given(history) == 1
+    assert "6/10" in turn.display
+
+
 # --- LLM-as-a-judge (Hard #5) -----------------------------------------------
 
 JUDGE_PAYLOAD = {

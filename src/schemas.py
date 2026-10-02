@@ -43,8 +43,18 @@ INTERVIEW_TURN_SCHEMA = {
     "schema": {
         "type": "object",
         "additionalProperties": False,
-        "required": ["feedback", "next_question", "finished", "summary"],
+        "required": ["off_topic", "feedback", "next_question", "finished", "summary"],
         "properties": {
+            # First, so the model decides "was this an answer?" before it writes a score.
+            "off_topic": {
+                "type": ["object", "null"],
+                "description": "Set only when the candidate's last message is not an attempt to answer the question; otherwise null.",
+                "additionalProperties": False,
+                "required": ["reply"],
+                "properties": {
+                    "reply": {"type": "string", "description": "One polite sentence steering back to the interview."},
+                },
+            },
             "feedback": {
                 "type": ["object", "null"],
                 "description": "Feedback on the candidate's last answer; null before the first question.",
@@ -132,7 +142,11 @@ def jd_analysis_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LAN
 
 def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
     parts = []
-    feedback = data.get("feedback")
+    off_topic = data.get("off_topic")
+    # A refused message gets no score, even if the model filled feedback anyway.
+    feedback = None if off_topic else data.get("feedback")
+    if off_topic:
+        parts.append(off_topic.get("reply", ""))
     if feedback:
         parts.append(
             f"**{t('md.score', lang)}: {feedback.get('score', '?')}/10**\n\n"

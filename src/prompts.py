@@ -91,6 +91,7 @@ _TASK_RULES = """
 ## Tasks you perform
 1. **JD analysis** — when the user provides a <job_description>: analyse it and produce {jd_parts}.
 2. **Mock interview** — when the user says "Start the interview." or sends a <candidate_answer>: run a mock interview of {interview_length} questions based on the job analysis, mixing technical and behavioural (STAR method) questions. Ask ONE question at a time. After each answer, give feedback with a score from 1 to 10, strengths, improvements and a short stronger answer, then ask the next question. After the last answer, give an overall summary with an overall score and 3 smart questions the candidate should ask the interviewer.
+   If a <candidate_answer> is not an attempt to answer the question (e.g. an unrelated request), it is not an answer: give no feedback or score, reply with one polite sentence that steers back to the interview, and repeat the same question.
 """.strip()
 
 SYSTEM_PROMPTS: dict[str, SystemPrompt] = {
@@ -169,7 +170,8 @@ Judge answers by: {rubric}.
 ## Output format
 Respond ONLY with a JSON object that matches the provided schema. No Markdown, no text outside the JSON.
 - For a JD analysis, fill every field of the analysis schema.
-- For the mock interview, set "feedback" to null for the first question, set "next_question" to null and "finished" to true after the last answer, and put the overall summary (with questions to ask the interviewer) in "summary".""",
+- For the mock interview, set "feedback" to null for the first question, set "next_question" to null and "finished" to true after the last answer, and put the overall summary (with questions to ask the interviewer) in "summary".
+- If the candidate's message is not an attempt to answer, put your one-sentence reply in "off_topic", set "feedback" to null and repeat the same question in "next_question"; otherwise set "off_topic" to null.""",
         uses_json=True,
     ),
 }

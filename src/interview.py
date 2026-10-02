@@ -312,7 +312,8 @@ def api_history(history: list[dict]) -> list[dict]:
 
 
 def answers_given(history: list[dict]) -> int:
-    return sum(1 for item in history if item["role"] == "user")
+    # Refused off-topic messages don't use up one of the interview's questions.
+    return sum(1 for item in history if item["role"] == "user" and not item.get("off_topic"))
 
 
 def transcript_markdown(history: list[dict], options: PrepOptions, day: date | None = None) -> str:
@@ -373,6 +374,8 @@ def interview_turn(
         messages, _base_system_prompt(options), options, settings, usage,
         _coach_schema(options, INTERVIEW_TURN_SCHEMA), interview_turn_to_markdown, client,
     )
+    if answer is not None and isinstance(turn.parsed, dict) and turn.parsed.get("off_topic"):
+        history[-1]["off_topic"] = True
     if turn.parsed is not None:
         turn.finished = bool(turn.parsed.get("finished"))
     else:
