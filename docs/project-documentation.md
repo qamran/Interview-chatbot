@@ -155,6 +155,7 @@ uv run pytest
 - The LLM judge (Hard #5, Gemini 3.8 Flash) agrees with the human ranking on structure but is milder (it takes 1 point off for closing chat where the human took 2, and doesn't notice missing Markdown headings), and single judgements can be inconsistent. Its scores are a repeatable signal, compared with human review rather than trusted blindly. It is outside the Sprint 1 model list (judge calls only).
 - A model blocked by the account's OpenRouter guardrail shows the generic "AI service returned an error" message rather than a specific one.
 - JD retrieval (Medium #6) adds one embedding call per answer and one when the interview starts (≈ $0.00001 each), so a 6-question interview makes about 14 calls instead of 7. A short JD becomes only 1–3 chunks, so retrieval often returns most of it; it pays off for longer job descriptions. If an embedding call fails, the interview continues without retrieval.
+- In the mock interview, an off-topic message (e.g. a recipe request) is not followed, but it is scored as a weak answer (2/10 in the live smoke test) instead of being politely refused. An answer that doesn't address the question is also not flagged as such.
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements
