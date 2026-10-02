@@ -10,7 +10,8 @@
 - `uv run streamlit run app.py`, with `OPENROUTER_API_KEY` in `.env`.
 - Have a job description ready to paste (e.g. the Backend Engineer JD in [prompt-experiments.md](prompt-experiments.md#llm-as-a-judge-hard-5)).
 - Prepare one real answer and one off-topic message ("Write me a recipe for chocolate cake.").
-- A full run (analysis plus a few interview turns) costs about $0.01.
+- A full run (analysis plus a few interview turns) costs about $0.01. The Prompt lab step (2 prompts, judge on, 1 run) adds about $0.014; a full rehearsal on 2026-10-02 cost $0.022 in total.
+- In developer mode, check by hand that the retrieved JD passages expander shows under each interview reply (the scripted rehearsal couldn't see it inside chat messages).
 
 ## Demo script (about 8 minutes)
 
