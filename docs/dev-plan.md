@@ -44,9 +44,24 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 - Tests never call OpenRouter; the LLM client is mocked.
 - Live testing requires `OPENROUTER_API_KEY` in `.env` (user adds it).
 
-## Next up (handoff, 2026-10-01)
+## Next up (handoff, 2026-10-03)
 
-All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was finished on 2026-10-01: results and limits are in `docs/prompt-experiments.md`. Medium #6 (JD retrieval / RAG) was finished on 2026-10-02: the live check is in `docs/prompt-experiments.md`. All in-scope optional tasks are done.
+All required tasks, all in-scope optional tasks and the bonus target are done. Every task is a GitHub issue (#1–#20, all closed) with "What to build" and acceptance criteria, linked to its commits with `Refs #n` / `Closes #n` (history was rewritten on 2026-10-02 to add the links).
+
+Done on 2026-10-02:
+- #17 Medium #6 finished (live retrieval check recorded).
+- #18 End-to-end live smoke test recorded in `docs/prompt-experiments.md`.
+- #19 Off-topic interview messages are politely refused (`off_topic` schema field, not counted as an answer); live check recorded.
+- #20 `README.md` and `docs/presentation-guide.md` (demo script, talking points per grading criterion, likely questions).
+- The demo was rehearsed once against the real app with a script (Streamlit AppTest, real API calls, $0.022): every step worked.
+
+### What to do next
+
+1. **User:** rehearse the demo in the browser (`docs/presentation-guide.md`); check by hand that the retrieved JD passages expander shows under interview replies in developer mode (the scripted run couldn't see it inside chat messages).
+2. **Optional, recommended if time allows:** combine techniques — add the few-shot example and the persona to the `structured_json` prompt, then compare before/after live (≈ $0.02) and record it in `prompt-experiments.md`. Open an issue first.
+3. Optional, small: German replies mix informal "du" (refusal) and formal "Sie" (questions); tighten the language rule.
+4. Optional: Easy #1 (AI critique of the solution) as cheap reflection evidence; Medium #5 (jailbreak results in Excel) is not in the scope list.
+5. Not recommended: LangChain (Hard #2), image generation (Medium #8), new domains.
 
 ### Hard #5 follow-ups (optional, not started)
 
@@ -64,3 +79,5 @@ All required tasks and the bonus target are done. Hard #5 (LLM-as-a-judge) was f
 - Live experiments cost cents, but every live run needs the user's OK first.
 - `tests/conftest.py` blocks the pricing endpoint; tests must never hit the network.
 - Stage only the files that belong to the change being committed.
+- Every piece of work starts with a GitHub issue (`gh issue create`) with "What to build" and "Acceptance criteria" (checklist). Commits end with `Refs #n` or `Closes #n` before the `Co-Authored-By` line; tick the issue's boxes when closing it.
+- Live-run scripts must not import other scripts that make API calls (an import re-ran the smoke test once and doubled the cost).
