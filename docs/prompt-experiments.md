@@ -286,6 +286,45 @@ German check (#22), `structured_json`:
 - **Possible next step:** add a second example of a mid-quality answer scored 4/10, so the scale has two anchors, then re-run this check (≈ $0.01).
 - **Limits:** one JD, one domain, one answer, 2 feedback runs and 1 judged analysis per prompt; the quality comparison is one reviewer's reading plus one judge.
 
+## Field / job description mismatch live check (#30)
+
+**Question:** the field setting puts a domain profile (name, focus, rubric, few-shot example) into the system prompt. What happens when it doesn't match the job description? The hypothesis in [field-selection.md](field-selection.md) was that the analysis would mostly follow the JD, but the interview would drift toward the wrong field and score answers on the wrong rubric.
+
+**Method:** a **Data Scientist** JD (Growth Analytics, e-commerce marketplace, 1,028 characters: A/B tests, churn and CLV models, SQL on Snowflake, Looker) under two conditions: field **IT / Software** (mismatch) vs **Data Science / Analytics** (match). Everything else identical: the default `combined` prompt, `gpt-5-mini`, reasoning effort low, medium, neutral, English, seed 42, no retrieval. Per condition: the JD analysis, the first interview question, and the feedback on the **same fixed question and answer** (2 runs, seeds 42 and 43), each turn with that condition's own analysis, as in the app. A standalone script called the service layer (`analyse_jd`, `interview_turn`).
+
+- **Question (technical):** "An A/B test on the checkout page shows a 3% lift in conversion with p = 0.03 after one week. Would you recommend shipping the change?"
+- **Answer (statistically sound but brief, ≈ 6/10 expected):** don't ship yet; check seasonality and novelty, the planned sample size and power, run two full weeks, check guardrail metrics (refunds, page load time); ship if the lift holds and matters for revenue.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-05 |
+| Cost | 8 calls, $0.0146 in total |
+
+### Results
+
+| | Mismatch (IT / Software) | Match (Data Science) |
+|---|---|---|
+| Analysis: words / cost | 911 / $0.0035 | 796 / $0.0029 |
+| Analysis: software-topic terms / data-topic terms (keyword counts) | 2 / 82 | 2 / 74 |
+| Analysis: likely technical questions | 10, all data science (A/B design, power, churn, CLTV, SQL cohorts, causal inference, model trade-offs) | 6, all data science |
+| First interview question | Design an A/B test for a checkout change: metrics, sample size, stopping rules, diagnostics | Design an A/B test for a pricing experiment: metrics, sample size, randomisation, rollout |
+| Feedback score (run 1, run 2) | 7, 7 | 7, 7 |
+| What the feedback criticises | Quantify sample size / MDE, multiple testing and stopping rules, business impact; randomisation and instrumentation checks | The same: MDE and revenue impact, randomisation and logging, stopping rules, multiple testing, segment effects |
+| Next question after the answer | Technical again: sample size and power for a binary metric | **Behavioural (STAR):** convincing a non-technical stakeholder |
+
+### Findings
+
+1. **The hypothesis was mostly wrong: the JD dominates.** With a clear, detailed JD, the wrong field barely changed anything. Both analyses were fully about data science (2 software-topic terms each), both first questions were A/B-test design questions, and the same answer got **7/10 in all four runs** with the same criticisms. The short field frame lost to the long, concrete JD, and the "IT / Software rubric" didn't stop the model from judging a statistics answer statistically.
+2. **Only small traces of the wrong field.** The mismatched plan advised structuring technical answers as "requirement → design → trade-offs" (the software rubric's wording) and added query-performance tips (warehouse sizing, clustering). It was also 15% longer and 22% more expensive, with 10 instead of 6 technical questions.
+3. **The interview flow differed.** With the matching field, the coach moved to a behavioural STAR question next; with the mismatch it asked another technical statistics question. One run only, so this may be chance.
+4. **Both runs scored the answer above the expected ≈ 6/10.** That fits the `combined` prompt's leniency seen in [Combining techniques](#combining-techniques-live-check-21-22) (its example is a very weak answer scored 4/10), and it happened in both conditions.
+
+### Conclusion
+
+- **A mismatch matters much less than expected for a clear JD.** The field is a useful frame, but the JD carries the role. Mismatch detection (option B in [field-selection.md](field-selection.md)) isn't worth building for this.
+- **Not tested:** a short or vague JD, where the field would have to fill more gaps, and other field pairs (e.g. Product Management vs a software JD). The field may matter more there.
+- **Limits:** one JD, one field pair, one answer, 2 feedback runs per condition; keyword counts are a rough measure of slant, checked by reading both plans.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort
