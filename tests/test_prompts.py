@@ -249,3 +249,17 @@ def test_judge_scores_and_markdown():
     assert "**Relevance: 5/5** — Tailored to the Django stack." in md
     assert "**Overall:** Specific but shallow." in md
     assert "**Tiefe: 3/5**" in judge_to_markdown(JUDGE_PAYLOAD, "de")
+
+
+@pytest.mark.parametrize("name", list(SYSTEM_PROMPTS))
+def test_every_prompt_lets_the_candidate_skip_a_question(name):
+    # #33: "I don't know" / "pass" must move the interview on, not repeat the question forever.
+    prompt = build_system_prompt(name)
+    assert "**Unrelated request**" in prompt and "**Clarifying question or remark**" in prompt
+    assert "**Skip**" in prompt and "score it 1" in prompt and "then ask the next question" in prompt
+
+
+@pytest.mark.parametrize("name", [n for n, p in SYSTEM_PROMPTS.items() if p.uses_json])
+def test_json_prompts_score_a_skip_instead_of_refusing_it(name):
+    prompt = build_system_prompt(name)
+    assert 'A skip is an answer: set "off_topic" to null' in prompt and '"score" 1' in prompt

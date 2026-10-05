@@ -23,6 +23,7 @@ from src.prompts import (
     format_candidate_answer,
 )
 from src.schemas import (
+    INTERVIEW_TURN_MOVE_ON_SCHEMA,
     INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
     JUDGE_SCHEMA,
@@ -316,6 +317,22 @@ def answers_given(history: list[dict]) -> int:
     return sum(1 for item in history if item["role"] == "user" and not item.get("off_topic"))
 
 
+def uncounted_in_a_row(history: list[dict]) -> int:
+    """Candidate messages in a row, at the end, that weren't counted as answers (#33).
+
+    Each one got the same question back, so this is how long the candidate
+    has been stuck on the current question.
+    """
+    count = 0
+    for item in reversed(history):
+        if item["role"] != "user":
+            continue
+        if not item.get("off_topic"):
+            break
+        count += 1
+    return count
+
+
 def transcript_markdown(history: list[dict], options: PrepOptions, day: date | None = None) -> str:
     """The interview as a Markdown document for download (Hard #1).
 
@@ -365,14 +382,20 @@ def interview_turn(
             excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, cleaned, usage, client)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
 
+    # Safety net (#33): whatever the model decided before, a candidate must never be
+    # stuck on one question. The new answer is already in `history`, so look before it.
+    move_on = answer is not None and uncounted_in_a_row(history[:-1]) >= config.MAX_UNCOUNTED_IN_A_ROW
+    stuck_on = next((h.get("question") or h["display"] for h in reversed(history) if h["role"] == "assistant"), "")
     messages = build_interview_messages(
         jd_analysis, api_history(history),
         options.prompt_name, options.domain, options.difficulty, options.persona, options.language,
         excerpts=rag.format_excerpts(excerpts) if excerpts else None,
+        move_on_question=stuck_on if move_on else None,
     )
     turn = _call(
         messages, _base_system_prompt(options), options, settings, usage,
-        _coach_schema(options, INTERVIEW_TURN_SCHEMA), interview_turn_to_markdown, client,
+        _coach_schema(options, INTERVIEW_TURN_MOVE_ON_SCHEMA if move_on else INTERVIEW_TURN_SCHEMA),
+        interview_turn_to_markdown, client,
     )
     if answer is not None and isinstance(turn.parsed, dict) and turn.parsed.get("off_topic"):
         history[-1]["off_topic"] = True

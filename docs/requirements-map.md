@@ -194,11 +194,11 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 
 | | |
 |---|---|
-| **Answer** | A multi-turn mock interview: 6 questions, one at a time, mixing technical and behavioural (STAR) questions; a score and feedback after each answer; an overall summary with questions to ask the interviewer; restart and transcript download; off-topic messages politely refused. |
-| **Implemented in** | `sections/interview.py` (`_run_turn`, chat history, download); `src/interview.py` (`interview_turn`, `answers_given`, `transcript_markdown`, `api_history`); `src/prompts.py` (`build_interview_messages`) |
-| **Documented in** | TD `sections/interview.py` row in [UI](technical-documentation.md#ui) and [`src/interview.py`](technical-documentation.md#srcinterviewpy); PD [User flow](project-documentation.md#user-flow), decisions log row "Off-topic interview messages" |
-| **Evidence** | PE [smoke test](prompt-experiments.md#end-to-end-live-smoke-test), [Off-topic refusal live check](prompt-experiments.md#off-topic-refusal-live-check-19) |
-| **Tests** | `tests/test_interview.py`; `tests/test_app.py::test_analyse_then_interview`, `test_transcript_download_appears_once_interview_started` |
+| **Answer** | A multi-turn mock interview: 6 questions, one at a time, mixing technical and behavioural (STAR) questions; a score and feedback after each answer; an overall summary with questions to ask the interviewer; restart and transcript download; off-topic messages politely refused, clarifying questions answered, and "I pass" / "I don't know" scored 1/10 and moved on; a safety net means the candidate can never be stuck on one question. |
+| **Implemented in** | `sections/interview.py` (`_run_turn`, chat history, download); `src/interview.py` (`interview_turn`, `answers_given`, `uncounted_in_a_row`, `transcript_markdown`, `api_history`); `src/prompts.py` (`build_interview_messages`, `move_on_note`); `src/schemas.py` (`INTERVIEW_TURN_MOVE_ON_SCHEMA`) |
+| **Documented in** | TD `sections/interview.py` row in [UI](technical-documentation.md#ui) and [`src/interview.py`](technical-documentation.md#srcinterviewpy); PD [User flow](project-documentation.md#user-flow), decisions log rows "Off-topic interview messages" and "Skipping a question scores 1/10 and moves on" |
+| **Evidence** | PE [smoke test](prompt-experiments.md#end-to-end-live-smoke-test), [Off-topic refusal live check](prompt-experiments.md#off-topic-refusal-live-check-19), [Skip and safety-net live check](prompt-experiments.md#skip-and-safety-net-live-check-33) |
+| **Tests** | `tests/test_interview.py` (incl. `test_safety_net_tells_the_coach_to_move_on_after_two_uncounted_messages`, `test_safety_net_turn_requests_a_schema_without_off_topic`); `tests/test_prompts.py::test_every_prompt_lets_the_candidate_skip_a_question`; `tests/test_app.py::test_analyse_then_interview`, `test_transcript_download_appears_once_interview_started` |
 | **Demo** | PG demo steps 2:00–4:30 |
 
 ### Hard #5 — LLM-as-a-judge

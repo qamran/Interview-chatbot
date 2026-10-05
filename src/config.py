@@ -96,6 +96,7 @@ DEFAULT_PERSONA = "neutral"
 
 # Security limits.
 MAX_INPUT_CHARS = 4000        # a single chat answer / question
+MAX_UNCOUNTED_IN_A_ROW = 2    # #33: after this many non-answers to one question, the coach must move on
 MAX_JD_CHARS = 15000          # pasted or extracted job description
 MIN_JD_CHARS = 100
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024

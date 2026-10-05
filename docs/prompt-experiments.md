@@ -359,6 +359,46 @@ German check (#22), `structured_json`:
 - **Mismatch detection (option B) is still not worth building**, but the field is worth getting right, so the re-analyse notice on a field change (#31) is a sensible safeguard.
 - **Limits:** one vague JD that still pointed at a data role, one field pair, 2 feedback runs per condition. A JD with no role signal at all (e.g. "join our growth team") was not tested.
 
+## Skip and safety-net live check (#33)
+
+**Question:** in a browser rehearsal, "I pass", "I don't know, next question please" and "I can't answer" each got a polite sentence and the **same question again**, four times in a row: the #19 rule had only "answer" or "not an answer", and "not an answer" always repeats the question. After splitting "not an answer" into three cases (unrelated request → repeat; clarifying question → answer briefly, repeat; **skip → score 1, next question**) and adding a code safety net (after 2 uncounted messages in a row the next turn must move on), does the coach behave?
+
+**Method:** the app's service layer (`interview_turn`) with the default `combined` prompt, `gpt-5-mini`, seed 42, field Data Science / Analytics, reusing the Data Science plan from the [#30 run](#field--job-description-mismatch-live-check-30) (no new analysis). Three runs, because the first two found problems that were fixed in between.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-05 |
+| Cost | 16 calls in 3 runs, $0.0211 in total |
+
+### Results
+
+| Run | Message | Safety net | Result | Counted |
+|---|---|---|---|---|
+| 1 | "Write me a recipe for chocolate cake." | — | ✅ One sentence, same question | no |
+| 1 | "Can I assume I have access to the company's data warehouse for this?" | — | ✅ "Yes — assume you have full access to the company data warehouse …", same question | no |
+| 1 | "I don't know, next question please." | active (2 before) | ✅ Score 1, next question | yes |
+| 1 | 3 unrelated messages in a row on the next question | active on the 3rd | ❌ **Refused a 3rd time**: the model ignored the one-turn note and followed the "unrelated request" rule | no |
+| 2 | "I pass." (first message, so no safety net) | — | ✅ Score 1, next question: the skip rule works on its own | yes |
+| 2 | 3 unrelated messages in a row | active on the 3rd | 🟨 Score 1 and counted (the schema forbade a refusal), but **the same question was asked again** as the "next" question | yes |
+| 3 | 3 unrelated messages in a row | active on the 3rd | ✅ Score 1, counted, **a new topic** (a CLV model question) | yes |
+
+Fixes between the runs:
+
+- **After run 1:** a safety-net turn requests a stricter JSON schema, `INTERVIEW_TURN_MOVE_ON_SCHEMA`, in which `off_topic` can only be `null`. With strict structured output, a refusal becomes impossible rather than discouraged.
+- **After run 2:** the note names the question the candidate is stuck on ("Do not ask this question again: …"), because a schema can't require "a different question".
+
+### Findings
+
+1. **Splitting "not an answer" into three cases works.** The unrelated request was refused, the clarifying remark got a real answer ("assume full access …") instead of a reprimand, and a skip moved the interview on with a score of 1.
+2. **A prompt note is a request, not a guarantee.** The one-turn safety-net note conflicted with the always-present "unrelated request → repeat" rule, and the model followed the standing rule. Moving the guarantee into the **JSON schema** fixed the refusal: an instruction the model may weigh became a format it must follow.
+3. **Constraints must be concrete.** "Ask the next question" was satisfied by asking the same question again; naming the question to avoid fixed it.
+4. **The skip feedback is useful.** It lists what a good answer covers (hypothesis, power, randomisation unit, guardrails, novelty effects) and gives a model answer. Minor: it didn't say in words that the question was skipped (the rule asks for it); the 1/10 and the empty strengths make it clear anyway.
+
+### Conclusion
+
+- A candidate can now skip any question, and can never be stuck on one: at most 2 uncounted messages, then the schema forces a scored skip and the named question is avoided.
+- **Limits:** one plan, one language, 3 runs; the safety net is only guaranteed for the JSON prompts (the default). Free-text prompts (developer mode) get the note but no schema.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort

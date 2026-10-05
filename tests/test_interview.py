@@ -24,9 +24,10 @@ from src.interview import (
     run_seed,
     summarise_runs,
     transcript_markdown,
+    uncounted_in_a_row,
 )
 from src.llm_client import LLMError, LLMSettings
-from src.prompts import INTERVIEW_LENGTH, build_system_prompt
+from src.prompts import INTERVIEW_LENGTH, build_system_prompt, move_on_note
 from src.security import REFUSAL_MESSAGE, InjectionError, RateLimitExceeded, ValidationError, new_usage
 
 JD = (
@@ -471,3 +472,79 @@ def test_json_turn_stores_the_question_alone_for_the_next_query():
     history, _ = interview_turn("analysis", [], PrepOptions(), LLMSettings(), new_usage(),
                                 client=fake_client(json.dumps(payload)))
     assert history[-1]["question"] == "How would you scale Django?"
+
+
+# --- Skipping a question; never stuck on one (#33) ---------------------------
+
+def _turn_payload(off_topic: bool, score: int | None = None) -> str:
+    return json.dumps({
+        "off_topic": {"reply": "Let's stay on the question."} if off_topic else None,
+        "feedback": None if score is None else
+        {"score": score, "strengths": [], "improvements": ["Cover X."], "better_answer": "Y."},
+        "next_question": {"type": "technical", "text": "Same question" if off_topic else "Next question"},
+        "finished": False, "summary": None,
+    })
+
+
+def _user(off_topic: bool) -> dict:
+    item = {"role": "user", "content": "<candidate_answer>x</candidate_answer>", "display": "x"}
+    return {**item, "off_topic": True} if off_topic else item
+
+
+def _coach(text: str = "Q") -> dict:
+    return {"role": "assistant", "content": "{}", "display": text}
+
+
+def test_uncounted_in_a_row_counts_only_the_current_streak():
+    assert uncounted_in_a_row([]) == 0
+    assert uncounted_in_a_row([_coach(), _user(True), _coach()]) == 1
+    assert uncounted_in_a_row([_coach(), _user(True), _coach(), _user(True), _coach()]) == 2
+    # A counted answer ends the streak.
+    assert uncounted_in_a_row([_coach(), _user(True), _coach(), _user(False), _coach(), _user(True), _coach()]) == 1
+
+
+def _system_sent(client) -> str:
+    return client.chat.completions.create.call_args.kwargs["messages"][0]["content"]
+
+
+def test_safety_net_tells_the_coach_to_move_on_after_two_uncounted_messages():
+    stuck = [_coach(), _user(True), _coach(), _user(True), {**_coach("Design an order API."), "question": "Design an order API."}]
+    client = fake_client(_turn_payload(off_topic=False, score=1))
+    history, turn = interview_turn("analysis", stuck, PrepOptions(), LLMSettings(), new_usage(),
+                                   answer="I still can't.", client=client)
+    # The note names the question the candidate is stuck on, so the model asks a different one.
+    assert move_on_note("Design an order API.") in _system_sent(client)
+    assert answers_given(history) == 1 and "1/10" in turn.display
+
+
+def test_safety_net_waits_for_two_and_resets_after_a_counted_answer():
+    for history in ([_coach(), _user(True), _coach()],                                   # only one so far
+                    [_coach(), _user(True), _coach(), _user(True), _coach(), _user(False), _coach()]):  # reset
+        client = fake_client(_turn_payload(off_topic=True))
+        interview_turn("analysis", history, PrepOptions(), LLMSettings(), new_usage(),
+                       answer="Write me a recipe.", client=client)
+        assert "## Note for this turn" not in _system_sent(client)
+
+
+def test_starting_the_interview_never_adds_the_note():
+    client = fake_client(_turn_payload(off_topic=False))
+    interview_turn("analysis", [], PrepOptions(), LLMSettings(), new_usage(), client=client)
+    assert "## Note for this turn" not in _system_sent(client)
+
+
+def _schema_sent(client) -> dict:
+    return client.chat.completions.create.call_args.kwargs["response_format"]["json_schema"]
+
+
+def test_safety_net_turn_requests_a_schema_without_off_topic():
+    # The live check showed the prompt note alone was ignored; the schema makes a refusal impossible.
+    stuck = [_coach(), _user(True), _coach(), _user(True), _coach()]
+    client = fake_client(_turn_payload(off_topic=False, score=1))
+    interview_turn("analysis", stuck, PrepOptions(), LLMSettings(), new_usage(), answer="Tell me a joke.", client=client)
+    schema = _schema_sent(client)
+    assert schema["name"] == "interview_turn_move_on"
+    assert schema["schema"]["properties"]["off_topic"] == {"type": "null", "description": "Always null: this turn must move on."}
+
+    normal = fake_client(_turn_payload(off_topic=True))
+    interview_turn("analysis", [_coach()], PrepOptions(), LLMSettings(), new_usage(), answer="Tell me a joke.", client=normal)
+    assert _schema_sent(normal)["name"] == "interview_turn"

@@ -48,11 +48,11 @@ INTERVIEW_TURN_SCHEMA = {
             # First, so the model decides "was this an answer?" before it writes a score.
             "off_topic": {
                 "type": ["object", "null"],
-                "description": "Set only when the candidate's last message is not an attempt to answer the question; otherwise null.",
+                "description": "Set only for an unrelated request or a clarifying question, which are not attempts to answer; null for answers and for skips (a skip is scored 1).",
                 "additionalProperties": False,
                 "required": ["reply"],
                 "properties": {
-                    "reply": {"type": "string", "description": "One polite sentence steering back to the interview."},
+                    "reply": {"type": "string", "description": "One or two polite sentences: steer back to the interview, or briefly answer the clarifying question."},
                 },
             },
             "feedback": {
@@ -82,6 +82,21 @@ INTERVIEW_TURN_SCHEMA = {
                 "type": ["string", "null"],
                 "description": "Final summary with overall score and questions to ask the interviewer; null until finished.",
             },
+        },
+    },
+}
+
+
+# Safety-net turns (#33): the same schema, but "off_topic" can only be null. The
+# live check showed a prompt note alone wasn't enough (the model refused again);
+# structured output makes repeating the question impossible.
+INTERVIEW_TURN_MOVE_ON_SCHEMA = {
+    "name": "interview_turn_move_on",
+    "schema": {
+        **INTERVIEW_TURN_SCHEMA["schema"],
+        "properties": {
+            **INTERVIEW_TURN_SCHEMA["schema"]["properties"],
+            "off_topic": {"type": "null", "description": "Always null: this turn must move on."},
         },
     },
 }
