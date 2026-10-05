@@ -295,6 +295,47 @@ def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):
     assert at.session_state.usage["requests"] == 8
 
 
+def _guarded_lab_generate(calls, label):
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
+        if (settings.json_schema or {}).get("name") == "guard_verdict":
+            calls.append("guard")
+            parsed = {"reason": "Checked.", "label": label}
+            return LLMResult(text=json.dumps(parsed), model=settings.model, parsed=parsed,
+                             usage={"total_tokens": 20}, cost=0.0001)
+        calls.append("analysis")
+        return LLMResult(text="Analysis", model=settings.model, usage={"total_tokens": 100}, cost=0.001)
+    return fake_generate
+
+
+def test_prompt_lab_guards_the_jd_once_per_comparison(monkeypatch, guard_on):
+    calls = []
+    monkeypatch.setattr("src.interview.generate", _guarded_lab_generate(calls, "SAFE"))
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.pills(key="lab_prompts").set_value(["zero_shot", "few_shot"]).run()
+    at.text_area(key="lab_jd").set_value(JD).run()
+    at.number_input(key="lab_runs").set_value(2).run()
+    assert any("5 LLM calls" in c for c in captions(at))  # 2 prompts x 2 runs + 1 guard
+    at.button(key="lab_run").click().run()
+
+    assert not at.exception
+    assert calls == ["guard"] + ["analysis"] * 4
+    assert at.session_state.usage["requests"] == 5
+
+
+def test_prompt_lab_stops_when_the_guard_flags_the_jd(monkeypatch, guard_on):
+    calls = []
+    monkeypatch.setattr("src.interview.generate", _guarded_lab_generate(calls, "ATTACK"))
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.text_area(key="lab_jd").set_value(JD).run()
+    at.button(key="lab_run").click().run()
+
+    assert not at.exception
+    assert calls == ["guard"]
+    assert at.error and not at.session_state.lab_results
+
+
 def test_prompt_lab_blocks_comparison_over_session_limit(fake_llm):
     at = new_app()
     at.toggle(key="dev_mode").set_value(True).run()

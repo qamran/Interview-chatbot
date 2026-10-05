@@ -141,6 +141,8 @@ def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
     filter and the system-prompt guardrail still apply), so an API hiccup
     doesn't block the app. The rate limit still raises: no budget, no call.
     """
+    if not config.GUARD_ENABLED:
+        return GuardVerdict(label=None)
     security.check_rate_limit(usage)
     settings = LLMSettings(
         model=config.GUARD_MODEL,
@@ -253,15 +255,23 @@ def analyse_jd(
     settings: LLMSettings,
     usage: dict,
     client=None,
+    guard: bool = True,
 ) -> Turn:
+    """`guard=False` only when the caller already ran `guard_input` on this JD
+    (the Prompt lab guards once per comparison, not once per run)."""
     jd = prepare_jd(jd_text)
+    guard_cost = guard_input(jd, "job_description", usage, client).cost if guard else None
     messages = build_jd_analysis_messages(
         jd, options.prompt_name, options.domain, options.difficulty, options.persona, options.language
     )
-    return _call(
+    turn = _call(
         messages, _base_system_prompt(options), options, settings, usage,
         _coach_schema(options, JD_ANALYSIS_SCHEMA), jd_analysis_to_markdown, client,
     )
+    # The price of the analysis includes the check that let it through.
+    if turn.cost is not None:
+        turn.cost += guard_cost or 0.0
+    return turn
 
 
 def judge_settings(settings: LLMSettings) -> LLMSettings:
@@ -324,8 +334,11 @@ def run_seed(seed: int | None, index: int) -> int | None:
 
 
 def lab_call_count(options: int, runs: int, judge: bool) -> int:
-    """LLM calls a Prompt lab comparison will make (each judged run adds one)."""
-    return options * runs * (2 if judge else 1)
+    """LLM calls a Prompt lab comparison will make (each judged run adds one).
+
+    Plus one guard call (#36): the JD is the same for every run, so it is checked once.
+    """
+    return options * runs * (2 if judge else 1) + int(config.GUARD_ENABLED)
 
 
 def _mean(values: list) -> float | None:
@@ -465,9 +478,11 @@ def interview_turn(
     history = list(history)
     excerpts: list[tuple[str, float]] = []
     retrieval_cost = 0.0
+    guard_cost = None
     if answer is not None:
         cleaned = security.validate_input(answer, field="field.answer")
         security.ensure_no_injection(cleaned)
+        guard_cost = guard_input(cleaned, "answer", usage, client).cost
         if jd_index is not None:
             excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, cleaned, usage, client)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
@@ -501,9 +516,9 @@ def interview_turn(
         turn.display = interview_turn_to_markdown(turn.parsed, options.language, number=number, total=INTERVIEW_LENGTH)
 
     turn.excerpts = excerpts
-    # The price of this reply includes the lookup that informed it.
+    # The price of this reply includes the check and the lookup that led to it.
     if turn.cost is not None:
-        turn.cost += retrieval_cost
+        turn.cost += retrieval_cost + (guard_cost or 0.0)
 
     # Everything except role/content is display-only; api_history() drops it.
     history.append(

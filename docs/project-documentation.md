@@ -74,7 +74,7 @@ Where each task is implemented, documented and proven (code, doc sections, live 
 | 2 | Plan the front-end | ✅ | Streamlit single-page app. |
 | 3 | Choose an OpenRouter model | ✅ | `openai/gpt-5-mini` default. |
 | 4 | ≥5 system prompts with different techniques | ✅ | Zero-shot, few-shot, CoT, role/persona, structured JSON. Compared live on the same JD, question and answer; results and recommendation in [prompt-experiments.md](prompt-experiments.md). A sixth prompt, `combined` (JSON + few-shot + persona), stacks the best three and is the default (#21). |
-| 5 | ≥1 security guard | ✅ | Input validation, injection filter, topic guardrail, output checks + rate limit. Planned second layer: LLM guard model for the JD and answers (#36). |
+| 5 | ≥1 security guard | ✅ | Input validation, injection filter, topic guardrail, output checks + rate limit. Second layer: an LLM guard model (gpt-5-nano) checks every JD and interview answer after the regex filter (#36). |
 
 ### Optional (in scope)
 
@@ -165,7 +165,8 @@ uv run pytest
 - UI translations were written with AI assistance and should be reviewed by native speakers.
 - Urdu and Arabic text is shown left-aligned (Streamlit has no built-in right-to-left layout); words render correctly but alignment is not RTL.
 - The model is instructed to answer in the selected language; this is not enforced by code, so occasional mixed-language output is possible.
-- Prompt-injection detection is strongest in English; other languages have basic patterns only.
+- Prompt-injection detection is strongest in English; other languages have basic regex patterns only. The LLM guard model (#36) understands all six languages, but it is a model: it can be wrong both ways and can itself be targeted by the text it reads.
+- The guard model adds one cheap call (gpt-5-nano) and some latency to every JD analysis and interview answer. It **fails open**: if the guard call fails, the text is checked by the regex filter and the system-prompt guardrail only. Its cost is included in the price shown for the analysis or reply; its tokens are not in the per-reply token details (only in the session totals).
 - The job-description check is looser with multilingual keywords (e.g. `poste`, `profil`, `candidat` also match inside English words); the system-prompt guardrail still refuses off-topic requests.
 - Difficulty and persona are shown in the interview section, after the JD analysis, so the analysis itself always uses the values set at that time (default medium / neutral); the interview questions and feedback use the chosen values.
 - High reasoning effort needs `max_tokens` ≥ ~12,000; below that the answer is cut off and the user sees a "please try again" error.

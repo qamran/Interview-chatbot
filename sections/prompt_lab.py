@@ -6,7 +6,16 @@ from dataclasses import replace
 import streamlit as st
 
 from src import config
-from src.interview import analyse_jd, judge_output, lab_call_count, lab_runs, run_seed, summarise_runs
+from src.interview import (
+    analyse_jd,
+    guard_input,
+    judge_output,
+    lab_call_count,
+    lab_runs,
+    prepare_jd,
+    run_seed,
+    summarise_runs,
+)
 from src.prompts import SYSTEM_PROMPTS
 from src.schemas import judge_scores
 from src.ui import current_options, domain_label, handle_errors, label_func, section, tr
@@ -79,7 +88,7 @@ def _run_once(run: dict, index: int, jd_text: str, judge: bool, step) -> dict | 
     settings = replace(run["settings"], seed=run_seed(run["settings"].seed, index))
     with handle_errors():
         started = time.perf_counter()
-        turn = analyse_jd(jd_text, options, settings, st.session_state.usage)
+        turn = analyse_jd(jd_text, options, settings, st.session_state.usage, guard=False)
         record = {
             "display": turn.display,
             "tokens": turn.usage.get("total_tokens", 0),
@@ -116,6 +125,17 @@ def _run(runs: list[dict], jd_text: str, n_runs: int, judge: bool) -> None:
         nonlocal done
         done += 1
         progress.progress(done / total, text=tr("lab.progress", i=done, n=total))
+
+    # Every run uses the same JD, so the guard checks it once, not once per run (#36).
+    if config.GUARD_ENABLED:
+        guarded = False
+        with handle_errors():
+            guard_input(prepare_jd(jd_text), "job_description", st.session_state.usage)
+            guarded = True
+        step()
+        if not guarded:
+            progress.empty()
+            return
 
     for run in runs:
         records = [r for r in (_run_once(run, i, jd_text, judge, step) for i in range(n_runs)) if r]

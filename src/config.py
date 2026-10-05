@@ -65,10 +65,11 @@ MAX_JUDGED_CHARS = 30000  # a high-effort analysis can exceed 14,000 characters
 # The cheapest allowed model is enough for a three-label decision; minimal
 # reasoning keeps the extra round trip short. Reasoning tokens count toward
 # max_tokens, so the cap leaves room for them: a truncated verdict fails open.
+GUARD_ENABLED = True  # False skips the guard call (the regex filter still runs)
 GUARD_MODEL = "openai/gpt-5-nano"
 GUARD_REASONING_EFFORT: str | None = "minimal"
 GUARD_MAX_TOKENS = 1000
-LAB_MAX_RUNS = 4  # runs per option in the Prompt lab; 6 prompts x 4 runs x 2 calls = 48 < 60
+LAB_MAX_RUNS = 4  # runs per option in the Prompt lab; 6 prompts x 4 runs x 2 calls + 1 guard = 49 < 60
 
 # Languages: code -> English name (used in prompts) and native label (selector).
 DEFAULT_LANGUAGE = "en"

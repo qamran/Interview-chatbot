@@ -1,6 +1,6 @@
 import pytest
 
-from src import llm_client, pricing
+from src import config, llm_client, pricing
 from src.llm_client import LLMError
 from src.pricing import ModelPricing
 
@@ -21,6 +21,18 @@ def no_llm_network(monkeypatch):
         raise LLMError("err.api")
 
     monkeypatch.setattr(llm_client, "get_client", offline)
+
+
+@pytest.fixture(autouse=True)
+def guard_off(monkeypatch):
+    """The guard model (#36) is off by default, so fake clients in other tests
+    don't have to start with a guard verdict. Guard tests use `guard_on`."""
+    monkeypatch.setattr(config, "GUARD_ENABLED", False)
+
+
+@pytest.fixture
+def guard_on(monkeypatch):
+    monkeypatch.setattr(config, "GUARD_ENABLED", True)
 
 
 @pytest.fixture(autouse=True)
