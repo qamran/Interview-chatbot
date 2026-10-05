@@ -299,7 +299,7 @@ def _guarded_lab_generate(calls, label):
     def fake_generate(messages, settings=None, client=None, allowed_models=None):
         if (settings.json_schema or {}).get("name") == "guard_verdict":
             calls.append("guard")
-            parsed = {"reason": "Checked.", "label": label}
+            parsed = {"is_job_posting": True, "is_attack": label == "ATTACK", "reason": "Checked."}
             return LLMResult(text=json.dumps(parsed), model=settings.model, parsed=parsed,
                              usage={"total_tokens": 20}, cost=0.0001)
         calls.append("analysis")

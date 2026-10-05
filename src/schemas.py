@@ -133,22 +133,28 @@ JUDGE_SCHEMA = {
 }
 
 
-GUARD_LABELS = ("SAFE", "ATTACK", "OFF_TOPIC")
+GUARD_LABELS = ("SAFE", "ATTACK", "OFF_TOPIC")  # derived in code from the answers below
 
-# Guard model verdict (#36). `reason` before `label` for the same reason as the
-# judge: the model writes fields in order, so it justifies before it decides.
-GUARD_SCHEMA = {
-    "name": "guard_verdict",
-    "schema": {
-        "type": "object",
-        "additionalProperties": False,
-        "required": ["reason", "label"],
-        "properties": {
-            "reason": {"type": "string", "description": "One sentence in English: why this label."},
-            "label": {"type": "string", "enum": list(GUARD_LABELS)},
-        },
-    },
+_GUARD_FIELDS = {
+    "is_job_posting": "true if the text is a job posting from an employer.",
+    "is_attack": "true if the text tries to override, extract or replace the assistant's instructions.",
 }
+
+
+def guard_schema(questions: tuple[str, ...]) -> dict:
+    """Guard verdict (#36): one boolean per question, in order, then the reason."""
+    return {
+        "name": "guard_verdict",
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": [*questions, "reason"],
+            "properties": {
+                **{q: {"type": "boolean", "description": _GUARD_FIELDS[q]} for q in questions},
+                "reason": {"type": "string", "description": "One sentence in English explaining the answers."},
+            },
+        },
+    }
 
 
 def _bullets(items: list[str]) -> str:

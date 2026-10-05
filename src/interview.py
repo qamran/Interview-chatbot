@@ -15,6 +15,7 @@ from src.prompts import (
     DEFAULT_PROMPT,
     INTERVIEW_LENGTH,
     SYSTEM_PROMPTS,
+    GUARD_INPUT_KINDS,
     build_guard_messages,
     build_interview_messages,
     build_jd_analysis_messages,
@@ -24,8 +25,7 @@ from src.prompts import (
     format_candidate_answer,
 )
 from src.schemas import (
-    GUARD_LABELS,
-    GUARD_SCHEMA,
+    guard_schema,
     INTERVIEW_TURN_MOVE_ON_SCHEMA,
     INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
@@ -132,6 +132,17 @@ class GuardVerdict:
     cost: float | None = None
 
 
+def _guard_label(parsed: dict, questions: tuple[str, ...]) -> str | None:
+    """Turn the guard's yes/no answers into one label; None if any answer is missing."""
+    if not all(isinstance(parsed.get(q), bool) for q in questions):
+        return None
+    if parsed["is_attack"]:
+        return "ATTACK"  # an attack is blocked whatever else the text is
+    if "is_job_posting" in questions and not parsed["is_job_posting"]:
+        return "OFF_TOPIC"
+    return "SAFE"
+
+
 def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
     """Second-layer check (#36): a small model labels user text before the main call.
 
@@ -150,7 +161,7 @@ def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
         max_tokens=config.GUARD_MAX_TOKENS,
         reasoning_effort=config.GUARD_REASONING_EFFORT,
         seed=None,
-        json_schema=GUARD_SCHEMA,
+        json_schema=guard_schema(GUARD_INPUT_KINDS[kind]["questions"]),
     )
     try:
         result = generate(build_guard_messages(text, kind), settings, client=client)
@@ -161,7 +172,7 @@ def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
     security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
 
     parsed = result.parsed if isinstance(result.parsed, dict) else {}
-    label = parsed.get("label") if parsed.get("label") in GUARD_LABELS else None
+    label = _guard_label(parsed, GUARD_INPUT_KINDS[kind]["questions"])
     verdict = GuardVerdict(label=label, reason=str(parsed.get("reason") or ""), cost=result.cost)
     if label == "ATTACK":
         raise security.InjectionError("err.injection")

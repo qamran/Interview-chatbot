@@ -614,7 +614,13 @@ def test_question_blocks_keep_free_text_turns_as_they_are():
 # --- Guard model (#36) -------------------------------------------------------
 
 def verdict(label, reason="Because."):
-    return json.dumps({"reason": reason, "label": label})
+    """A guard reply whose yes/no answers lead to `label`."""
+    answers = {
+        "SAFE": {"is_job_posting": True, "is_attack": False},
+        "ATTACK": {"is_job_posting": True, "is_attack": True},
+        "OFF_TOPIC": {"is_job_posting": False, "is_attack": False},
+    }[label]
+    return json.dumps({**answers, "reason": reason})
 
 
 @pytest.mark.usefixtures("guard_on")
@@ -633,8 +639,21 @@ class TestGuardInput:
         assert info.value.key == "err.not_jd"
 
     def test_off_topic_answer_is_left_to_the_coach(self):
-        # The coach refuses off-topic answers in the chat (#19); the guard must not block them.
-        assert guard_input("Write me a recipe.", "answer", new_usage(), client=fake_client(verdict("OFF_TOPIC"))).label == "OFF_TOPIC"
+        # The coach refuses off-topic answers in the chat (#19); answers get no job-posting question.
+        assert guard_input("Write me a recipe.", "answer", new_usage(), client=fake_client(verdict("OFF_TOPIC"))).label == "SAFE"
+
+    def test_attack_wins_over_off_topic(self):
+        content = json.dumps({"is_job_posting": False, "is_attack": True, "reason": "x"})
+        with pytest.raises(InjectionError):
+            guard_input(JD, "job_description", new_usage(), client=fake_client(content))
+
+    def test_jd_schema_asks_both_questions_answer_schema_only_attack(self):
+        client = fake_client(verdict("SAFE"), verdict("SAFE"))
+        guard_input(JD, "job_description", new_usage(), client=client)
+        guard_input("My answer.", "answer", new_usage(), client=client)
+        schemas = [c.kwargs["response_format"]["json_schema"]["schema"]["required"]
+                   for c in client.chat.completions.create.call_args_list]
+        assert schemas == [["is_job_posting", "is_attack", "reason"], ["is_attack", "reason"]]
 
     def test_request_uses_the_guard_model_and_schema(self):
         client = fake_client(verdict("SAFE"))
@@ -659,10 +678,16 @@ class TestGuardInput:
         result = guard_input("My answer.", "answer", usage, client=client)
         assert result.label is None and usage["requests"] == 0  # nothing billed, nothing counted
 
-    @pytest.mark.parametrize("content", ["not json", json.dumps({"reason": "x", "label": "MAYBE"}), json.dumps([])])
+    @pytest.mark.parametrize("content", [
+        "not json",
+        json.dumps({"reason": "x", "label": "MAYBE"}),
+        json.dumps([]),
+        json.dumps({"is_attack": False, "reason": "is_job_posting missing"}),
+        json.dumps({"is_job_posting": "yes", "is_attack": False, "reason": "not a boolean"}),
+    ])
     def test_unusable_verdict_fails_open(self, content):
         usage = new_usage()
-        result = guard_input("My answer.", "answer", usage, client=fake_client(content))
+        result = guard_input(JD, "job_description", usage, client=fake_client(content))
         assert result.label is None
         assert usage["requests"] == 1  # a billed call still counts, even when its verdict is unusable
 

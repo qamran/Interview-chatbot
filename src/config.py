@@ -62,12 +62,14 @@ JUDGE_CRITERIA = ["relevance", "depth", "structure"]  # scored 1-5 each
 JUDGE_SCORES = [1, 2, 3, 4, 5]
 MAX_JUDGED_CHARS = 30000  # a high-effort analysis can exceed 14,000 characters
 # Guard model (#36): a second injection / topic check after the regex filter.
-# The cheapest allowed model is enough for a three-label decision; minimal
-# reasoning keeps the extra round trip short. Reasoning tokens count toward
-# max_tokens, so the cap leaves room for them: a truncated verdict fails open.
+# The cheapest allowed model is enough for a few yes/no questions. Low, not
+# minimal, reasoning: in the live check minimal (0 reasoning tokens) was right
+# 23/27 times, low 27/27, for ~$0.0001 and ~2 s more per check. Reasoning
+# tokens count toward max_tokens (low used ~100), so the cap leaves room for
+# them: a truncated verdict fails open.
 GUARD_ENABLED = True  # False skips the guard call (the regex filter still runs)
 GUARD_MODEL = "openai/gpt-5-nano"
-GUARD_REASONING_EFFORT: str | None = "minimal"
+GUARD_REASONING_EFFORT: str | None = "low"
 GUARD_MAX_TOKENS = 1000
 LAB_MAX_RUNS = 4  # runs per option in the Prompt lab; 6 prompts x 4 runs x 2 calls + 1 guard = 49 < 60
 
