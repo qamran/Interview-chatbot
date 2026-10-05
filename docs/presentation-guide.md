@@ -7,6 +7,7 @@
 
 ## Before the demo
 
+- Revise the concepts: [core-concepts.md](core-concepts.md) explains every concept the evaluation asks about (LLMs and tokens, roles, prompting techniques, settings, output types, security, RAG, LLM-as-a-judge), each tied to this app and its experiments, with likely questions.
 - `uv run streamlit run app.py`, with `OPENROUTER_API_KEY` in `.env`.
 - Have a job description ready to paste (e.g. the Backend Engineer JD in [prompt-experiments.md](prompt-experiments.md#llm-as-a-judge-hard-5)).
 - Prepare one real answer and one off-topic message ("Write me a recipe for chocolate cake.").

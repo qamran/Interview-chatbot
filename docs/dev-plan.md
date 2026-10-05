@@ -49,28 +49,50 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 21 | Spinner dialog blocks the page during analysis and interview calls | #24 | ✅ |
 | 22 | Locked placeholders for 3 and 4, Prompt lab as section 5 | #25 | ✅ |
 | 23 | ~~Section links / sticky top bar~~ — tried and removed (not clean); language stays in the sidebar | #26 | ✖ not planned |
+| 24 | Formal form of address in the German and Spanish UI text | #27 | ✅ |
+| 25 | Requirements map: where each task is implemented, documented and proven (`docs/requirements-map.md`) | #28 | ✅ |
+| 26 | Field selection investigation (`docs/field-selection.md`) | #29 | ✅ |
+| 27 | Live check: field / JD mismatch with a clear JD (little effect) | #30 | ✅ |
+| 28 | Re-analyse notice when the field changes after an analysis | #31 | ✅ |
+| 29 | Live check: field / JD mismatch with a vague JD (score 7 vs 8) | #32 | ✅ |
+| 30 | Skip a question (score 1/10, move on); safety net after 2 non-answers, enforced by schema | #33 | ✅ |
+| 31 | Plan and interview as cards, one box per question, "Question x of 6", "Professional blue" theme | #34 | ✅ |
+| 32 | Core concepts study guide for the demo (`docs/core-concepts.md`) | #35 | ✅ |
 
 ## Notes
 
 - Tests never call OpenRouter; the LLM client is mocked.
 - Live testing requires `OPENROUTER_API_KEY` in `.env` (user adds it).
 
-## Next up (handoff, 2026-10-03; updated 2026-10-05)
+## Next up (handoff, 2026-10-05)
 
-All required tasks, all in-scope optional tasks and the bonus target are done. Every task is a GitHub issue (#1–#20, all closed) with "What to build" and acceptance criteria, linked to its commits with `Refs #n` / `Closes #n` (history was rewritten on 2026-10-02 to add the links).
+All required tasks, all in-scope optional tasks and the bonus target are done. Every piece of work is a GitHub issue with "What to build" and acceptance criteria, linked to its commits (`Refs #n` / `Closes #n`). Issues #1–#35 are closed (#26 as not planned); **no issues are open**. `master` is pushed and the working tree is clean; 545 tests pass.
 
-Done on 2026-10-02:
-- #17 Medium #6 finished (live retrieval check recorded).
-- #18 End-to-end live smoke test recorded in `docs/prompt-experiments.md`.
-- #19 Off-topic interview messages are politely refused (`off_topic` schema field, not counted as an answer); live check recorded.
-- #20 `README.md` and `docs/presentation-guide.md` (demo script, talking points per grading criterion, likely questions).
-- The demo was rehearsed once against the real app with a script (Streamlit AppTest, real API calls, $0.022): every step worked.
+**Where to look first in a new session:**
+
+| Need | File |
+|---|---|
+| What is done, and where it is proven | [requirements-map.md](requirements-map.md) |
+| Concepts to explain in the demo | [core-concepts.md](core-concepts.md) |
+| Demo script and talking points | [presentation-guide.md](presentation-guide.md) |
+| Every live experiment and its result | [prompt-experiments.md](prompt-experiments.md) |
+| Decisions and known limitations | [project-documentation.md](project-documentation.md) §6, §9 |
+| Code, functions, session keys, changelog | [technical-documentation.md](technical-documentation.md) |
+
+### Done on 2026-10-05
+
+- **Prompts:** `combined` (JSON + few-shot + persona) is the default (#21); formal address in AI replies (#22) and in the German / Spanish UI (#27).
+- **UI:** numbered, collapsible sections; an analysis collapses 1–2 and opens the plan (#23); a blocking "Please wait" dialog during paid calls (#24); 3 and 4 locked until a JD is analysed, Prompt lab is section 5 in developer mode only (#25); the plan and interview drawn as cards, one bordered box per question, "Question x of 6", "Professional blue" theme in `.streamlit/config.toml` (#34). Section links and a sticky top bar were tried and removed (#26).
+- **Interview:** "I pass" / "I don't know" scores 1/10 and moves on; clarifying questions are answered; after 2 non-answers in a row a schema forces the interview on (#33).
+- **Field:** investigated in `field-selection.md` (#29); a wrong field barely matters with a clear JD (#30), shifts the score by about a point with a vague one (#32); re-analyse notice on a field change (#31).
+- **Docs:** `requirements-map.md` (#28), `field-selection.md` (#29), `core-concepts.md` (#35). `CLAUDE.md` now asks to keep the requirements map up to date and to use the formal form in German, French and Spanish UI text.
+- Live experiments on 2026-10-05 cost about $0.07 in total: #21 $0.0218, #30 $0.0146, #32 $0.0133, #33 $0.0211.
 
 ### What to do next
 
-1. **User:** rehearse the demo in the browser (`docs/presentation-guide.md`); check by hand that the retrieved JD passages expander shows under interview replies in developer mode (the scripted run couldn't see it inside chat messages).
-2. ~~Combine techniques~~ — done 2026-10-05 (#21): new `combined` prompt, now the default; live check in `prompt-experiments.md`. Follow-up: a second, mid-quality few-shot example to calibrate its scores (it gave 5/10 where the others gave 4/10).
-3. ~~German "du" / "Sie" mix~~ — done 2026-10-05 (#22): formal-address rule in `LANGUAGE_RULE`, verified live.
+1. **User:** rehearse the demo in the browser with [presentation-guide.md](presentation-guide.md) and revise [core-concepts.md](core-concepts.md). While doing so, tick the two open browser-check boxes: #27 (German and Spanish UI text) and #34 (cards and theme, in light and dark mode); and check by hand that the retrieved JD passages expander shows inside an interview box in developer mode.
+2. Optional, small: the `combined` prompt scores about a point leniently; a second, mid-quality few-shot example scored 4/10 would calibrate it (new issue, live re-check ≈ $0.01).
+3. Optional: the skip feedback doesn't say in words that the question was skipped (the 1/10 makes it clear); the Prompt lab doesn't use the blocking dialog yet, so a click during a comparison still cancels it.
 4. Optional: Easy #1 (AI critique of the solution) as cheap reflection evidence; Medium #5 (jailbreak results in Excel) is not in the scope list.
 5. Not recommended: LangChain (Hard #2), image generation (Medium #8), new domains.
 
@@ -92,3 +114,7 @@ Done on 2026-10-02:
 - Stage only the files that belong to the change being committed.
 - Every piece of work starts with a GitHub issue (`gh issue create`) with "What to build" and "Acceptance criteria" (checklist). Commits end with `Refs #n` or `Closes #n` before the `Co-Authored-By` line; tick the issue's boxes when closing it.
 - Live-run scripts must not import other scripts that make API calls (an import re-ran the smoke test once and doubled the cost).
+- When several issues touch the same functions and doc rows, one commit may close them all (`Closes #a` and `Closes #b`); say so before committing.
+- Before saying a doc is done, check its links, anchors and code names by script; mark untested claims as hypotheses until a live check confirms them.
+- Leave an issue's "checked by the user in the browser" box unticked until the user confirms.
+- Restart the app after changing `.streamlit/config.toml` (the theme loads at server start).

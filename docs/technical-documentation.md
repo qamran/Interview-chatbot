@@ -73,7 +73,8 @@ sprint1_project/
 │   ├── prompt-experiments.md
 │   ├── presentation-guide.md   # demo script + talking points per grading criterion
 │   ├── requirements-map.md     # per task: where implemented, documented, proven
-│   └── field-selection.md      # investigation: the field setting vs the job description
+│   ├── field-selection.md      # investigation: the field setting vs the job description
+│   └── core-concepts.md        # study guide: the concepts behind the app, for the demo
 ├── .streamlit/config.toml  # "Professional blue" theme, light + dark (#34)
 ├── .claude/skills/
 ├── .env.example
@@ -412,6 +413,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #35: new `docs/core-concepts.md`, a study guide for the demo: LLM basics, roles, prompting techniques, settings, output types, tokens and cost, security, RAG, LLM-as-a-judge, OpenRouter, lessons learned, likely questions; each tied to the app's code and experiments, links and figures checked by script. Linked from README and the presentation guide. No code changes. |
 | 2026-10-05 | #34: plan and interview replies drawn as cards by new `src/cards.py` (`question_block_card`, `summary_card`, `jd_analysis_card`): the interview is regrouped by question (`interview.question_blocks()`), one bordered box per question holding the question, the messages about it and its feedback; "Question x of y" instead of "Next question" in the UI and transcript (`interview_turn_to_markdown(..., number, total)`, history keys `number`, `parsed`); `clean_step()`, `score_color()`; session key `jd_analysis_parsed`; i18n `md.question_n`, `card.feedback`; theme "Professional blue" in new `.streamlit/config.toml` (light + dark, Inter). 543 tests. |
 | 2026-10-05 | #33: "not an answer" split into three cases in `_TASK_RULES` / `_JSON_OUTPUT_RULES` (unrelated → repeat; clarifying → answer briefly, repeat; skip → score 1, next question). Safety net: `uncounted_in_a_row()`, `config.MAX_UNCOUNTED_IN_A_ROW`, `move_on_note()` / `MOVE_ON_NOTE`, `build_interview_messages(move_on_question=…)`, and `INTERVIEW_TURN_MOVE_ON_SCHEMA` (`off_topic` must be null). Live check in 3 runs recorded in `prompt-experiments.md`. 525 tests. |
 | 2026-10-05 | #31: re-analyse notice when the field changes after an analysis: session key `jd_analysis_domain`, i18n `analyse.stale_field`; one notice and one button when both the language and the field changed. Tests for both cases. 512 tests. |

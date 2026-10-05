@@ -45,6 +45,7 @@ Input validation, a prompt-injection filter, a topic guardrail (off-topic reques
 
 | Document | Contents |
 |---|---|
+| [Core concepts](docs/core-concepts.md) | Study guide for the demo: LLMs, roles, prompting techniques, settings, output types, security, RAG, LLM-as-a-judge, lessons learned |
 | [Requirements map](docs/requirements-map.md) | Where each task is implemented, documented and proven: start here to find evidence |
 | [Field selection investigation](docs/field-selection.md) | What the field setting does and what happens when it doesn't match the job description (open) |
 | [Project documentation](docs/project-documentation.md) | Features, requirements tracker, decisions log, known limitations |
