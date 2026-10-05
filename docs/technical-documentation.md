@@ -121,11 +121,11 @@ Streamlit helpers shared by the sections.
 
 ### `src/i18n.py`
 
-UI strings in all supported languages. Tests: `tests/test_i18n.py` (every key has every language with identical `{placeholders}`). Translations were written with AI assistance and should be reviewed by native speakers.
+UI strings in all supported languages. German, Spanish and French address the user formally ("Sie", "usted", "vous"), like the AI replies (`LANGUAGE_RULE`, #22, #27). Tests: `tests/test_i18n.py` (every key has every language with identical `{placeholders}`; `test_ui_text_uses_the_formal_form_of_address` scans German and Spanish for informal forms). Translations were written with AI assistance and should be reviewed by native speakers.
 
 | Function / object | Signature | Description |
 |---|---|---|
-| `STRINGS` | `dict[str, dict[str, str]]` | `key -> {language code -> text}`. Key groups: `page.*`, `nav.*`, `domain.*`, `home.*`, `analyse.*`, `interview.*`, `dev.*`, `lab.*`, `technique.*`, `technique_desc.*`, `field.*`, `err.*`, `refusal`, `md.*` (JSON renderer headings), `judge.*` (judge criterion names). |
+| `STRINGS` | `dict[str, dict[str, str]]` | `key -> {language code -> text}`. Key groups: `domain.*`, `home.*`, `analyse.*`, `interview.*`, `dev.*`, `lab.*`, `technique.*`, `technique_desc.*`, `field.*`, `err.*`, `refusal`, `md.*` (JSON renderer headings), `judge.*` (judge criterion names). |
 | `t` | `t(key, lang="en", **params) -> str` | Text for a key in a language, English fallback, unknown key returned as-is. String params that are themselves keys (e.g. `field="field.jd"`) are translated too. |
 | `LocalizedError` | `LocalizedError(key, **params)` | Base for `SecurityError` and `LLMError`. `str(error)` is English; `.translated(lang)` gives the user's language. |
 
@@ -391,6 +391,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #27: German and Spanish UI strings rewritten in the formal register (35 German, 36 Spanish, incl. errors, the Prompt lab and the transcript's "you" label), so the UI addresses the user like the AI does; meaning and placeholders unchanged. New test `test_ui_text_uses_the_formal_form_of_address`. 509 tests. |
 | 2026-10-05 | #28: new `docs/requirements-map.md`: for Required #1–#5, the 10 optional tasks in scope and the main features, where each is implemented, documented, proven (live evidence), tested and demoed; plus the optional tasks not done. Linked from README and the project doc's tracker. No code changes. |
 | 2026-10-05 | #25: sections 3 and 4 show `ui.locked_section()` placeholders until a JD is analysed; Prompt lab renumbered **5** (still developer only); i18n `analyse.plan_locked`, `section.prompt_lab` renumbered. Section links (a sidebar list, then a sticky top bar, #26) were built and removed again before release. Tests for the placeholders and unlocking. 507 tests. |
 | 2026-10-05 | #24: LLM calls in the user flow (analyse, re-analyse, interview start and answers) run in a non-dismissible spinner dialog via new `ui.run_blocking()`, so a click can't cancel them; new `ui.error_text()` (shared by `handle_errors`); `job._jd_is_valid()` keeps local JD errors inline; session keys `busy_pending`, `busy_error`, widget key `busy_close`; i18n `busy.title`, `busy.close`. Tests: success closes the dialog, failure shows the error and Close doesn't repeat the call, inline validation, a blocked interview answer. 505 tests. |

@@ -145,3 +145,26 @@ def test_interview_prompt_ends_with_language_rule(lang):
 def test_prep_options_has_language():
     assert PrepOptions(language="ar").language == "ar"
     assert re.search("Arabic", build_system_prompt(language="ar"))
+
+
+# The AI addresses the user formally (LANGUAGE_RULE, #22), so the UI does too (#27).
+_INFORMAL = {
+    # Pronouns and possessives, plus informal commands that can't be read another way.
+    "de": re.compile(
+        r"\b(du|dich|dir|dein\w*)\b|\b(Wähle|Füge|Analysiere|Gib|Lade|Prüfe|Versuche|versuche"
+        r"|Warte|Speichere|Trage|Halte|Vergleiche|Führe|Sieh|Starte|Formuliere|Antworte|Übe)\b",
+        re.IGNORECASE,
+    ),
+    # Case-sensitive: "TI" (IT) is not "ti", and "más baja" / "Añade" (it adds) are not commands.
+    "es": re.compile(
+        r"\b(tu|tus|te|ti|Tu|Tus|tú|Tú|contigo|ayudarte|Has)\b|\b(Elige|Pega|Vuelve|Revisa|Sube"
+        r"|Escribe|Responde|Ejecuta|Anota|Reformúlalo|Recarga|Prueba|Guárdalo"
+        r"|cámbialos|compáralas|Practica|obtén)\b"
+    ),
+}
+
+
+@pytest.mark.parametrize("lang", ["de", "es"])
+def test_ui_text_uses_the_formal_form_of_address(lang):
+    informal = {key: text[lang] for key, text in STRINGS.items() if _INFORMAL[lang].search(text[lang])}
+    assert not informal

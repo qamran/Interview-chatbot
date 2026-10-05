@@ -112,6 +112,7 @@ Supported: English, German, French, Spanish, Urdu, Arabic (`config.LANGUAGES`). 
 - Never hard-code user-facing text in the UI: add a key to `src/i18n.py` with **every** language and use `tr()` (or `label_func()` for widget `format_func`).
 - Errors raised in `src/` use i18n keys (`SecurityError("err.x", ...)`, `LLMError("err.x")`), never literal messages.
 - Prompts stay in English; `LANGUAGE_RULE` in `src/prompts.py` makes the model respond in the selected language.
+- Address the user formally in German, French and Spanish UI text ("Sie", "vous", "usted"), as the AI does.
 
 ### Developer vs user experience
 
