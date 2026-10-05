@@ -45,6 +45,7 @@ Input validation, a prompt-injection filter, a topic guardrail (off-topic reques
 
 | Document | Contents |
 |---|---|
+| [Requirements map](docs/requirements-map.md) | Where each task is implemented, documented and proven: start here to find evidence |
 | [Project documentation](docs/project-documentation.md) | Features, requirements tracker, decisions log, known limitations |
 | [Technical documentation](docs/technical-documentation.md) | Architecture, files and functions, configuration, security, changelog |
 | [Prompt experiments](docs/prompt-experiments.md) | Prompt comparison, settings experiments, LLM judge, live checks |

@@ -64,6 +64,8 @@ A **single-page website** (as the brief requires) of numbered, collapsible secti
 
 Status: ⬜ Not started · 🟨 In progress · ✅ Done
 
+Where each task is implemented, documented and proven (code, doc sections, live evidence, tests, demo): [requirements-map.md](requirements-map.md).
+
 ### Required
 
 | # | Requirement | Status | Notes |

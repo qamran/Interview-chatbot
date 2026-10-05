@@ -176,6 +176,7 @@ Rules:
 - New/renamed/removed file, public function, constant, env var, session-state key or dependency → update the technical doc.
 - Implemented a planned item → remove its *(Planned)* marker and correct the signature to match the code.
 - Finished or started a task → update the requirements tracker status.
+- Implemented or changed a task or main feature → update its card in [docs/requirements-map.md](docs/requirements-map.md) (implemented in, documented in, evidence, tests, demo).
 - Update "Last updated" dates and add a changelog row.
 - Prompt experiment results go in `docs/prompt-experiments.md`.
 

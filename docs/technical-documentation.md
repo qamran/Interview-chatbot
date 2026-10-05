@@ -70,7 +70,8 @@ sprint1_project/
 │   ├── technical-documentation.md
 │   ├── dev-plan.md
 │   ├── prompt-experiments.md
-│   └── presentation-guide.md   # demo script + talking points per grading criterion
+│   ├── presentation-guide.md   # demo script + talking points per grading criterion
+│   └── requirements-map.md     # per task: where implemented, documented, proven
 ├── .claude/skills/
 ├── .env.example
 ├── README.md               # repo landing page: features, tasks, setup, doc links
@@ -390,6 +391,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #28: new `docs/requirements-map.md`: for Required #1–#5, the 10 optional tasks in scope and the main features, where each is implemented, documented, proven (live evidence), tested and demoed; plus the optional tasks not done. Linked from README and the project doc's tracker. No code changes. |
 | 2026-10-05 | #25: sections 3 and 4 show `ui.locked_section()` placeholders until a JD is analysed; Prompt lab renumbered **5** (still developer only); i18n `analyse.plan_locked`, `section.prompt_lab` renumbered. Section links (a sidebar list, then a sticky top bar, #26) were built and removed again before release. Tests for the placeholders and unlocking. 507 tests. |
 | 2026-10-05 | #24: LLM calls in the user flow (analyse, re-analyse, interview start and answers) run in a non-dismissible spinner dialog via new `ui.run_blocking()`, so a click can't cancel them; new `ui.error_text()` (shared by `handle_errors`); `job._jd_is_valid()` keeps local JD errors inline; session keys `busy_pending`, `busy_error`, widget key `busy_close`; i18n `busy.title`, `busy.close`. Tests: success closes the dialog, failure shows the error and Close doesn't repeat the call, inline validation, a blocked interview answer. 505 tests. |
 | 2026-10-05 | #23: page sections are collapsible `st.expander`s via new `ui.section()`; the plan is its own numbered step: 1 field, 2 job, **3 plan**, 4 interview (i18n `analyse.plan`, `section.interview` renumbered in all languages); guided behaviour (an analysis collapses 1 and 2 and opens 3, via `show_plan` + `ui.apply_show_plan()`, called from `app.py` before any section is drawn); session keys `section_*`, `show_plan`; **Re-analyse** no longer reruns after a failure, so its error stays visible. AppTest tests for order, defaults, the guided switch, a simulated user click (`click_section`) and a language switch. 499 tests. |
