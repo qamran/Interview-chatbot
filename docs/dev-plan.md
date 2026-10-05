@@ -39,12 +39,19 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 16 | Full chatbot polish (history, restart, export) | Hard #1 | ✅ |
 | 17 | LLM-as-a-judge evaluation of prompts | Hard #5 | ✅ |
 
+## Version 2.1 — improvements after handoff
+
+| # | Step | Issue | Status |
+|---|---|---|---|
+| 18 | Formal, consistent form of address in replies (`LANGUAGE_RULE`) | #22 | ✅ |
+| 19 | `combined` prompt (JSON + few-shot + persona), live before/after check, made the default | #21 | ✅ |
+
 ## Notes
 
 - Tests never call OpenRouter; the LLM client is mocked.
 - Live testing requires `OPENROUTER_API_KEY` in `.env` (user adds it).
 
-## Next up (handoff, 2026-10-03)
+## Next up (handoff, 2026-10-03; updated 2026-10-05)
 
 All required tasks, all in-scope optional tasks and the bonus target are done. Every task is a GitHub issue (#1–#20, all closed) with "What to build" and acceptance criteria, linked to its commits with `Refs #n` / `Closes #n` (history was rewritten on 2026-10-02 to add the links).
 
@@ -58,8 +65,8 @@ Done on 2026-10-02:
 ### What to do next
 
 1. **User:** rehearse the demo in the browser (`docs/presentation-guide.md`); check by hand that the retrieved JD passages expander shows under interview replies in developer mode (the scripted run couldn't see it inside chat messages).
-2. **Optional, recommended if time allows:** combine techniques — add the few-shot example and the persona to the `structured_json` prompt, then compare before/after live (≈ $0.02) and record it in `prompt-experiments.md`. Open an issue first.
-3. Optional, small: German replies mix informal "du" (refusal) and formal "Sie" (questions); tighten the language rule.
+2. ~~Combine techniques~~ — done 2026-10-05 (#21): new `combined` prompt, now the default; live check in `prompt-experiments.md`. Follow-up: a second, mid-quality few-shot example to calibrate its scores (it gave 5/10 where the others gave 4/10).
+3. ~~German "du" / "Sie" mix~~ — done 2026-10-05 (#22): formal-address rule in `LANGUAGE_RULE`, verified live.
 4. Optional: Easy #1 (AI critique of the solution) as cheap reflection evidence; Medium #5 (jailbreak results in Excel) is not in the scope list.
 5. Not recommended: LangChain (Hard #2), image generation (Medium #8), new domains.
 

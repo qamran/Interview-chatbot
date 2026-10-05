@@ -81,14 +81,15 @@ def test_analyse_jd_markdown_prompt():
     assert "response_format" not in request
 
 
-def test_analyse_jd_json_prompt_renders_markdown():
+@pytest.mark.parametrize("prompt_name", ["structured_json", "combined"])
+def test_analyse_jd_json_prompt_renders_markdown(prompt_name):
     payload = {
         "role_summary": "Build APIs", "seniority": "Senior", "key_skills": ["Python"],
         "focus_areas": [], "likely_technical_questions": [], "likely_behavioural_questions": [],
         "skill_gaps_to_prepare": [], "questions_to_ask_interviewer": [], "prep_strategy": ["Revise"],
     }
     client = fake_client(json.dumps(payload))
-    turn = analyse_jd(JD, PrepOptions(prompt_name="structured_json"), LLMSettings(), new_usage(), client=client)
+    turn = analyse_jd(JD, PrepOptions(prompt_name=prompt_name), LLMSettings(), new_usage(), client=client)
     assert turn.parsed == payload
     assert "### Role summary" in turn.display
     assert client.chat.completions.create.call_args.kwargs["response_format"]["type"] == "json_schema"

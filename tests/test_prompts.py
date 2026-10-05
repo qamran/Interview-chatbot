@@ -2,6 +2,7 @@ import pytest
 
 from src import config
 from src.prompts import (
+    DEFAULT_PROMPT,
     DIFFICULTY_GUIDES,
     DOMAIN_GUIDES,
     JUDGE_RUBRIC,
@@ -30,6 +31,30 @@ from src.security import GUARDRAIL_INSTRUCTIONS
 def test_at_least_five_distinct_techniques():
     techniques = {p.technique for p in SYSTEM_PROMPTS.values()}
     assert len(techniques) >= 5
+
+
+@pytest.mark.parametrize("domain", config.DOMAINS)
+def test_combined_prompt_stacks_example_persona_and_json(domain):
+    text = build_system_prompt("combined", domain)
+    example = DOMAIN_GUIDES[domain]["example"]
+    assert example["question"] in text and example["feedback"] in text
+    assert "You are Alex, a senior hiring manager" in text
+    assert "Respond ONLY with a JSON object" in text
+    # Free-text formatting would contradict the JSON-only rule.
+    assert "Markdown." not in text
+
+
+def test_combined_prompt_uses_the_json_schema_path():
+    assert SYSTEM_PROMPTS["combined"].uses_json
+    # Same JSON contract as structured_json, so the app renders both the same way.
+    json_rules = build_system_prompt("structured_json").split("## Output format")[1]
+    assert json_rules in build_system_prompt("combined")
+
+
+def test_default_prompt_is_combined_and_json():
+    # The user flow relies on JSON fields (score, finished, off_topic).
+    assert DEFAULT_PROMPT == "combined"
+    assert SYSTEM_PROMPTS[DEFAULT_PROMPT].uses_json
 
 
 def test_every_domain_has_a_guide():

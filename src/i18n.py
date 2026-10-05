@@ -262,6 +262,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "technique.chain_of_thought": {"en": "Chain-of-Thought", "de": "Chain-of-Thought", "fr": "Chaîne de raisonnement", "es": "Cadena de razonamiento", "ur": "چین آف تھاٹ", "ar": "سلسلة التفكير"},
     "technique.role_persona": {"en": "Role / persona prompting", "de": "Rollen-/Persona-Prompting", "fr": "Prompt par rôle / persona", "es": "Prompt de rol / persona", "ur": "کردار / پرسونا پرامپٹ", "ar": "أوامر الدور / الشخصية"},
     "technique.structured_json": {"en": "Structured output (JSON)", "de": "Strukturierte Ausgabe (JSON)", "fr": "Sortie structurée (JSON)", "es": "Salida estructurada (JSON)", "ur": "منظم آؤٹ پٹ (JSON)", "ar": "إخراج منظم (JSON)"},
+    "technique.combined": {"en": "Combined (JSON + few-shot + persona)", "de": "Kombiniert (JSON + Few-Shot + Persona)", "fr": "Combiné (JSON + few-shot + persona)", "es": "Combinado (JSON + few-shot + persona)", "ur": "مشترکہ (JSON + فیو شاٹ + پرسونا)", "ar": "مُركّب (JSON + أمثلة قليلة + شخصية)"},
     "technique_desc.zero_shot": {
         "en": "Plain task instructions with no examples; relies on the model's general knowledge.",
         "de": "Einfache Anweisungen ohne Beispiele; nutzt das Allgemeinwissen des Modells.",
@@ -300,7 +301,15 @@ STRINGS: dict[str, dict[str, str]] = {
         "fr": "Impose un schéma JSON strict pour que l'application affiche et réutilise la sortie de façon fiable.",
         "es": "Impone un esquema JSON estricto para que la app muestre y reutilice la salida de forma fiable.",
         "ur": "سخت JSON اسکیما لازم کرتا ہے تاکہ ایپ آؤٹ پٹ کو قابل اعتماد طریقے سے دکھا اور استعمال کر سکے۔",
-        "ar": "افتراضيًا، وصف الوظيفة الذي تم تحليله أعلاه.",
+        "ar": "يفرض مخطط JSON صارمًا حتى يتمكن التطبيق من عرض المخرجات وإعادة استخدامها بشكل موثوق.",
+    },
+    "technique_desc.combined": {
+        "en": "Combines the expert persona (realistic questions), a worked example (feedback depth and score calibration) and the strict JSON schema (reliable rendering).",
+        "de": "Kombiniert die Expertenrolle (realistische Fragen), ein ausgearbeitetes Beispiel (Tiefe des Feedbacks und Kalibrierung der Bewertung) und das strikte JSON-Schema (zuverlässige Darstellung).",
+        "fr": "Combine l'identité d'expert (questions réalistes), un exemple travaillé (profondeur des retours et calibrage des notes) et le schéma JSON strict (affichage fiable).",
+        "es": "Combina la identidad experta (preguntas realistas), un ejemplo resuelto (profundidad de los comentarios y calibración de la puntuación) y el esquema JSON estricto (visualización fiable).",
+        "ur": "ماہر کی شناخت (حقیقت پسندانہ سوالات)، ایک حل شدہ مثال (رائے کی گہرائی اور اسکور کی درستگی) اور سخت JSON اسکیما (قابل اعتماد ڈسپلے) کو یکجا کرتا ہے۔",
+        "ar": "يجمع بين هوية الخبير (أسئلة واقعية) ومثال محلول (عمق الملاحظات ومعايرة الدرجات) ومخطط JSON الصارم (عرض موثوق).",
     },
 
     # --- Prompt lab ---------------------------------------------------------

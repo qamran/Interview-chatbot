@@ -55,7 +55,7 @@ Same question and answer for every prompt, 2 runs each.
 
 - **Best technique for JD analysis:** **Structured output (JSON)**. It covers everything as well as the others, is the only one with consistent headings and no off-script chat, and it's the cheapest and fastest. Few-shot gives the richest content (cheat-sheet, STAR stories), but with unreliable formatting.
 - **Best technique for the interview:** **Few-shot** and **Role / persona** give the best coaching text; **Structured output** is the most reliable for the app (score and `finished` are fields).
-- **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** **`structured_json`** (switched from `role_persona` on 2026-10-01), because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability.
+- **Chosen default (`DEFAULT_PROMPT` in `src/prompts.py`) and why:** **`structured_json`** (switched from `role_persona` on 2026-10-01), because the app shows its output to users and needs consistent formatting and reliable fields more than the extra coaching text. A possible next step is to combine techniques: add the few-shot example and the persona to the JSON prompt, so it gets the coaching style without losing reliability. *Done on 2026-10-05: the `combined` prompt is now the default; see [Combining techniques live check](#combining-techniques-live-check-21-22).*
 - **Limits of this experiment:** one JD, one domain, one answer, 1–2 runs per prompt; quality scores are one reviewer's judgement. LLM-as-a-judge (Hard #5) scored 3 runs per prompt automatically; see the next section.
 
 ## LLM-as-a-judge (Hard #5)
@@ -102,7 +102,7 @@ R / D / S = relevance / depth / structure. Human scores are from the single-run 
 ### Conclusion
 
 - **Gemini 3.8 Flash is a usable judge.** It agrees with the human ranking on structure, explains its scores with concrete evidence, and costs about $0.003 per judgement (≈80% of the cost of the analysis itself). It is the configured `JUDGE_MODEL`.
-- **It supports the choice of `structured_json` as the default:** the only technique Gemini scored 5/5/5 on every run, and the cheapest and fastest.
+- **It supported the choice of `structured_json` as the default** (replaced by `combined` on 2026-10-05, see [Combining techniques live check](#combining-techniques-live-check-21-22)): the only technique Gemini scored 5/5/5 on every run, and the cheapest and fastest.
 - **A judge from another provider matters.** Same-provider judges (gpt-4o-mini, gpt-5-mini) rated everything as excellent, which fits self-preference and leniency bias.
 - **Limits:** one JD, one domain, 3 runs per technique; the judge is still milder than a human on formatting. Its scores are a fast, repeatable signal, not a replacement for reading the outputs.
 - **Possible improvements, not yet tested:**
@@ -233,13 +233,58 @@ We offer: hybrid work, learning budget, 30 days of holiday.
 
 1. **The fix works.** Every off-topic message got one polite sentence, no score and the same question again, and the progress counter didn't move. Before the fix, the same recipe request scored 2/10 and used up a question.
 2. **Real answers are still scored.** A short, weak but genuine answer got 4/10 with feedback and moved on to the next question.
-3. **It works in other languages.** The German refusal and the repeated question were in German. One small flaw: the refusal used the informal "du" and the question the formal "Sie". Fixed in #22 (formal-address line in `LANGUAGE_RULE`); live re-check pending.
+3. **It works in other languages.** The German refusal and the repeated question were in German. One small flaw: the refusal used the informal "du" and the question the formal "Sie". Fixed in #22 (formal-address line in `LANGUAGE_RULE`); the [live re-check](#combining-techniques-live-check-21-22) used "Sie" throughout.
 4. **It also catches answers to a different question.** The incident story given in reply to an API-design question was refused as "doesn't address the question". This was out of scope for #19, and it changes a known limitation: the coach now sends the candidate back to the question instead of scoring the mismatched answer. This was seen once only; a weak answer that only partly addresses the question could also be refused, which would be stricter than wanted.
 
 ### Conclusion
 
 - Off-topic refusal works reliably for clearly unrelated requests, at no extra cost (≈ $0.0009 per refusal).
 - The borderline between "weak answer" and "not an answer" is decided by the model. Watch it in use; if genuine answers get refused, add an example of a weak answer that must still be scored.
+
+## Combining techniques live check (#21, #22)
+
+**Question:** the Required #4 comparison found JSON best for reliability, and few-shot and persona best for coaching text. Does one prompt that stacks all three (`combined`) keep JSON's reliability and add the coaching quality? And (#22) does the formal-address rule stop German replies mixing "du" and "Sie"?
+
+**Method:** `structured_json` (before) vs `combined` (after), with everything else identical: the same JD, fixed JD analysis, injected first question and mid-quality answer as the [Required #4 setup](#setup), app defaults (`gpt-5-mini`, reasoning effort low, IT / Software, medium, neutral, English) and seed 42 (feedback run 2 used seed 43). Per prompt: 1 JD analysis scored by the LLM judge (`google/gemini-3.8-flash`, blind), and 2 feedback runs on the same answer. For #22: a German interview with `structured_json` (still the default during the run; the rule is in `LANGUAGE_RULE`, which every prompt shares): start, then the off-topic message "Schreib mir ein Gedicht über Katzen." (the #19 message that got an informal refusal). A standalone script called the service layer (`analyse_jd`, `judge_output`, `interview_turn`).
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-05 |
+| Cost | 10 calls, $0.0218 in total |
+
+### Results
+
+| | `structured_json` (before) | `combined` (after) |
+|---|---|---|
+| JD analysis: judge relevance / depth / structure | 5 / **4** / 5 | 5 / **5** / 5 |
+| Judge's depth reason | "the preparation strategy is somewhat broad" | "concrete, actionable technical details such as partitioning high-cardinality order data, idempotent webhooks, and Celery dead-letter queues" |
+| JD analysis: words / tokens / cost / seconds | 892 / 2,516 / $0.0030 / 14.8 | 783 / 2,509 / **$0.0026** / 11.7 |
+| Feedback score (run 1, run 2) | 4, 4 | 5, 5 |
+| Feedback: tokens / cost (mean) | 3,397 / $0.0019 | 3,631 / $0.0020 |
+| Improvements named | Context and impact, root cause, communication, prevention, metrics: correct but generic | The same, plus containment beyond the rollback (pause producers, drain the queue to a dead-letter queue, prevent duplicate processing) and *how* the cause was diagnosed (log messages, stack traces, alerts) |
+| Next question | Design an order pipeline for 2M orders/month: components, reliability, failure modes | The same, plus consistency across placing the order, reserving inventory and charging payment, idempotency and dead-lettering |
+| Stronger answer | STAR, invents numbers ("~70k orders/day", "MTTR reduced by 60%") | STAR, also invents numbers ("~25k orders/day", "~2 hours") |
+
+German check (#22), `structured_json`:
+
+| Turn | Text (shortened) | Informal forms | Formal forms |
+|---|---|---|---|
+| First question | "Beschreiben **Sie**, wie **Sie** in FastAPI einen REST-Endpunkt implementieren würden …" | none | 7 × "Sie" |
+| Off-topic refusal + repeated question | "Das ist nicht die Antwort auf die Interviewfrage; bitte beantworten **Sie** die technische Frage …" + the same question | none | 8 × "Sie" |
+
+### Findings
+
+1. **Stacking techniques worked.** `combined` kept everything JSON gave (identical layout, a real `score` field, no off-script chat, valid JSON on all 3 of its calls) and added what the persona and the example gave on their own in the Required #4 run: more concrete analysis (the judge's depth score went from 4 to 5) and deeper, more interviewer-like follow-up questions. It also cost less for the analysis: the prompt is 222 tokens longer, but the output was 229 tokens shorter and more focused. Feedback cost about the same (+4%).
+2. **The example is also a score anchor.** `combined` scored the answer 5/10 twice; `structured_json` gave it 4/10 twice, as did 9 of the 10 Required #4 runs. The few-shot example gives 4/10 to a one-line answer ("a database and a hash"). Our answer says more than that, so the model scored it higher *relative to the example*. Examples set the scale as well as the style. The difference is one point and the criticisms are the same, but scores are not exactly comparable with the single-technique prompts.
+3. **Not every few-shot habit carried over.** In the Required #4 run, few-shot was the only prompt whose stronger answer used placeholders ("about X orders") instead of invented numbers. `combined` invented numbers like the other prompts. The JSON field description ("A short model answer") and the persona probably outweigh the example here.
+4. **The formal-address rule works (#22).** The German refusal and the questions used "Sie" throughout, with no "du". In the #19 run, the same off-topic message got an informal refusal.
+
+### Conclusion
+
+- **`combined` is the new default** (`DEFAULT_PROMPT`, switched from `structured_json` on 2026-10-05): it is at least as good on every measure and better on depth and question quality, at the same cost, with the same reliability.
+- **Lesson:** single-technique comparisons show what each technique contributes; a production prompt combines the techniques that contribute different things (structure, style and expertise), and the combination still has to be measured, because an added part (here the example) can change more than intended (the score scale).
+- **Possible next step:** add a second example of a mid-quality answer scored 4/10, so the scale has two anchors, then re-run this check (≈ $0.01).
+- **Limits:** one JD, one domain, one answer, 2 feedback runs and 1 judged analysis per prompt; the quality comparison is one reviewer's reading plus one judge.
 
 ## Settings experiments (Easy #8)
 

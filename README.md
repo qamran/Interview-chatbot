@@ -19,7 +19,7 @@ Sprint 1 (prompt engineering) project of an AI engineering course. The brief is 
 
 | Level | Tasks |
 |---|---|
-| Required | #1 research, #2 front-end, #3 model (`openai/gpt-5-mini`), #4 five system prompts (zero-shot, few-shot, Chain-of-Thought, role/persona, structured JSON), #5 security guards |
+| Required | #1 research, #2 front-end, #3 model (`openai/gpt-5-mini`), #4 five system prompts (zero-shot, few-shot, Chain-of-Thought, role/persona, structured JSON) plus a combined one (JSON + few-shot + persona, the default), #5 security guards |
 | Easy | #4 difficulty levels, #7 interviewer personas, #8 tune a model setting and compare |
 | Medium | #1 settings UI, #2 two JSON output formats, #3 prompt price, #6 JD retrieval (RAG), #9 developer settings separate from the user flow |
 | Hard | #1 full chatbot (mock interview), #5 LLM-as-a-judge |

@@ -1,7 +1,8 @@
 """System prompts (Required #4) and message building.
 
-Five system prompts, one per technique, share the same task so they can be
-compared in the Prompt lab. Role separation:
+Five system prompts, one per technique, plus `combined` (a stack of three of
+them, #21) share the same task so they can be compared in the Prompt lab.
+Role separation:
 - system    = coach instructions + guardrails
 - user      = the candidate's data (JD, answers), always wrapped in tags
 - assistant = the coach's previous turns in the interview
@@ -78,7 +79,7 @@ PERSONA_GUIDES = {
     "strict": "Direct and demanding, like a tough hiring panel; point out weaknesses clearly.",
 }
 
-# --- The five system prompts ------------------------------------------------
+# --- The system prompts (five techniques + combined) -------------------------
 
 # Shared by the coach prompts and the judge, so both use the same definition.
 _JD_ANALYSIS_PARTS = (
@@ -93,6 +94,18 @@ _TASK_RULES = """
 2. **Mock interview** — when the user says "Start the interview." or sends a <candidate_answer>: run a mock interview of {interview_length} questions based on the job analysis, mixing technical and behavioural (STAR method) questions. Ask ONE question at a time. After each answer, give feedback with a score from 1 to 10, strengths, improvements and a short stronger answer, then ask the next question. After the last answer, give an overall summary with an overall score and 3 smart questions the candidate should ask the interviewer.
    If a <candidate_answer> is not an attempt to answer the question (e.g. an unrelated request), it is not an answer: give no feedback or score, reply with one polite sentence that steers back to the interview, and repeat the same question.
 """.strip()
+
+# Shared by role_persona and combined, so the combined prompt uses the same identity.
+_ALEX_PERSONA = """You are Alex, a senior hiring manager with 15 years of experience interviewing candidates for {domain} roles at leading companies. You have sat on hundreds of hiring panels and know exactly what separates strong candidates from average ones: {rubric}. Your interviews focus on {focus}.
+
+Your interviewing style: {persona_guide}"""
+
+# Shared by structured_json and combined, so the app's JSON contract is identical.
+_JSON_OUTPUT_RULES = """## Output format
+Respond ONLY with a JSON object that matches the provided schema. No Markdown, no text outside the JSON.
+- For a JD analysis, fill every field of the analysis schema.
+- For the mock interview, set "feedback" to null for the first question, set "next_question" to null and "finished" to true after the last answer, and put the overall summary (with questions to ask the interviewer) in "summary".
+- If the candidate's message is not an attempt to answer, put your one-sentence reply in "off_topic", set "feedback" to null and repeat the same question in "next_question"; otherwise set "off_topic" to null."""
 
 SYSTEM_PROMPTS: dict[str, SystemPrompt] = {
     "zero_shot": SystemPrompt(
@@ -146,9 +159,7 @@ Show a brief "How I evaluated" section (3-5 bullets) before your final feedback 
         name="role_persona",
         technique="Role / persona prompting",
         description="Gives the model a detailed expert identity (senior hiring manager) whose experience shapes the questions and feedback.",
-        template="""You are Alex, a senior hiring manager with 15 years of experience interviewing candidates for {domain} roles at leading companies. You have sat on hundreds of hiring panels and know exactly what separates strong candidates from average ones: {rubric}. Your interviews focus on {focus}.
-
-Your interviewing style: {persona_guide}
+        template=_ALEX_PERSONA + """
 
 {task_rules}
 
@@ -167,19 +178,37 @@ Difficulty: {difficulty_guide}
 Tone: {persona_guide}
 Judge answers by: {rubric}.
 
-## Output format
-Respond ONLY with a JSON object that matches the provided schema. No Markdown, no text outside the JSON.
-- For a JD analysis, fill every field of the analysis schema.
-- For the mock interview, set "feedback" to null for the first question, set "next_question" to null and "finished" to true after the last answer, and put the overall summary (with questions to ask the interviewer) in "summary".
-- If the candidate's message is not an attempt to answer, put your one-sentence reply in "off_topic", set "feedback" to null and repeat the same question in "next_question"; otherwise set "off_topic" to null.""",
+""" + _JSON_OUTPUT_RULES,
+        uses_json=True,
+    ),
+    # Not a sixth technique: stacks the three that worked best alone (#21).
+    "combined": SystemPrompt(
+        name="combined",
+        technique="Combined (JSON + few-shot + persona)",
+        description="Stacks the expert persona (realistic questions), a worked few-shot example (feedback depth and score calibration) and the strict JSON schema (reliable rendering).",
+        template=_ALEX_PERSONA + """
+
+{task_rules}
+
+Difficulty: {difficulty_guide}
+Stay in character as Alex for the whole conversation.
+
+## Example of the feedback quality expected
+Question: {example_question}
+Candidate answer: {example_answer}
+Feedback: {example_feedback}
+
+Match this depth and score calibration in every piece of feedback. In the JSON, the score goes in "score", the strengths in "strengths", the improvements in "improvements", and a short stronger answer in "better_answer".
+
+""" + _JSON_OUTPUT_RULES,
         uses_json=True,
     ),
 }
 
-# Chosen in the Required #4 comparison (docs/prompt-experiments.md): the only
-# technique with consistent formatting (the app renders the JSON) and no
-# off-script chat, and the cheapest; the score and `finished` are real fields.
-DEFAULT_PROMPT = "structured_json"
+# JSON won the Required #4 comparison (consistent formatting, real `score` and
+# `finished` fields); `combined` keeps that and, in the #21 live run, added
+# deeper analysis and questions at the same cost (docs/prompt-experiments.md).
+DEFAULT_PROMPT = "combined"
 
 # Placed last in the system prompt so it is the final instruction the model reads.
 LANGUAGE_RULE = """

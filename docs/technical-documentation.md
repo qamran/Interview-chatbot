@@ -21,7 +21,7 @@
         │
         ▼
  src/security.py ── check output (no system prompt / key leakage), record usage
- src/schemas.py  ── render JSON output as Markdown (structured_json prompt)
+ src/schemas.py  ── render JSON output as Markdown (JSON prompts: combined, structured_json)
         │
         ▼
  Streamlit UI ── render result / chat turn
@@ -169,13 +169,13 @@ The only module that imports `openai`. Tests: `tests/test_llm_client.py`.
 
 ### `src/prompts.py`
 
-Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD analysis + mock interview) so they can be compared fairly; only the technique differs.
+Tests: `tests/test_prompts.py`. All prompts share the same task rules (JD analysis + mock interview) so they can be compared fairly. The five single-technique prompts differ only in the technique; `combined` stacks three of them (#21). The persona text (`_ALEX_PERSONA`) and the JSON output rules (`_JSON_OUTPUT_RULES`) are shared constants, so `combined` uses exactly the same identity as `role_persona` and the same JSON contract as `structured_json`.
 
 | Function / object | Signature | Description |
 |---|---|---|
 | `SystemPrompt` | frozen dataclass: `name, technique, description, template, uses_json` | One system prompt; `template` has `{placeholders}`; `uses_json` means a JSON schema must be requested. |
-| `SYSTEM_PROMPTS` | `dict[str, SystemPrompt]` | `zero_shot`, `few_shot`, `chain_of_thought`, `role_persona`, `structured_json`. |
-| `DEFAULT_PROMPT` | `"structured_json"` | Prompt used in the user flow. Chosen in the Required #4 comparison: consistent formatting (the app renders the JSON), no off-script chat, cheapest; score and `finished` are real fields. |
+| `SYSTEM_PROMPTS` | `dict[str, SystemPrompt]` | One per technique: `zero_shot`, `few_shot`, `chain_of_thought`, `role_persona`, `structured_json`; plus `combined` (Alex persona + domain few-shot example mapped onto the JSON feedback fields + JSON output rules, `uses_json=True`), which is not a sixth technique but a stack of three (#21). |
+| `DEFAULT_PROMPT` | `"combined"` | Prompt used in the user flow. JSON won the Required #4 comparison (consistent formatting, no off-script chat, real `score` / `finished` / `off_topic` fields, which the user flow relies on); `combined` keeps that and, in the #21 live check, added deeper analysis and questions at the same cost. Was `structured_json` until 2026-10-05. |
 | `DOMAIN_GUIDES` | `dict[str, dict]` | Per domain: `focus`, `rubric`, and a few-shot `example` (question, weak answer, feedback). Adding a domain = adding an entry here + to `config.DOMAINS`. |
 | `DIFFICULTY_GUIDES` / `PERSONA_GUIDES` | `dict[str, str]` | Instructions inserted for difficulty and interviewer tone. |
 | `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; address the candidate formally and consistently (German "Sie", French "vous", Spanish "usted"); JSON keys and `technical`/`behavioural` stay English. |
@@ -245,7 +245,7 @@ Medium #3. Prices come from the public OpenRouter models endpoint (no API key, n
 
 ### `src/schemas.py`
 
-Strict JSON schemas (all fields required, `additionalProperties: false`, optional values nullable), used when the `structured_json` prompt is selected, and always for the judge. Tests: `tests/test_prompts.py`.
+Strict JSON schemas (all fields required, `additionalProperties: false`, optional values nullable), used when a JSON prompt (`structured_json` or `combined`) is selected, and always for the judge. Tests: `tests/test_prompts.py`.
 
 | Object | Description |
 |---|---|
@@ -294,7 +294,7 @@ Constants only, no logic. See **Configuration** below.
 | `JUDGE_ONLY_MODELS` | `google/gemini-3.8-flash` | Models allowed for judge calls only (`judge_output` passes `ALLOWED_MODELS + JUDGE_ONLY_MODELS` to `generate`). `ALLOWED_MODELS` and the sidebar are unchanged. |
 | `JUDGE_REASONING_EFFORT` / `JUDGE_TEMPERATURE` / `JUDGE_MAX_TOKENS` | `low` / `0.0` / `4000` | Fixed judge settings, independent of the developer's sidebar settings. Gemini 3.8 Flash supports both reasoning and temperature: low effort like the app default, temperature 0 for consistency. |
 | `JUDGE_CRITERIA` / `JUDGE_SCORES` | relevance, depth, structure / 1–5 | Judge criteria (match the columns in `docs/prompt-experiments.md`) and valid scores (checked in `judge_scores()`, not a schema enum). |
-| `LAB_MAX_RUNS` | `5` | Max Prompt lab runs per option (5 prompts × 5 runs × 2 calls = 50, under `MAX_REQUESTS_PER_SESSION`). |
+| `LAB_MAX_RUNS` | `4` | Max Prompt lab runs per option (6 prompts × 4 runs × 2 calls = 48, under `MAX_REQUESTS_PER_SESSION`). |
 | `MAX_JUDGED_CHARS` | `30000` | Max length of an analysis sent to the judge (a high-effort analysis can exceed 14,000 characters). |
 | `LANGUAGES` / `DEFAULT_LANGUAGE` | `en, de, fr, es, ur, ar` → English names / `en` | Supported languages; the English name is used in the prompt's language rule. |
 | `LANGUAGE_LABELS` | English, Deutsch, Français, Español, اردو, العربية | Native names shown in the selector. |
@@ -316,7 +316,7 @@ Initialised in `src/ui.py::init_state()`.
 |---|---|---|
 | `language` | `str` | Selected language code (global selector); default `en`. |
 | `domain` | `str` | Selected field (Home). |
-| `prompt_name` | `str` | Selected system prompt (developer sidebar); default `structured_json`. |
+| `prompt_name` | `str` | Selected system prompt (developer sidebar); default `DEFAULT_PROMPT` (`combined`). |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral`. Set by the difficulty / persona controls in the interview section before it starts. |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
@@ -381,6 +381,8 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #21 (part 2): live check recorded in `prompt-experiments.md` (also the #22 German re-check); **`DEFAULT_PROMPT` switched from `structured_json` to `combined`**; test `test_default_prompt_is_combined_and_json`. 495 tests. |
+| 2026-10-05 | #21 (part 1, offline): new `combined` prompt in `SYSTEM_PROMPTS` (persona + few-shot + JSON); shared `_ALEX_PERSONA` and `_JSON_OUTPUT_RULES` (the five existing prompts are byte-identical); i18n `technique.combined`, `technique_desc.combined`; fixed the Arabic `technique_desc.structured_json` (it held an unrelated sentence); `LAB_MAX_RUNS` 5 → 4 so a maximum Prompt lab run still fits the session cap. `DEFAULT_PROMPT` unchanged until the live comparison. 494 tests. |
 | 2026-10-05 | #22: `LANGUAGE_RULE` requires one consistent, formal form of address (German "Sie", French "vous", Spanish "usted"), including refusals; placed before the JSON-keys line so that line stays last. Test `test_language_rule_requires_one_formal_form_of_address`. 466 tests. |
 | 2026-10-02 | #20: `README.md` and `docs/presentation-guide.md` (demo script, talking points per evaluation criterion, likely questions); project doc judge model corrected to `google/gemini-3.8-flash`. No code changes. |
 | 2026-10-02 | #19: off-topic messages in the mock interview are politely refused. `INTERVIEW_TURN_SCHEMA` gains `off_topic {reply} \| null` (before `feedback`); interview task rules and the structured-JSON output rules say how to handle them; `interview_turn_to_markdown` shows no score for them; `interview_turn` marks the user item `off_topic`; `answers_given` skips it. Live check in `prompt-experiments.md`. 465 tests. |
