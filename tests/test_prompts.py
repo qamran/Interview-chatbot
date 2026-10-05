@@ -178,6 +178,13 @@ def test_judge_system_prompt_order_and_language():
     )
 
 
+def test_language_rule_requires_one_formal_form_of_address():
+    # Without it, German replies mixed "du" (refusal) and "Sie" (questions).
+    for system in (build_system_prompt(language="de"), build_judge_system_prompt(language="de")):
+        assert "formally and consistently" in system
+        assert '"Sie"' in system
+
+
 def test_judge_checks_the_same_parts_the_coach_is_asked_for():
     coach = build_system_prompt()
     judge = build_judge_system_prompt()

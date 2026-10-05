@@ -233,7 +233,7 @@ We offer: hybrid work, learning budget, 30 days of holiday.
 
 1. **The fix works.** Every off-topic message got one polite sentence, no score and the same question again, and the progress counter didn't move. Before the fix, the same recipe request scored 2/10 and used up a question.
 2. **Real answers are still scored.** A short, weak but genuine answer got 4/10 with feedback and moved on to the next question.
-3. **It works in other languages.** The German refusal and the repeated question were in German. One small flaw: the refusal used the informal "du" and the question the formal "Sie".
+3. **It works in other languages.** The German refusal and the repeated question were in German. One small flaw: the refusal used the informal "du" and the question the formal "Sie". Fixed in #22 (formal-address line in `LANGUAGE_RULE`); live re-check pending.
 4. **It also catches answers to a different question.** The incident story given in reply to an API-design question was refused as "doesn't address the question". This was out of scope for #19, and it changes a known limitation: the coach now sends the candidate back to the question instead of scoring the mismatched answer. This was seen once only; a weak answer that only partly addresses the question could also be refused, which would be stricter than wanted.
 
 ### Conclusion

@@ -3,7 +3,7 @@
 > Keep this document current. When a file, public function, setting or dependency is added, changed or removed, update the matching section in the same change.
 > Items marked *(Planned)* are designed but not implemented yet; remove the marker when implemented.
 
-**Last updated:** 2026-10-02
+**Last updated:** 2026-10-05
 
 ## 1. Architecture
 
@@ -178,7 +178,7 @@ Tests: `tests/test_prompts.py`. All five prompts share the same task rules (JD a
 | `DEFAULT_PROMPT` | `"structured_json"` | Prompt used in the user flow. Chosen in the Required #4 comparison: consistent formatting (the app renders the JSON), no off-script chat, cheapest; score and `finished` are real fields. |
 | `DOMAIN_GUIDES` | `dict[str, dict]` | Per domain: `focus`, `rubric`, and a few-shot `example` (question, weak answer, feedback). Adding a domain = adding an entry here + to `config.DOMAINS`. |
 | `DIFFICULTY_GUIDES` / `PERSONA_GUIDES` | `dict[str, str]` | Instructions inserted for difficulty and interviewer tone. |
-| `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; JSON keys and `technical`/`behavioural` stay English. |
+| `LANGUAGE_RULE` | `str` | Appended last to every system prompt: respond in the selected language even if the JD/answers are in another one; examples are English for illustration; address the candidate formally and consistently (German "Sie", French "vous", Spanish "usted"); JSON keys and `technical`/`behavioural` stay English. |
 | `INTERVIEW_LENGTH` | `6` | Questions per mock interview. |
 | `START_INTERVIEW_MESSAGE` | `"Start the interview."` | Hidden first user message that starts the interview. |
 | `build_system_prompt` | `build_system_prompt(prompt_name, domain, difficulty, persona, language, context=None) -> str` | Template, then optional `context` (e.g. the JD analysis), then `GUARDRAIL_INSTRUCTIONS`, then `LANGUAGE_RULE` — the language rule is always the last thing the model reads. |
@@ -381,6 +381,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #22: `LANGUAGE_RULE` requires one consistent, formal form of address (German "Sie", French "vous", Spanish "usted"), including refusals; placed before the JSON-keys line so that line stays last. Test `test_language_rule_requires_one_formal_form_of_address`. 466 tests. |
 | 2026-10-02 | #20: `README.md` and `docs/presentation-guide.md` (demo script, talking points per evaluation criterion, likely questions); project doc judge model corrected to `google/gemini-3.8-flash`. No code changes. |
 | 2026-10-02 | #19: off-topic messages in the mock interview are politely refused. `INTERVIEW_TURN_SCHEMA` gains `off_topic {reply} \| null` (before `feedback`); interview task rules and the structured-JSON output rules say how to handle them; `interview_turn_to_markdown` shows no score for them; `interview_turn` marks the user item `off_topic`; `answers_given` skips it. Live check in `prompt-experiments.md`. 465 tests. |
 | 2026-10-02 | End-to-end live smoke test recorded in `prompt-experiments.md`; off-topic limitation documented; no code changes. 456 tests. |

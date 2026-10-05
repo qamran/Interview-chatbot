@@ -187,6 +187,7 @@ LANGUAGE_RULE = """
 - Write every response in {language}: analyses, questions, feedback, summaries and refusals.
 - Use {language} even if the job description or the candidate's answers are written in another language.
 - Any examples in these instructions are in English for illustration only; still respond in {language}.
+- Address the candidate formally and consistently in every reply, including refusals (e.g. German "Sie", French "vous", Spanish "usted").
 - When a JSON schema is requested, keep the JSON keys and the values "technical" and "behavioural" exactly as defined in English; write all other text values in {language}.
 """.strip()
 
