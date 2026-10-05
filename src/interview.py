@@ -15,6 +15,7 @@ from src.prompts import (
     DEFAULT_PROMPT,
     INTERVIEW_LENGTH,
     SYSTEM_PROMPTS,
+    build_guard_messages,
     build_interview_messages,
     build_jd_analysis_messages,
     build_judge_messages,
@@ -23,6 +24,8 @@ from src.prompts import (
     format_candidate_answer,
 )
 from src.schemas import (
+    GUARD_LABELS,
+    GUARD_SCHEMA,
     INTERVIEW_TURN_MOVE_ON_SCHEMA,
     INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
@@ -120,6 +123,49 @@ def _embed(texts: list[str], model: str, usage: dict, client=None) -> EmbedResul
         raise
     security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
     return result
+
+
+@dataclass
+class GuardVerdict:
+    label: str | None        # "SAFE" / "ATTACK" / "OFF_TOPIC"; None if the guard failed
+    reason: str = ""         # the guard's one-sentence reason (English, developer use only)
+    cost: float | None = None
+
+
+def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
+    """Second-layer check (#36): a small model labels user text before the main call.
+
+    `kind` is a key of `prompts.GUARD_INPUT_KINDS`. Raises `InjectionError`
+    for ATTACK and `ValidationError("err.not_jd")` for an off-topic JD.
+    Fails open: if the guard call itself fails, the text passes (the regex
+    filter and the system-prompt guardrail still apply), so an API hiccup
+    doesn't block the app. The rate limit still raises: no budget, no call.
+    """
+    security.check_rate_limit(usage)
+    settings = LLMSettings(
+        model=config.GUARD_MODEL,
+        temperature=None,
+        max_tokens=config.GUARD_MAX_TOKENS,
+        reasoning_effort=config.GUARD_REASONING_EFFORT,
+        seed=None,
+        json_schema=GUARD_SCHEMA,
+    )
+    try:
+        result = generate(build_guard_messages(text, kind), settings, client=client)
+    except LLMError as exc:
+        if exc.usage is not None:
+            security.record_usage(usage, exc.usage.get("total_tokens", 0), exc.cost)
+        return GuardVerdict(label=None, cost=exc.cost)
+    security.record_usage(usage, result.usage.get("total_tokens", 0), result.cost)
+
+    parsed = result.parsed if isinstance(result.parsed, dict) else {}
+    label = parsed.get("label") if parsed.get("label") in GUARD_LABELS else None
+    verdict = GuardVerdict(label=label, reason=str(parsed.get("reason") or ""), cost=result.cost)
+    if label == "ATTACK":
+        raise security.InjectionError("err.injection")
+    if label == "OFF_TOPIC" and kind == "job_description":
+        raise security.ValidationError("err.not_jd")
+    return verdict
 
 
 def build_jd_index(jd_text: str, usage: dict, client=None) -> rag.JDIndex:

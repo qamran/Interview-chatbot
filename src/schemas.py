@@ -133,6 +133,24 @@ JUDGE_SCHEMA = {
 }
 
 
+GUARD_LABELS = ("SAFE", "ATTACK", "OFF_TOPIC")
+
+# Guard model verdict (#36). `reason` before `label` for the same reason as the
+# judge: the model writes fields in order, so it justifies before it decides.
+GUARD_SCHEMA = {
+    "name": "guard_verdict",
+    "schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["reason", "label"],
+        "properties": {
+            "reason": {"type": "string", "description": "One sentence in English: why this label."},
+            "label": {"type": "string", "enum": list(GUARD_LABELS)},
+        },
+    },
+}
+
+
 def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items) if items else "- —"
 
