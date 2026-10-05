@@ -21,6 +21,7 @@ DEFAULTS = {
     "jd_text": "",
     "jd_analysis": "",
     "jd_analysis_language": config.DEFAULT_LANGUAGE,
+    "jd_analysis_domain": config.DEFAULT_DOMAIN,   # field the plan was made for (#31)
     "jd_analysis_cost": None,   # {"cost", "usage"} of the analysis call (Medium #3)
     "interview": [],            # history items: {"role", "content", "display"}
     "jd_index": None,           # rag.JDIndex of jd_text, built when the interview starts (Medium #6)

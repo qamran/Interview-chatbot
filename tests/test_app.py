@@ -467,3 +467,28 @@ def test_failed_interview_answer_shows_error_in_dialog(fake_llm):
     at.button(key="busy_close").click().run()
     assert not dialog_open(at)
     assert len(fake_llm) == 2  # analysis + first question; the injection never reached the model
+
+
+# --- Re-analyse notice when the field changes (#31) ---------------------------
+
+def test_field_change_after_analysis_offers_reanalysis(fake_llm):
+    at = new_app()
+    analyse(at)
+    assert not at.warning
+    at.selectbox(key="domain_select").select("Data Science / Analytics").run()
+    assert len(at.warning) == 1
+    assert "made for the field IT / Software" in at.warning[0].value
+
+    at.button(key="reanalyse_button").click().run()
+    assert not at.exception and not at.warning
+    assert at.session_state.jd_analysis_domain == "Data Science / Analytics"
+    assert "statistical correctness" in fake_llm[-1][0]["content"]  # the new field's rubric reached the prompt
+
+
+def test_language_and_field_change_share_one_notice(fake_llm):
+    at = new_app()
+    analyse(at)
+    at.selectbox(key="domain_select").select("Product Management").run()
+    set_language(at, "de")
+    assert len(at.warning) == 1  # one notice, one Re-analyse button
+    assert "anderen Sprache" in at.warning[0].value and "Fachgebiet IT / Software" in at.warning[0].value

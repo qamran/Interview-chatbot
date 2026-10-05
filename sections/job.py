@@ -4,7 +4,8 @@ from src import config
 from src.interview import analyse_jd, prepare_jd
 from src.jd_loader import load_jd_file
 from src.ui import (
-    cost_caption, current_options, error_text, handle_errors, label_func, locked_section, reset_interview, run_blocking, section, tr,
+    cost_caption, current_options, domain_label, error_text, handle_errors, label_func, locked_section,
+    reset_interview, run_blocking, section, tr,
 )
 
 
@@ -27,6 +28,7 @@ def _run_analysis(text: str) -> None:
         st.session_state.jd_text = text
         st.session_state.jd_analysis = turn.display
         st.session_state.jd_analysis_language = st.session_state.language
+        st.session_state.jd_analysis_domain = st.session_state.domain
         st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage}
         reset_interview()
         st.session_state.show_plan = True
@@ -89,9 +91,15 @@ def render() -> None:
         locked_section(tr("analyse.plan"), tr("analyse.plan_locked"))
         return
 
+    # The plan was made for another language or field: offer one re-analysis for both.
+    notices = []
     if st.session_state.jd_analysis_language != st.session_state.language:
+        notices.append(tr("analyse.stale"))
+    if st.session_state.jd_analysis_domain != st.session_state.domain:
+        notices.append(tr("analyse.stale_field", field=domain_label(st.session_state.jd_analysis_domain)))
+    if notices:
         with st.container(horizontal=True, vertical_alignment="center"):
-            st.warning(tr("analyse.stale"), icon=":material/translate:")
+            st.warning(" ".join(notices), icon=":material/refresh:")
             if st.button(tr("analyse.reanalyse"), icon=":material/refresh:", key="reanalyse_button"):
                 _run_analysis(st.session_state.jd_text)
 

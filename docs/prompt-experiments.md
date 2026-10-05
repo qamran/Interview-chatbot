@@ -325,6 +325,40 @@ German check (#22), `structured_json`:
 - **Not tested:** a short or vague JD, where the field would have to fill more gaps, and other field pairs (e.g. Product Management vs a software JD). The field may matter more there.
 - **Limits:** one JD, one field pair, one answer, 2 feedback runs per condition; keyword counts are a rough measure of slant, checked by reading both plans.
 
+## Field check with a short, vague JD (#32)
+
+**Question:** with a clear JD the wrong field barely mattered ([#30](#field--job-description-mismatch-live-check-30)), because the JD carried the role. Does the field matter more when the JD says little?
+
+**Method:** identical to #30 (same script, fixed question and answer, `combined` prompt, seed 42, field IT / Software vs Data Science / Analytics), except the JD: a **317-character** posting, "Analyst, Growth team", that asks for "curiosity, problem solving, good communication skills and some experience with data", with no tools, methods or responsibilities.
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-05 |
+| Cost | 8 calls, $0.0133 in total |
+
+### Results
+
+| | Mismatch (IT / Software) | Match (Data Science) | #30 clear JD (both fields) |
+|---|---|---|---|
+| Analysis: words / cost | 638 / $0.0022 | 773 / $0.0027 | 911 / 796 words |
+| Analysis: software / data terms | 0 / 36 | 1 / 39 | 2 / 82 and 2 / 74 |
+| Role read from the JD | Product / growth analyst, junior to mid | Product / growth analyst, junior / entry | Data Scientist, mid |
+| First interview question | SQL: weekly retention cohorts | SQL: signup → first purchase conversion by channel | A/B-test design |
+| **Feedback score (run 1, run 2)** | **7, 7** | **8, 8** | 7, 7 and 7, 7 |
+| Next question after the answer | Behavioural (STAR): using data to influence a product decision | The same | Technical / behavioural |
+
+### Findings
+
+1. **Even a vague JD carried the role.** "Analyst" and "experience with data" were enough: both plans were about product and growth analytics, with no software slant (0 and 1 software terms). The model filled the gaps from the job title, not from the field.
+2. **The scores are the first measurable field effect.** The matching field scored the same answer **8/10 twice**; the wrong field **7/10 twice**. With the clear JD, both fields gave 7. One point, consistent across both runs: when the JD gives little to judge against, the field's rubric ("statistical correctness, … business impact") has more weight, and it fits a statistics answer better than the software rubric does.
+3. **The wrong field made the plan shorter, not more software-like** (638 vs 773 words); the criticisms were the same (MDE, randomisation, peeking and multiple testing).
+
+### Conclusion
+
+- **The field mostly affects scoring, and only when the JD is thin.** For the plan and the questions, the JD (even its title) dominates. A wrong field can cost about a point on the score of a good answer.
+- **Mismatch detection (option B) is still not worth building**, but the field is worth getting right, so the re-analyse notice on a field change (#31) is a sensible safeguard.
+- **Limits:** one vague JD that still pointed at a data role, one field pair, 2 feedback runs per condition. A JD with no role signal at all (e.g. "join our growth team") was not tested.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort

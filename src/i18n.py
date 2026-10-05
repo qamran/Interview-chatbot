@@ -102,6 +102,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "ur": "یہ منصوبہ کسی اور زبان میں بنایا گیا تھا۔ منتخب زبان میں حاصل کرنے کے لیے دوبارہ تجزیہ کریں۔",
         "ar": "أُنشئت هذه الخطة بلغة أخرى. أعد التحليل للحصول عليها باللغة المحددة.",
     },
+    "analyse.stale_field": {
+        "en": "This plan was made for the field {field}. Re-analyse to tailor it to the selected field.",
+        "de": "Dieser Plan wurde für das Fachgebiet {field} erstellt. Analysieren Sie erneut, um ihn auf das gewählte Fachgebiet abzustimmen.",
+        "fr": "Ce plan a été créé pour le domaine {field}. Relancez l'analyse pour l'adapter au domaine sélectionné.",
+        "es": "Este plan se creó para el área {field}. Vuelva a analizar para adaptarlo al área seleccionada.",
+        "ur": "یہ منصوبہ {field} شعبے کے لیے بنایا گیا تھا۔ منتخب شعبے کے مطابق بنانے کے لیے دوبارہ تجزیہ کریں۔",
+        "ar": "أُعدّت هذه الخطة لمجال {field}. أعد التحليل لتكييفها مع المجال المحدد.",
+    },
     "analyse.reanalyse": {"en": "Re-analyse", "de": "Erneut analysieren", "fr": "Relancer l'analyse", "es": "Volver a analizar", "ur": "دوبارہ تجزیہ کریں", "ar": "أعد التحليل"},
     "analyse.plan": {"en": "3. Your preparation plan", "de": "3. Ihr Vorbereitungsplan", "fr": "3. Votre plan de préparation", "es": "3. Su plan de preparación", "ur": "3. آپ کا تیاری کا منصوبہ", "ar": "3. خطة التحضير الخاصة بك"},
 

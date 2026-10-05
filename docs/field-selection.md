@@ -2,7 +2,7 @@
 
 > Tracks what the **"1. Choose your field"** setting does, and what happens when it doesn't match the job description. Update this file as experiments run and decisions are made (issue [#29](https://github.com/qamran/sprint1_project/issues/29)).
 >
-> **Status:** 🟨 Mismatch measured (option A, #30); options B and C decided below · **Last updated:** 2026-10-05
+> **Status:** ✅ Measured with a clear JD (#30) and a vague JD (#32); field-change notice built (#31); mismatch detection dropped · **Last updated:** 2026-10-05
 
 ## Question log
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 2026-10-05 | What role does the "Choose your field" selection play? | It picks a domain profile that is put into the system prompt: the coach's framing, the topics to focus on, the rubric answers are scored on and the few-shot example. See [How the field works](#how-the-field-works). | ✅ Answered from the code |
 | 2026-10-05 | What happens if the field doesn't match the job description? | Nothing stops it and there is no warning. **Measured:** with a clear JD, almost nothing changes. The plan, the questions and the scores follow the JD; only small traces of the wrong field remain. See [Field vs job description mismatch](#field-vs-job-description-mismatch). | ✅ Measured (#30), for a clear JD |
+| 2026-10-05 | Does the field matter more when the JD is short and vague? | Only for the **scores**: the matching field gave 8/10 twice, the wrong one 7/10 twice. The plan and the questions still followed the JD, whose title ("Analyst") was enough. See [Measured with a vague JD](#measured-with-a-vague-jd). | ✅ Measured (#32) |
 
 ## How the field works
 
@@ -85,11 +86,23 @@ Data Scientist JD, field **IT / Software** vs **Data Science / Analytics**, defa
 | Interview scores | Judged on the wrong rubric | ❌ No difference: 7/10 in all four runs, with the same criticisms (MDE, randomisation, stopping rules, multiple testing) |
 | Interview flow | — | Differed once: the matching field moved on to a behavioural STAR question, the mismatch asked another technical one |
 
-**Why:** the JD is long and concrete, while the field is a short frame, so the JD carries the role. **Not tested:** a short or vague JD, where the field has more gaps to fill, and other field pairs.
+**Why:** the JD is long and concrete, while the field is a short frame, so the JD carries the role.
+
+### Measured with a vague JD
+
+A 317-character "Analyst, Growth team" posting with no tools, methods or responsibilities ([live check #32](prompt-experiments.md#field-check-with-a-short-vague-jd-32), 8 calls, $0.0133):
+
+| Part of the app | Wrong field (IT / Software) | Right field (Data Science) |
+|---|---|---|
+| JD analysis | Product / growth analyst plan, no software slant, 638 words | The same kind of plan, 773 words |
+| First question | SQL (retention cohorts) | SQL (conversion by channel) |
+| **Score for the same answer** | **7, 7** | **8, 8** |
+
+**Takeaway:** the field mostly matters for **scoring**, and only when the JD gives little to judge against; even then the job title steers the plan and the questions. **Not tested:** a JD with no role signal at all, and other field pairs.
 
 ## Related gap: changing the field after an analysis
 
-✅ **Confirmed in the code.** If the field changes after an analysis, `sections/field.py` resets the interview but **keeps the plan** made for the old field. The interview then runs with the new field while the plan on the page was written for the old one. Unlike a language change, which shows "Re-analyse to get it in the selected language", there is no notice. Recorded in the [known limitations](project-documentation.md#9-known-limitations-and-risks).
+✅ **Fixed (#31).** If the field changes after an analysis, `sections/field.py` resets the interview but keeps the plan made for the old field. The app now remembers that field (`jd_analysis_domain`) and shows "This plan was made for the field IT / Software. Re-analyse to tailor it to the selected field." with the **Re-analyse** button, like the language notice. If both the language and the field changed, one notice covers both.
 
 ## Options
 
@@ -97,16 +110,17 @@ Data Scientist JD, field **IT / Software** vs **Data Science / Analytics**, defa
 |---|---|---|---|
 | **A. Measure it** | One live run: a Data Science JD, analysed and interviewed with **IT / Software** and with **Data Science**, on the same fixed answer; compare the plan, the questions and the scores. Recorded in [prompt-experiments.md](prompt-experiments.md#field--job-description-mismatch-live-check-30) | 8 calls, $0.0146 | ✅ Done (#30): little effect for a clear JD |
 | B. Detect a mismatch | Add `detected_field` to the JD analysis JSON (`JD_ANALYSIS_SCHEMA`); if it differs from the selection, show "This job looks like Data Science. Switch field?" | Small; no extra API call (part of the same analysis) | ✖ Not worth it: a mismatch barely changes the coaching for a clear JD |
-| C. Re-analyse notice on field change | Like the language notice: "This plan was made for another field. Re-analyse?" | Small, offline | ⬜ Optional: a consistency fix, low impact now that a mismatch is shown to matter little |
-| D. Leave it and document it | Known limitation only | None | 🟨 Done for the field-change gap |
+| C. Re-analyse notice on field change | Like the language notice: "This plan was made for another field. Re-analyse?" | Small, offline | ✅ Done (#31) |
+| D. Leave it and document it | Known limitation only | None | — (the gap is fixed by C) |
 
-**Recommendation after A:** don't build B. C is optional polish (consistency with the language notice), not a fix for bad coaching. A second check with a short or vague JD would show whether the field matters more when the JD says little.
+**Decision:** B is not built: a mismatch barely changes the plan or the questions, and the score effect (about a point, with a thin JD) doesn't justify an automatic check. C is built (#31), so a changed field always leads to a matching plan.
 
 ## Next steps
 
 1. ~~Run option A~~: done (#30).
-2. Optional: option C (re-analyse notice on field change).
-3. Optional: repeat A with a short, vague JD (≈ $0.015).
+2. ~~Option C~~: done (#31).
+3. ~~Repeat A with a short, vague JD~~: done (#32).
+4. Optional: a JD with no role signal at all, or another field pair (≈ $0.015 each).
 
 ## Change log
 
@@ -114,3 +128,4 @@ Data Scientist JD, field **IT / Software** vs **Data Science / Analytics**, defa
 |---|---|
 | 2026-10-05 | Created: question log, how the field works, mismatch hypothesis, field-change gap, options A–D (#29). |
 | 2026-10-05 | Option A measured (#30): the hypothesis was mostly wrong; for a clear JD the field barely matters. B dropped, C optional. |
+| 2026-10-05 | Vague-JD check (#32): the field affects only the score (8 vs 7). Field-change notice built (#31). |
