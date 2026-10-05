@@ -170,6 +170,7 @@ uv run pytest
 - Whether a message is "not an answer" is decided by the model. In the live check, an answer to a different question was also refused (sent back to the question, no score); a weak answer that only partly addresses the question could be refused too.
 - The default `combined` prompt scores about one point more leniently than the single-technique prompts on the same answer (5/10 vs 4/10 in the #21 check): its few-shot example is a very weak answer scored 4/10, and the model scores relative to it.
 - If an interview reply fails (e.g. a timeout), the dialog shows the error; after **Close** the typed answer is gone and has to be sent again. The Prompt lab doesn't use the blocking dialog yet, so a click during a comparison still cancels it.
+- The field isn't checked against the job description: a mismatching field gives no warning, and the interview is then scored on the wrong field's rubric (expected, not yet measured). Changing the field after an analysis keeps the plan made for the old field, with no re-analyse notice. Tracked in [field-selection.md](field-selection.md).
 - A plan generated before a language switch stays in its original language until **Re-analyse** is clicked (one paid call).
 
 ## 10. Future improvements

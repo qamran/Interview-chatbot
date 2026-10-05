@@ -71,7 +71,8 @@ sprint1_project/
 │   ├── dev-plan.md
 │   ├── prompt-experiments.md
 │   ├── presentation-guide.md   # demo script + talking points per grading criterion
-│   └── requirements-map.md     # per task: where implemented, documented, proven
+│   ├── requirements-map.md     # per task: where implemented, documented, proven
+│   └── field-selection.md      # investigation: the field setting vs the job description
 ├── .claude/skills/
 ├── .env.example
 ├── README.md               # repo landing page: features, tasks, setup, doc links
@@ -391,6 +392,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #29: new `docs/field-selection.md` tracking what the field setting contributes to each prompt, the expected effect of a field / JD mismatch (hypothesis, not measured), the field-change gap (plan kept, no notice) and options A–D; the gap added to the known limitations. No code changes. |
 | 2026-10-05 | #27: German and Spanish UI strings rewritten in the formal register (35 German, 36 Spanish, incl. errors, the Prompt lab and the transcript's "you" label), so the UI addresses the user like the AI does; meaning and placeholders unchanged. New test `test_ui_text_uses_the_formal_form_of_address`. 509 tests. |
 | 2026-10-05 | #28: new `docs/requirements-map.md`: for Required #1–#5, the 10 optional tasks in scope and the main features, where each is implemented, documented, proven (live evidence), tested and demoed; plus the optional tasks not done. Linked from README and the project doc's tracker. No code changes. |
 | 2026-10-05 | #25: sections 3 and 4 show `ui.locked_section()` placeholders until a JD is analysed; Prompt lab renumbered **5** (still developer only); i18n `analyse.plan_locked`, `section.prompt_lab` renumbered. Section links (a sidebar list, then a sticky top bar, #26) were built and removed again before release. Tests for the placeholders and unlocking. 507 tests. |
