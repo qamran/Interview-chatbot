@@ -1,12 +1,11 @@
 import streamlit as st
 
 from src import config
-from src.ui import label_func, reset_interview, tr
+from src.ui import label_func, reset_interview, section, tr
 
 
 def render() -> None:
-    with st.container(border=True):
-        st.subheader(tr("home.choose_field"), anchor=False)
+    with section(tr("home.choose_field"), "section_field"):
         domain = st.selectbox(
             tr("home.field"),
             config.DOMAINS,

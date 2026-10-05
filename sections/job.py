@@ -1,24 +1,42 @@
 import streamlit as st
 
 from src import config
-from src.interview import analyse_jd
+from src.interview import analyse_jd, prepare_jd
 from src.jd_loader import load_jd_file
-from src.ui import cost_caption, current_options, handle_errors, label_func, reset_interview, tr
+from src.ui import (
+    cost_caption, current_options, error_text, handle_errors, label_func, locked_section, reset_interview, run_blocking, section, tr,
+)
+
+
+def _jd_is_valid(text: str) -> bool:
+    """Local checks only (no API call), so an invalid JD is reported inline, without a dialog."""
+    try:
+        prepare_jd(text)
+    except Exception as exc:
+        st.error(error_text(exc), icon=":material/error:")
+        return False
+    return True
 
 
 def _run_analysis(text: str) -> None:
-    with handle_errors(), st.spinner(tr("analyse.spinner")):
+    if not _jd_is_valid(text):
+        return
+
+    def work() -> None:
         turn = analyse_jd(text, current_options(), st.session_state.llm_settings, st.session_state.usage)
         st.session_state.jd_text = text
         st.session_state.jd_analysis = turn.display
         st.session_state.jd_analysis_language = st.session_state.language
         st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage}
         reset_interview()
+        st.session_state.show_plan = True
+
+    # The page is blocked until the call ends, so a click can't cancel it (#24).
+    run_blocking(tr("analyse.spinner"), work)
 
 
 def render() -> None:
-    with st.container(border=True):
-        st.subheader(tr("section.jd"), anchor=False)
+    with section(tr("section.jd"), "section_jd"):
 
         # Stable keys keep inputs when labels change language; "session"
         # persistence keeps them while conditionally hidden.
@@ -68,6 +86,7 @@ def render() -> None:
             _run_analysis(jd_text)
 
     if not st.session_state.jd_analysis:
+        locked_section(tr("analyse.plan"), tr("analyse.plan_locked"))
         return
 
     if st.session_state.jd_analysis_language != st.session_state.language:
@@ -75,10 +94,8 @@ def render() -> None:
             st.warning(tr("analyse.stale"), icon=":material/translate:")
             if st.button(tr("analyse.reanalyse"), icon=":material/refresh:", key="reanalyse_button"):
                 _run_analysis(st.session_state.jd_text)
-                st.rerun()
 
-    with st.container(border=True):
-        st.subheader(tr("analyse.plan"), anchor=False)
+    with section(tr("analyse.plan"), "section_plan"):
         st.markdown(st.session_state.jd_analysis)
         if meta := st.session_state.jd_analysis_cost:
             cost_caption(meta["cost"], meta["usage"])

@@ -8,10 +8,11 @@ import streamlit as st
 
 from sections import developer, field, interview, job, prompt_lab
 from src import config
-from src.ui import init_state, tr
+from src.ui import apply_show_plan, init_state, tr
 
 st.set_page_config(page_title=config.APP_TITLE, page_icon=":material/work:", layout="centered")
 init_state()
+apply_show_plan()  # before any section is drawn
 
 # Sidebar first, so a language change applies to everything below in this run.
 developer.render()

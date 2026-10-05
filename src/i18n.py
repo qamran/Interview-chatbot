@@ -12,8 +12,8 @@ STRINGS: dict[str, dict[str, str]] = {
 
     # --- Single-page sections ---------------------------------------------
     "section.jd": {"en": "2. Analyse the job", "de": "2. Stelle analysieren", "fr": "2. Analyser l'offre", "es": "2. Analizar la oferta", "ur": "2. ملازمت کا تجزیہ", "ar": "2. تحليل الوظيفة"},
-    "section.interview": {"en": "3. Mock interview", "de": "3. Probeinterview", "fr": "3. Entretien blanc", "es": "3. Entrevista simulada", "ur": "3. فرضی انٹرویو", "ar": "3. مقابلة تجريبية"},
-    "section.prompt_lab": {"en": "Prompt lab", "de": "Prompt-Labor", "fr": "Labo de prompts", "es": "Laboratorio de prompts", "ur": "پرامپٹ لیب", "ar": "مختبر الأوامر"},
+    "section.interview": {"en": "4. Mock interview", "de": "4. Probeinterview", "fr": "4. Entretien blanc", "es": "4. Entrevista simulada", "ur": "4. فرضی انٹرویو", "ar": "4. مقابلة تجريبية"},
+    "section.prompt_lab": {"en": "5. Prompt lab", "de": "5. Prompt-Labor", "fr": "5. Labo de prompts", "es": "5. Laboratorio de prompts", "ur": "5. پرامپٹ لیب", "ar": "5. مختبر الأوامر"},
     "dev.sidebar": {"en": "Developer", "de": "Entwickler", "fr": "Développeur", "es": "Desarrollador", "ur": "ڈویلپر", "ar": "المطوّر"},
     "dev.mode": {"en": "Developer mode", "de": "Entwicklermodus", "fr": "Mode développeur", "es": "Modo desarrollador", "ur": "ڈویلپر موڈ", "ar": "وضع المطوّر"},
     "dev.mode_help": {
@@ -103,9 +103,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "ar": "أُنشئت هذه الخطة بلغة أخرى. أعد التحليل للحصول عليها باللغة المحددة.",
     },
     "analyse.reanalyse": {"en": "Re-analyse", "de": "Erneut analysieren", "fr": "Relancer l'analyse", "es": "Volver a analizar", "ur": "دوبارہ تجزیہ کریں", "ar": "أعد التحليل"},
-    "analyse.plan": {"en": "Your preparation plan", "de": "Dein Vorbereitungsplan", "fr": "Votre plan de préparation", "es": "Tu plan de preparación", "ur": "آپ کا تیاری کا منصوبہ", "ar": "خطة التحضير الخاصة بك"},
+    "analyse.plan": {"en": "3. Your preparation plan", "de": "3. Dein Vorbereitungsplan", "fr": "3. Votre plan de préparation", "es": "3. Tu plan de preparación", "ur": "3. آپ کا تیاری کا منصوبہ", "ar": "3. خطة التحضير الخاصة بك"},
 
     # --- Mock interview -----------------------------------------------------
+    "analyse.plan_locked": {
+        "en": "Analyse a job description in section 2 to get your plan.",
+        "de": "Analysiere in Abschnitt 2 eine Stellenbeschreibung, um deinen Plan zu erhalten.",
+        "fr": "Analysez une offre d'emploi dans la section 2 pour obtenir votre plan.",
+        "es": "Analiza una oferta en la sección 2 para obtener tu plan.",
+        "ur": "اپنا منصوبہ حاصل کرنے کے لیے سیکشن 2 میں ملازمت کی تفصیل کا تجزیہ کریں۔",
+        "ar": "حلّل وصف وظيفة في القسم 2 للحصول على خطتك.",
+    },
     "interview.need_jd": {
         "en": "Analyse a job description first, so the interview is tailored to the role.",
         "de": "Analysiere zuerst eine Stellenbeschreibung, damit das Interview auf die Rolle zugeschnitten ist.",
@@ -475,6 +483,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "err.no_text": {"en": "The model returned no text (it may have used all tokens on reasoning). Try again or raise max tokens.", "de": "Das Modell hat keinen Text geliefert (eventuell alle Tokens fürs Denken verbraucht). Versuche es erneut oder erhöhe die max. Tokens.", "fr": "Le modèle n'a renvoyé aucun texte (il a peut-être utilisé tous ses jetons pour réfléchir). Réessayez ou augmentez les jetons max.", "es": "El modelo no devolvió texto (puede que gastara todos los tokens en razonar). Vuelve a intentarlo o sube los tokens máx.", "ur": "ماڈل نے کوئی متن نہیں دیا (شاید تمام ٹوکن سوچنے میں استعمال ہو گئے)۔ دوبارہ کوشش کریں یا زیادہ سے زیادہ ٹوکن بڑھائیں۔", "ar": "لم يُعد النموذج أي نص (ربما استهلك كل الرموز في التفكير). أعد المحاولة أو زِد الحد الأقصى للرموز."},
     "err.truncated": {"en": "The answer got too long and was cut off. Please try again (developers: raise max tokens or lower reasoning effort).", "de": "Die Antwort wurde zu lang und abgeschnitten. Bitte versuche es erneut (Entwickler: max. Tokens erhöhen oder Denkaufwand senken).", "fr": "La réponse était trop longue et a été coupée. Réessayez (développeurs : augmentez les jetons max ou baissez l'effort de raisonnement).", "es": "La respuesta era demasiado larga y se cortó. Vuelve a intentarlo (desarrolladores: sube los tokens máx. o baja el esfuerzo de razonamiento).", "ur": "جواب بہت لمبا ہو گیا اور کٹ گیا۔ دوبارہ کوشش کریں (ڈویلپرز: زیادہ سے زیادہ ٹوکن بڑھائیں یا سوچ بچار کی سطح کم کریں)۔", "ar": "أصبحت الإجابة طويلة جدًا فاقتُطعت. يرجى المحاولة مرة أخرى (للمطورين: زِد الحد الأقصى للرموز أو خفّض مستوى التفكير)."},
     "err.invalid_json": {"en": "The model returned invalid JSON. Please try again.", "de": "Das Modell hat ungültiges JSON geliefert. Bitte versuche es erneut.", "fr": "Le modèle a renvoyé un JSON invalide. Réessayez.", "es": "El modelo devolvió un JSON no válido. Vuelve a intentarlo.", "ur": "ماڈل نے غلط JSON دیا۔ دوبارہ کوشش کریں۔", "ar": "أعاد النموذج JSON غير صالح. يرجى المحاولة مرة أخرى."},
+    "busy.title": {"en": "Please wait", "de": "Bitte warten", "fr": "Veuillez patienter", "es": "Espere, por favor", "ur": "براہ کرم انتظار کریں", "ar": "يرجى الانتظار"},
+    "busy.close": {"en": "Close", "de": "Schließen", "fr": "Fermer", "es": "Cerrar", "ur": "بند کریں", "ar": "إغلاق"},
     "err.generic": {"en": "Something went wrong. Please try again.", "de": "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "fr": "Une erreur s'est produite. Réessayez.", "es": "Algo salió mal. Vuelve a intentarlo.", "ur": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", "ar": "حدث خطأ ما. يرجى المحاولة مرة أخرى."},
 
     # --- Rendered JSON output headings --------------------------------------

@@ -9,7 +9,7 @@ from src import config
 from src.interview import analyse_jd, judge_output, lab_call_count, lab_runs, run_seed, summarise_runs
 from src.prompts import SYSTEM_PROMPTS
 from src.schemas import judge_scores
-from src.ui import current_options, domain_label, handle_errors, label_func, tr
+from src.ui import current_options, domain_label, handle_errors, label_func, section, tr
 
 MODES = ["prompts", "settings"]
 
@@ -183,8 +183,7 @@ def _show_results(results: list[dict]) -> None:
 
 
 def render() -> None:
-    with st.container(border=True):
-        st.subheader(tr("section.prompt_lab"), anchor=False)
+    with section(tr("section.prompt_lab"), "section_lab"):
         mode = st.segmented_control(
             tr("lab.mode"),
             MODES,

@@ -3,7 +3,9 @@ import streamlit as st
 from src import config
 from src.interview import answers_given, ensure_jd_index, interview_turn, transcript_markdown
 from src.prompts import INTERVIEW_LENGTH
-from src.ui import cost_caption, current_options, domain_label, handle_errors, label_func, reset_interview, tr
+from src.ui import (
+    cost_caption, current_options, domain_label, label_func, locked_section, reset_interview, run_blocking, section, tr,
+)
 
 
 def _options() -> None:
@@ -42,7 +44,7 @@ def _excerpts(excerpts: list[tuple[str, float]]) -> None:
 
 
 def _run_turn(answer: str | None = None) -> None:
-    with handle_errors(), st.spinner(tr("interview.thinking")):
+    def work() -> None:
         # No API call while the JD is unchanged; one embedding call otherwise.
         st.session_state.jd_index = ensure_jd_index(
             st.session_state.jd_index, st.session_state.jd_text, st.session_state.usage
@@ -58,16 +60,17 @@ def _run_turn(answer: str | None = None) -> None:
         )
         st.session_state.interview = history
         st.session_state.interview_finished = turn.finished
-        st.rerun()
+
+    # The page is blocked until the reply arrives, so a click can't cancel it (#24).
+    run_blocking(tr("interview.thinking"), work)
 
 
 def render() -> None:
-    with st.container(border=True):
-        st.subheader(tr("section.interview"), anchor=False)
+    if not st.session_state.jd_analysis:
+        locked_section(tr("section.interview"), tr("interview.need_jd"))
+        return
 
-        if not st.session_state.jd_analysis:
-            st.info(tr("interview.need_jd"), icon=":material/info:")
-            return
+    with section(tr("section.interview"), "section_interview"):
 
         history = st.session_state.interview
         answered = answers_given(history)

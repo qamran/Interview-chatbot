@@ -42,9 +42,9 @@ sprint1_project/
 ├── sections/                 # One render() per section of the page
 │   ├── developer.py          # Sidebar: language picker, developer mode, model settings, usage
 │   ├── field.py              # 1. Domain selection
-│   ├── job.py                # 2. Paste/upload JD → analysis + prep strategy
-│   ├── interview.py          # 3. Chat-based mock interview with feedback
-│   └── prompt_lab.py         # Developer mode only: compare system prompts side by side
+│   ├── job.py                # 2. Paste/upload JD → analysis; 3. preparation plan
+│   ├── interview.py          # 4. Chat-based mock interview with feedback
+│   └── prompt_lab.py         # 5. Developer mode only: compare system prompts side by side
 ├── src/
 │   ├── llm_client.py         # The ONLY place that calls the LLM API
 │   ├── interview.py          # Use cases the sections call (analyse_jd, interview_turn)

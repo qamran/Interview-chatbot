@@ -1,5 +1,6 @@
 """Streamlit helpers shared by all sections: session state, translation and error display."""
 
+from collections.abc import Callable
 from contextlib import contextmanager
 
 import streamlit as st
@@ -25,6 +26,15 @@ DEFAULTS = {
     "jd_index": None,           # rag.JDIndex of jd_text, built when the interview starts (Medium #6)
     "interview_finished": False,
     "lab_results": [],
+    # Open/closed state of the collapsible page sections (#23); all start open.
+    "section_field": True,
+    "section_jd": True,
+    "section_plan": True,
+    "section_interview": True,
+    "section_lab": True,
+    "show_plan": False,         # set by a successful analysis: collapse 1 and 2, open 3 on the next run
+    "busy_pending": False,      # #24: the blocking dialog still has to run its work
+    "busy_error": None,         # #24: translated error shown in the blocking dialog
 }
 
 
@@ -88,6 +98,46 @@ def cost_caption(cost: float | None, usage: dict | None) -> None:
     st.caption(text)
 
 
+def locked_section(label: str, hint: str) -> None:
+    """A section that can't be used yet: greyed label, lock icon and a hint (#25)."""
+    with st.container(border=True):
+        st.markdown(f":material/lock: :gray[{label}]")
+        st.caption(hint)
+
+
+def apply_show_plan() -> None:
+    """After a successful analysis: collapse sections 1 and 2, open 3 (#23).
+
+    Expander state can only be changed before the expander is drawn, so the
+    analysis sets `show_plan` and the next run applies it here, from app.py,
+    before any section is drawn.
+    """
+    if st.session_state.show_plan:
+        st.session_state.show_plan = False
+        # Field and JD are done; keep the plan in view without scrolling.
+        st.session_state.section_field = False
+        st.session_state.section_jd = False
+        st.session_state.section_plan = True
+
+
+def section(label: str, state_key: str):
+    """A collapsible page section (#23), open or closed as st.session_state[state_key] says.
+
+    The app's own bool is the source of truth, so code can open or close a
+    section (after an analysis) and a language switch doesn't reset it:
+    Streamlit identifies an expander by its label as well, so a translated
+    label would otherwise start a new, closed expander. The widget key includes
+    the bool, so whenever the bool changes a fresh expander is drawn from it;
+    the callback copies the user's clicks back into the bool.
+    """
+    widget_key = f"{state_key}_{int(st.session_state[state_key])}"
+
+    def remember() -> None:
+        st.session_state[state_key] = st.session_state[widget_key]
+
+    return st.expander(label, expanded=st.session_state[state_key], key=widget_key, on_change=remember)
+
+
 def reset_interview() -> None:
     st.session_state.interview = []
     st.session_state.interview_finished = False
@@ -108,12 +158,50 @@ def language_selector() -> None:
         reset_interview()
 
 
+def error_text(exc: Exception) -> str:
+    """The friendly, translated message for an error (never a stack trace)."""
+    if isinstance(exc, LocalizedError):
+        return exc.translated(st.session_state.language)
+    return tr("err.generic")
+
+
 @contextmanager
 def handle_errors():
     """Show friendly, translated messages instead of stack traces."""
     try:
         yield
-    except LocalizedError as exc:
-        st.error(exc.translated(st.session_state.language), icon=":material/error:")
-    except Exception:
-        st.error(tr("err.generic"), icon=":material/error:")
+    except Exception as exc:
+        st.error(error_text(exc), icon=":material/error:")
+
+
+def run_blocking(spinner_text: str, work: Callable[[], None]) -> None:
+    """Run a paid LLM call in a modal dialog that blocks the page (#24).
+
+    Any click during a Streamlit run reruns the script, which would cancel the
+    call and lose its result. The non-dismissible dialog's backdrop covers the
+    whole page until the call ends. On success the dialog closes (full rerun);
+    on failure it shows the error and a Close button.
+    """
+    st.session_state.busy_pending = True
+    st.session_state.busy_error = None
+
+    @st.dialog(tr("busy.title"), dismissible=False)
+    def busy() -> None:
+        # A click inside a dialog reruns only this function, so the work runs
+        # once per opening: Close must never repeat a failed (paid) call.
+        if st.session_state.busy_pending:
+            st.session_state.busy_pending = False
+            try:
+                with st.spinner(spinner_text, show_time=True):
+                    work()
+            except Exception as exc:
+                st.session_state.busy_error = error_text(exc)
+            else:
+                st.rerun()
+        if st.session_state.busy_error:
+            st.error(st.session_state.busy_error, icon=":material/error:")
+        if st.button(tr("busy.close"), key="busy_close"):
+            st.session_state.busy_error = None
+            st.rerun()
+
+    busy()

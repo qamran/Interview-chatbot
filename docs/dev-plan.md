@@ -45,6 +45,10 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 |---|---|---|---|
 | 18 | Formal, consistent form of address in replies (`LANGUAGE_RULE`) | #22 | ✅ |
 | 19 | `combined` prompt (JSON + few-shot + persona), live before/after check, made the default | #21 | ✅ |
+| 20 | Collapsible, numbered page sections; the plan is step 3; analysis collapses 1 and 2 and opens 3 | #23 | ✅ |
+| 21 | Spinner dialog blocks the page during analysis and interview calls | #24 | ✅ |
+| 22 | Locked placeholders for 3 and 4, Prompt lab as section 5 | #25 | ✅ |
+| 23 | ~~Section links / sticky top bar~~ — tried and removed (not clean); language stays in the sidebar | #26 | ✖ not planned |
 
 ## Notes
 
