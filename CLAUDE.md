@@ -51,6 +51,7 @@ sprint1_project/
 │   ├── prompts.py            # System prompts (5+ techniques) + domain few-shot examples
 │   ├── security.py           # Input validation, injection filter, topic & output guards, rate limits
 │   ├── schemas.py            # Structured JSON output schemas + Markdown renderers
+│   ├── cards.py              # Streamlit cards for the JSON outputs (plan, interview turns)
 │   ├── jd_loader.py          # Text extraction from uploaded .txt/.pdf/.docx
 │   ├── ui.py                 # Streamlit helpers: session state, tr(), error display
 │   ├── i18n.py               # UI strings in all supported languages + LocalizedError

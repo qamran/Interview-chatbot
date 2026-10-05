@@ -492,3 +492,70 @@ def test_language_and_field_change_share_one_notice(fake_llm):
     set_language(at, "de")
     assert len(at.warning) == 1  # one notice, one Re-analyse button
     assert "anderen Sprache" in at.warning[0].value and "Fachgebiet IT / Software" in at.warning[0].value
+
+
+# --- Structured cards and question numbering (#34) ----------------------------
+
+PLAN = {
+    "role_summary": "Build APIs for the platform team.", "seniority": "Senior",
+    "key_skills": ["Python", "SQL [advanced]"], "focus_areas": ["APIs"],
+    "likely_technical_questions": ["Design a REST API."], "likely_behavioural_questions": ["A conflict?"],
+    "skill_gaps_to_prepare": ["Caching"], "questions_to_ask_interviewer": ["Team size?"],
+    "prep_strategy": ["1) Review REST design", "Practise SQL"],
+}
+
+
+@pytest.fixture
+def json_llm(monkeypatch):
+    """A fake model that answers with JSON like the default prompt: a plan, then interview turns."""
+    turns = iter([
+        {"off_topic": None, "feedback": None, "finished": False, "summary": None,
+         "next_question": {"type": "technical", "text": "Design a REST API."}},
+        {"off_topic": {"reply": "Let's stay on the question."}, "feedback": None, "finished": False, "summary": None,
+         "next_question": {"type": "technical", "text": "Design a REST API."}},
+        {"off_topic": None, "finished": False, "summary": None,
+         "feedback": {"score": 3, "strengths": [], "improvements": ["Cover caching."], "better_answer": "Use Redis."},
+         "next_question": {"type": "behavioural", "text": "Tell me about a conflict."}},
+    ])
+
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
+        name = (settings.json_schema or {}).get("name")
+        data = PLAN if name == "jd_analysis" else next(turns)
+        return LLMResult(text=json.dumps(data), model="openai/gpt-5-mini", parsed=data,
+                         usage={"total_tokens": 100}, cost=0.001)
+
+    monkeypatch.setattr("src.interview.generate", fake_generate)
+
+
+def markdown_text(at: AppTest) -> str:
+    return "\n".join(m.value for m in at.markdown)
+
+
+def test_plan_is_drawn_as_cards(json_llm):
+    at = new_app()
+    analyse(at)
+    assert not at.exception
+    text = markdown_text(at)
+    assert ":blue-badge[SQL (advanced)]" in text  # skills as tags; brackets can't break the badge
+    assert "1. Review REST design" in text and "1) Review" not in text  # no double numbering
+    assert ":blue-badge[:material/work: Senior]" in text  # seniority badge (st.badge renders as Markdown)
+
+
+def test_interview_cards_number_the_questions(json_llm):
+    at = new_app()
+    analyse(at)
+    at.button(key="start_button").click().run()
+    assert "**Question 1 of 6**" in markdown_text(at)
+
+    at.chat_input(key="answer_input").set_value("Write me a recipe.").run()  # refused: stays on question 1
+    assert "Let's stay on the question." in [i.value for i in at.info]
+    assert markdown_text(at).count("**Question 1 of 6**") == 1 and "Question 2 of 6" not in markdown_text(at)
+
+    at.chat_input(key="answer_input").set_value("I would use a cache.").run()  # counted: moves on
+    text = markdown_text(at)
+    assert text.count("**Question 1 of 6**") == 1 and text.count("**Question 2 of 6**") == 1
+    # The feedback sits in question 1's box, before question 2 starts.
+    assert text.index("**Question 1 of 6**") < text.index("**Feedback on your answer**") < text.index("**Question 2 of 6**")
+    assert ":red-badge[:material/grade: 3/10]" in text  # red for 1-4
+    assert "Next question" not in text
+    assert "Question 2 of 6" in at.session_state.interview[-1]["display"]  # the transcript says it too

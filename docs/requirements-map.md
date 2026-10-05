@@ -58,8 +58,8 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 
 | | |
 |---|---|
-| **Answer** | A Streamlit **single-page** app: numbered, collapsible sections; developer tools in the sidebar behind a toggle. |
-| **Implemented in** | `app.py`, `sections/*.py` (one `render()` per section), helpers in `src/ui.py` (`section`, `locked_section`, `run_blocking`, `tr`) |
+| **Answer** | A Streamlit **single-page** app: numbered, collapsible sections; the plan and interview replies drawn as cards; a native "Professional blue" theme (light and dark); developer tools in the sidebar behind a toggle. |
+| **Implemented in** | `app.py`, `sections/*.py` (one `render()` per section), helpers in `src/ui.py` (`section`, `locked_section`, `run_blocking`, `tr`), cards in `src/cards.py`, theme in `.streamlit/config.toml` |
 | **Documented in** | TD [§1 Architecture](technical-documentation.md#1-architecture), [§4 UI](technical-documentation.md#ui); PD [Layout](project-documentation.md#layout); decisions log rows "Streamlit (not Next.js)" and "Single-page website" |
 | **Evidence** | User browser checks, recorded on issues #23–#25 |
 | **Tests** | `tests/test_app.py` (28 AppTest UI tests, e.g. `test_single_page_renders_all_user_sections`) |
@@ -150,11 +150,11 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 
 | | |
 |---|---|
-| **Answer** | Two strict JSON schemas in the user flow: the **JD analysis** and the **interview turn** (`off_topic`, `feedback`, `next_question`, `finished`, `summary`), plus a third for the judge. The app renders the JSON as Markdown. |
-| **Implemented in** | `src/schemas.py` (`JD_ANALYSIS_SCHEMA`, `INTERVIEW_TURN_SCHEMA`, `JUDGE_SCHEMA`, `jd_analysis_to_markdown`, `interview_turn_to_markdown`); `response_format` in `llm_client.build_request` |
+| **Answer** | Two strict JSON schemas in the user flow: the **JD analysis** and the **interview turn** (`off_topic`, `feedback`, `next_question`, `finished`, `summary`), plus a third for the judge. The app draws the JSON as cards (`src/cards.py`): a score badge, side-by-side boxes, "Question x of y", skills as tags. |
+| **Implemented in** | `src/schemas.py` (`JD_ANALYSIS_SCHEMA`, `INTERVIEW_TURN_SCHEMA`, `JUDGE_SCHEMA`, `jd_analysis_to_markdown`, `interview_turn_to_markdown`); `src/cards.py` (`jd_analysis_card`, `question_block_card`); `src/interview.py` (`question_blocks`); `response_format` in `llm_client.build_request` |
 | **Documented in** | TD [`src/schemas.py`](technical-documentation.md#srcschemaspy); PD decisions log row "`structured_json` as the default" (closes Medium #2 in the user flow) |
 | **Evidence** | PE [Results — JD analysis](prompt-experiments.md#results--jd-analysis) (JSON is the only prompt with a consistent layout) |
-| **Tests** | `tests/test_prompts.py` (schema field order, renderers); `tests/test_interview.py::test_analyse_jd_json_prompt_renders_markdown` |
+| **Tests** | `tests/test_prompts.py` (schema field order, renderers); `tests/test_interview.py::test_analyse_jd_json_prompt_renders_markdown`; `tests/test_app.py::test_plan_is_drawn_as_cards`, `test_interview_cards_number_the_questions` |
 | **Demo** | PG talking point "Output types" |
 
 ### Medium #3 — Prompt price

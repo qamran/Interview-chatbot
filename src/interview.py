@@ -333,6 +333,50 @@ def uncounted_in_a_row(history: list[dict]) -> int:
     return count
 
 
+def question_blocks(history: list[dict]) -> tuple[list[dict], dict | None]:
+    """Regroup the interview by question for display (#34): one block per question.
+
+    A coach turn holds the feedback on one question *and* the next question, so
+    it is split: the feedback closes the current block and the question opens a
+    new one. Refusals and the candidate's messages stay in the block of the
+    question they were about. Returns (blocks, summary). Each block is
+    {"number", "question", "events", "feedback", "meta"}; events are
+    {"kind": "answer" | "note" | "coach", "text", "meta"}; "meta" holds the
+    turn's cost, usage and retrieved excerpts (None where the cost was already
+    shown with the feedback).
+    """
+    blocks: list[dict] = []
+    summary = None
+
+    def current() -> dict:
+        if not blocks:  # only with a free-text start; keeps every message somewhere
+            blocks.append({"number": None, "question": None, "events": [], "feedback": None, "meta": None})
+        return blocks[-1]
+
+    for item in history:
+        if item["role"] == "user":
+            current()["events"].append({"kind": "answer", "text": item["display"], "meta": None})
+            continue
+        meta = {"cost": item.get("cost"), "usage": item.get("usage"), "excerpts": item.get("excerpts") or []}
+        data = item.get("parsed")
+        if not data:  # free-text prompt or a blocked reply: show it as it is
+            current()["events"].append({"kind": "coach", "text": item["display"], "meta": meta})
+            continue
+        if data.get("off_topic"):  # the question is repeated, so it stays in this block
+            current()["events"].append({"kind": "note", "text": data["off_topic"].get("reply", ""), "meta": meta})
+            continue
+        if data.get("feedback") and blocks:
+            blocks[-1]["feedback"] = {**data["feedback"], "meta": meta}
+            meta = None
+        if data.get("next_question"):
+            blocks.append({"number": item.get("number"), "question": data["next_question"],
+                           "events": [], "feedback": None, "meta": meta})
+            meta = None
+        if data.get("finished") and data.get("summary"):
+            summary = {"text": data["summary"], "meta": meta}
+    return blocks, summary
+
+
 def transcript_markdown(history: list[dict], options: PrepOptions, day: date | None = None) -> str:
     """The interview as a Markdown document for download (Hard #1).
 
@@ -404,6 +448,12 @@ def interview_turn(
     else:
         turn.finished = answers_given(history) >= INTERVIEW_LENGTH
 
+    # Number the question the coach asks next (#34): a refused message repeats the
+    # same number, an answer or a skip moves on.
+    number = None if turn.finished else answers_given(history) + 1
+    if isinstance(turn.parsed, dict) and not turn.blocked:
+        turn.display = interview_turn_to_markdown(turn.parsed, options.language, number=number, total=INTERVIEW_LENGTH)
+
     turn.excerpts = excerpts
     # The price of this reply includes the lookup that informed it.
     if turn.cost is not None:
@@ -415,6 +465,9 @@ def interview_turn(
             "role": "assistant", "content": turn.raw, "display": turn.display,
             "cost": turn.cost, "usage": turn.usage,
             "question": _question_text(turn), "excerpts": excerpts,
+            # For the structured card (#34); None for free-text prompts or a blocked reply.
+            "parsed": turn.parsed if isinstance(turn.parsed, dict) and not turn.blocked else None,
+            "number": number,
         }
     )
     return history, turn

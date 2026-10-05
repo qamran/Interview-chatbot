@@ -17,6 +17,8 @@ from src.prompts import (
     format_candidate_answer,
 )
 from src.schemas import (
+    clean_step,
+    score_color,
     INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
     JUDGE_SCHEMA,
@@ -263,3 +265,24 @@ def test_every_prompt_lets_the_candidate_skip_a_question(name):
 def test_json_prompts_score_a_skip_instead_of_refusing_it(name):
     prompt = build_system_prompt(name)
     assert 'A skip is an answer: set "off_topic" to null' in prompt and '"score" 1' in prompt
+
+
+@pytest.mark.parametrize(("score", "color"), [(1, "red"), (4, "red"), (5, "orange"), (6, "orange"), (7, "green"), (10, "green"), (None, "gray")])
+def test_score_badge_colours(score, color):
+    assert score_color(score) == color
+
+
+@pytest.mark.parametrize("step", ["1) Review REST", "1. 1) Review REST", "Step 1: Review REST", "2 - Review REST"])
+def test_clean_step_removes_model_numbering(step):
+    assert clean_step(step) == "Review REST"
+
+
+def test_clean_step_keeps_numbers_that_are_content():
+    assert clean_step("2026 roadmap review") == "2026 roadmap review"
+
+
+def test_interview_markdown_numbers_the_question():
+    data = {"off_topic": None, "feedback": None, "finished": False, "summary": None,
+            "next_question": {"type": "technical", "text": "Design an API."}}
+    assert "**Question 3 of 6 (technical):**" in interview_turn_to_markdown(data, "en", number=3, total=6)
+    assert "Next question" in interview_turn_to_markdown(data, "en")  # without a number, the old label

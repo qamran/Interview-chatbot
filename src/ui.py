@@ -20,6 +20,7 @@ DEFAULTS = {
     "persona": config.DEFAULT_PERSONA,
     "jd_text": "",
     "jd_analysis": "",
+    "jd_analysis_parsed": None,  # the plan's JSON, drawn as cards (#34); None for free-text prompts
     "jd_analysis_language": config.DEFAULT_LANGUAGE,
     "jd_analysis_domain": config.DEFAULT_DOMAIN,   # field the plan was made for (#31)
     "jd_analysis_cost": None,   # {"cost", "usage"} of the analysis call (Medium #3)

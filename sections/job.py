@@ -1,6 +1,7 @@
 import streamlit as st
 
 from src import config
+from src.cards import jd_analysis_card
 from src.interview import analyse_jd, prepare_jd
 from src.jd_loader import load_jd_file
 from src.ui import (
@@ -27,6 +28,7 @@ def _run_analysis(text: str) -> None:
         turn = analyse_jd(text, current_options(), st.session_state.llm_settings, st.session_state.usage)
         st.session_state.jd_text = text
         st.session_state.jd_analysis = turn.display
+        st.session_state.jd_analysis_parsed = turn.parsed if isinstance(turn.parsed, dict) and not turn.blocked else None
         st.session_state.jd_analysis_language = st.session_state.language
         st.session_state.jd_analysis_domain = st.session_state.domain
         st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage}
@@ -104,6 +106,9 @@ def render() -> None:
                 _run_analysis(st.session_state.jd_text)
 
     with section(tr("analyse.plan"), "section_plan"):
-        st.markdown(st.session_state.jd_analysis)
+        if st.session_state.jd_analysis_parsed:
+            jd_analysis_card(st.session_state.jd_analysis_parsed)
+        else:
+            st.markdown(st.session_state.jd_analysis)
         if meta := st.session_state.jd_analysis_cost:
             cost_caption(meta["cost"], meta["usage"])

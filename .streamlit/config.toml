@@ -1,0 +1,46 @@
+# "Professional blue" theme (#34): calm and high-contrast, for a career coach.
+# Light and dark variants are both defined, so users can switch in the ⋮ menu.
+# Native theming only (no CSS), so it survives Streamlit upgrades.
+
+[theme]
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+baseFontSize = 15
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+baseRadius = "10px"
+buttonRadius = "10px"
+showWidgetBorder = true
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+linkColor = "#1D4ED8"
+blueColor = "#2563EB"
+greenColor = "#15803D"
+orangeColor = "#C2410C"
+redColor = "#B91C1C"
+grayColor = "#64748B"
+
+[theme.light.sidebar]
+backgroundColor = "#F8FAFC"
+borderColor = "#E2E8F0"
+
+[theme.dark]
+primaryColor = "#60A5FA"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#E2E8F0"
+borderColor = "#334155"
+linkColor = "#93C5FD"
+blueColor = "#60A5FA"
+greenColor = "#4ADE80"
+orangeColor = "#FB923C"
+redColor = "#F87171"
+grayColor = "#94A3B8"
+
+[theme.dark.sidebar]
+backgroundColor = "#0F172A"
+borderColor = "#334155"

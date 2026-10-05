@@ -4,6 +4,7 @@ Schemas follow OpenAI strict structured-output rules: every property is
 required and `additionalProperties` is false; optional values are nullable.
 """
 
+import re
 from typing import Any
 
 from src import config
@@ -136,6 +137,18 @@ def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items) if items else "- —"
 
 
+def clean_step(text: str) -> str:
+    """Drop numbering the model already put in a list item ("1) Review…"), so it isn't numbered twice."""
+    return re.sub(r"^\s*(?:(?:step\s*)?\d+\s*[.):-]\s*)+", "", text, flags=re.IGNORECASE)
+
+
+def score_color(score: Any) -> str:
+    """Badge colour for a 1–10 score (#34): red 1–4, orange 5–6, green 7–10."""
+    if not isinstance(score, int):
+        return "gray"
+    return "red" if score <= 4 else "orange" if score <= 6 else "green"
+
+
 def jd_analysis_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
     def section(key: str, field: str) -> str:
         return f"### {t(key, lang)}\n{_bullets(data.get(field, []))}"
@@ -150,12 +163,18 @@ def jd_analysis_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LAN
         section("md.skill_gaps", "skill_gaps_to_prepare"),
         section("md.ask_interviewer", "questions_to_ask_interviewer"),
         f"### {t('md.strategy', lang)}\n"
-        + "\n".join(f"{i}. {step}" for i, step in enumerate(data.get("prep_strategy", []), 1)),
+        + "\n".join(f"{i}. {clean_step(step)}" for i, step in enumerate(data.get("prep_strategy", []), 1)),
     ]
     return "\n\n".join(sections)
 
 
-def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE) -> str:
+def interview_turn_to_markdown(
+    data: dict[str, Any], lang: str = config.DEFAULT_LANGUAGE, number: int | None = None, total: int | None = None,
+) -> str:
+    """Markdown for one interview turn (the transcript and the free-text fallback).
+
+    With `number` / `total`, the question is headed "Question 3 of 6" (#34).
+    """
     parts = []
     off_topic = data.get("off_topic")
     # A refused message gets no score, even if the model filled feedback anyway.
@@ -172,7 +191,8 @@ def interview_turn_to_markdown(data: dict[str, Any], lang: str = config.DEFAULT_
     question = data.get("next_question")
     if question:
         qtype = t(f"md.qtype.{question.get('type', '')}", lang)
-        parts.append(f"**{t('md.next_question', lang)} ({qtype}):**\n\n{question.get('text', '')}")
+        label = t("md.question_n", lang, n=number, total=total) if number and total else t("md.next_question", lang)
+        parts.append(f"**{label} ({qtype}):**\n\n{question.get('text', '')}")
     if data.get("finished") and data.get("summary"):
         parts.append(f"### {t('md.summary', lang)}\n{data['summary']}")
     return "\n\n---\n\n".join(parts)

@@ -58,6 +58,7 @@ sprint1_project/
 │   ├── interview.py
 │   ├── prompts.py
 │   ├── schemas.py
+│   ├── cards.py            # Streamlit cards for the JSON outputs (#34)
 │   ├── security.py
 │   ├── jd_loader.py
 │   ├── ui.py
@@ -73,6 +74,7 @@ sprint1_project/
 │   ├── presentation-guide.md   # demo script + talking points per grading criterion
 │   ├── requirements-map.md     # per task: where implemented, documented, proven
 │   └── field-selection.md      # investigation: the field setting vs the job description
+├── .streamlit/config.toml  # "Professional blue" theme, light + dark (#34)
 ├── .claude/skills/
 ├── .env.example
 ├── README.md               # repo landing page: features, tasks, setup, doc links
@@ -86,7 +88,7 @@ sprint1_project/
 
 ### UI
 
-**Single-page website**, as the brief requires: one URL, no navigation. `app.py` renders the sidebar and then the sections top to bottom. Each section is a collapsible `st.expander` drawn with `ui.section()` (#23); sections that can't be used yet are drawn with `ui.locked_section()` (#25). Each section is a `render()` function in `sections/`; sections end early with `return` (never `st.stop()`, which would hide later sections). Every widget has an explicit `key`. UI tests: `tests/test_app.py` (`streamlit.testing.v1.AppTest`, LLM patched).
+**Single-page website**, as the brief requires: one URL, no navigation. `app.py` renders the sidebar and then the sections top to bottom. Each section is a collapsible `st.expander` drawn with `ui.section()` (#23); sections that can't be used yet are drawn with `ui.locked_section()` (#25). The JSON outputs (plan, interview turns) are drawn as cards by `src/cards.py` (#34); free-text prompts fall back to Markdown. The look comes from the native theme in `.streamlit/config.toml` (no CSS). Each section is a `render()` function in `sections/`; sections end early with `return` (never `st.stop()`, which would hide later sections). Every widget has an explicit `key`. UI tests: `tests/test_app.py` (`streamlit.testing.v1.AppTest`, LLM patched).
 
 | File | Purpose |
 |---|---|
@@ -151,6 +153,7 @@ Use cases called by the sections. `_call()` takes the JSON schema to request (or
 | `lab_call_count` | `lab_call_count(options, runs, judge) -> int` | LLM calls a comparison will make: `options × runs`, doubled when judged. |
 | `summarise_runs` | `summarise_runs(runs: list[dict]) -> dict` | Averages one option's repeated runs: `runs`, `tokens`, `reasoning_tokens`, `cost`, `seconds`, `judged` (runs with scores), `scores` (mean per criterion over judged runs, `{}` if none), `judge_cost`. Missing values (`None`) are skipped. |
 | `judge_output` | `judge_output(jd_text, analysis, options, settings, usage, client=None) -> Turn` | LLM-as-a-judge (Hard #5): scores a JD analysis 1–5 on each of `JUDGE_CRITERIA`, with a reason. Validates the JD (`prepare_jd`) and the analysis (`MAX_JUDGED_CHARS`), then runs the same pipeline (rate limit, `generate`, output check, usage). Allows `JUDGE_ONLY_MODELS` for this call only. Always requests `JUDGE_SCHEMA`, whatever `options.prompt_name`; `turn.parsed` holds the scores. Blind: the judge never sees which prompt or settings produced the analysis. |
+| `question_blocks` | `question_blocks(history) -> tuple[list[dict], dict \| None]` | #34: regroups the history by question for display. A coach turn holds the feedback on one question and the next question, so it is split: the feedback closes the current block, the question opens a new one; refusals and the candidate's messages stay with the question they were about. Each turn's cost is shown once. Returns the blocks and the final summary. Free-text turns are kept as they are. |
 | `transcript_markdown` | `transcript_markdown(history, options, day=None) -> str` | The interview as a Markdown document for download (Hard #1): translated title, a field / difficulty / persona / date line, then each turn as *Interviewer* / *You*. Uses `display`, never `content` (raw JSON, `<candidate_answer>` delimiters). |
 | `interview_turn` | `interview_turn(jd_analysis, history, options, settings, usage, answer=None, client=None, jd_index=None) -> tuple[list[dict], Turn]` | Starts the interview (`answer=None`) or submits an answer; returns the new history. Finished when the JSON says so, or after `INTERVIEW_LENGTH` answers. With a `jd_index`, each answer first retrieves the `RAG_TOP_K` JD passages most similar to *last question + answer* and passes them to the prompt (Medium #6); a failed embedding call just skips retrieval. The reply's `cost` includes the retrieval cost. If the JSON turn has `off_topic` set, the candidate's history item gets `off_topic: True` (display-only), so `answers_given` skips it. Assistant history items also store `question` (the question alone, the next retrieval query) and `excerpts` (display-only, dropped by `api_history`). |
 | `api_history` | `api_history(history) -> list[dict]` | Strips display-only fields before sending history to the model. |
@@ -260,11 +263,23 @@ Strict JSON schemas (all fields required, `additionalProperties: false`, optiona
 |---|---|
 | `JD_ANALYSIS_SCHEMA` | `role_summary, seniority, key_skills, focus_areas, likely_technical_questions, likely_behavioural_questions, skill_gaps_to_prepare, questions_to_ask_interviewer, prep_strategy`. |
 | `INTERVIEW_TURN_SCHEMA` | `off_topic {reply} \| null` (first, so the model decides whether the message was an answer before it scores; set only for an unrelated request or a clarifying question, never for a skip, #33), `feedback {score, strengths, improvements, better_answer} \| null`, `next_question {type: technical\|behavioural, text} \| null`, `finished`, `summary \| null`. |
-| `jd_analysis_to_markdown(data, lang) -> str` | Renders a parsed JD analysis for the UI with translated headings. |
-| `interview_turn_to_markdown(data, lang) -> str` | Renders a parsed interview turn (feedback, next question, summary) with translated headings and question type. An `off_topic` turn shows the refusal sentence and the repeated question, never a score (even if the model filled `feedback`). |
+| `jd_analysis_to_markdown(data, lang) -> str` | Renders a parsed JD analysis as Markdown with translated headings: the text kept in `jd_analysis` (sent to the interview as context) and shown for free-text prompts; the UI draws `jd_analysis_card()` instead (#34). Strategy steps go through `clean_step()`. |
+| `interview_turn_to_markdown(data, lang, number=None, total=None) -> str` | Renders a parsed interview turn (feedback, next question, summary) with translated headings and question type; with `number` / `total` the question is headed "Question 3 of 6" (`md.question_n`, #34). Used for the transcript and the free-text fallback; the UI draws `question_block_card()`. An `off_topic` turn shows the refusal sentence and the repeated question, never a score (even if the model filled `feedback`). |
+| `clean_step(text) -> str` | #34: drops numbering the model put in a list item ("1) Review…", "Step 2:"), so steps aren't numbered twice; keeps numbers that are content ("2026 roadmap"). |
+| `score_color(score) -> str` | #34: badge colour for a 1–10 score: `red` 1–4, `orange` 5–6, `green` 7–10, `gray` if missing. |
 | `JUDGE_SCHEMA` | Hard #5: one object per `JUDGE_CRITERIA` entry, `{reason, score: integer}`, plus `overall_comment`. `reason` comes before `score`, so the model justifies before scoring. No integer `enum` on `score`: Gemini's structured output only supports string enums and returned empty objects; the 1–5 range is in the description and checked in code. Always requested for judge calls. |
 | `judge_scores(data) -> dict[str, int]` | Criterion → score, for averaging over several runs. Leaves out missing, non-integer or out-of-range scores (not every provider enforces the schema fully). |
 | `judge_to_markdown(data, lang) -> str` | One line per criterion (`Relevance: 4/5 — reason`) plus the overall comment, with translated criterion names (`judge.*` keys). |
+
+### `src/cards.py`
+
+#34: Streamlit cards for the structured JSON outputs, drawn with native elements only (badges, columns, bordered containers, an expander). Tests: `tests/test_app.py` (`test_plan_is_drawn_as_cards`, `test_interview_cards_number_the_questions`); the grouping in `tests/test_interview.py` (`test_question_blocks_*`).
+
+| Function | Signature | Description |
+|---|---|---|
+| `question_block_card` | `question_block_card(block, total, extras) -> None` | One question in its own bordered box (from `interview.question_blocks()`): "Question x of y" with a type badge and the question; the candidate's messages and any refusal notes (`st.info`) about it as chat bubbles; then a divider and the feedback: the score as `st.badge` (colour from `score_color`), strengths and improvements in two boxes (stacked on phones), the stronger answer in an expander. `extras(meta)` draws the cost caption and, in developer mode, the retrieved passages. |
+| `summary_card` | `summary_card(summary, extras) -> None` | The end-of-interview summary in a highlighted box after the last question. |
+| `jd_analysis_card` | `jd_analysis_card(data) -> None` | The plan: role summary with a seniority badge; key skills as `:blue-badge[…]` tags; focus areas, technical / behavioural questions (side by side), skill gaps and questions to ask in boxes; the strategy as numbered steps. Model text in badges has `[` `]` replaced, so it can't end a badge early. |
 
 ### `src/config.py`
 
@@ -329,12 +344,13 @@ Initialised in `src/ui.py::init_state()`.
 | `prompt_name` | `str` | Selected system prompt (developer sidebar); default `DEFAULT_PROMPT` (`combined`). |
 | `difficulty` / `persona` | `str` | Interview tailoring; defaults `medium` / `neutral`. Set by the difficulty / persona controls in the interview section before it starts. |
 | `jd_text` / `jd_analysis` | `str` / `str` (Markdown) | Last analysed JD and its preparation plan. |
+| `jd_analysis_parsed` | `dict \| None` | #34: the plan's JSON, drawn with `jd_analysis_card()`; `None` for free-text prompts or a blocked reply (then `jd_analysis` is shown as Markdown). |
 | `jd_analysis_language` | `str` | Language the plan was generated in; drives the re-analyse notice. |
 | `jd_analysis_domain` | `str` | #31: field the plan was generated for; a different current field adds `analyse.stale_field` to the re-analyse notice. |
 | `jd_analysis_cost` | `dict \| None` | `{"cost", "usage"}` of the analysis call, for the cost caption under the plan. |
 | `jd_source` / `jd_draft` / `jd_file` | widget keys | Job section inputs (source choice, unsubmitted pasted text, uploaded file). `jd_source`/`jd_draft` persist for the session. |
 | `lab_mode` / `lab_prompts` / `lab_prompt` / `lab_efforts` / `lab_jd` / `lab_judge` / `lab_runs` | widget keys | Prompt lab inputs: comparison mode (`prompts` / `settings`), prompts to compare, the single prompt and the efforts for a settings comparison, the JD, the LLM-judge toggle and runs per option. Persist for the session. `lab_jd` is prefilled from `jd_text`. |
-| `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`; assistant items also carry `cost` and `usage` for the cost caption (display-only, stripped by `api_history`). Assistant items also carry `cost`, `usage`, `question` and `excerpts` (Medium #6), all display-only. |
+| `interview` | `list[dict]` | Interview history: `{"role", "content" (sent to model), "display" (shown)}`; assistant items also carry `cost` and `usage` for the cost caption (display-only, stripped by `api_history`). Assistant items also carry `cost`, `usage`, `question` and `excerpts` (Medium #6), and `parsed` (the turn's JSON, or `None`) and `number` (the question it asks, x of y) for the question boxes (#34), all display-only. A refused message repeats the number; an answer or skip moves it on. |
 | `jd_index` | `rag.JDIndex \| None` | The embedded chunks of `jd_text`, built when the interview starts and reused until the JD changes (Medium #6). `None` until then, or if embedding failed. |
 | `interview_finished` | `bool` | Interview complete; chat input hidden. |
 | `section_field` / `section_jd` / `section_plan` / `section_interview` / `section_lab` | `bool` | #23: whether each page section is open; all default `True`. Read and written through `ui.section()`. The expanders' own widget keys are these names plus `_0` / `_1`. |
@@ -396,6 +412,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-05 | #34: plan and interview replies drawn as cards by new `src/cards.py` (`question_block_card`, `summary_card`, `jd_analysis_card`): the interview is regrouped by question (`interview.question_blocks()`), one bordered box per question holding the question, the messages about it and its feedback; "Question x of y" instead of "Next question" in the UI and transcript (`interview_turn_to_markdown(..., number, total)`, history keys `number`, `parsed`); `clean_step()`, `score_color()`; session key `jd_analysis_parsed`; i18n `md.question_n`, `card.feedback`; theme "Professional blue" in new `.streamlit/config.toml` (light + dark, Inter). 543 tests. |
 | 2026-10-05 | #33: "not an answer" split into three cases in `_TASK_RULES` / `_JSON_OUTPUT_RULES` (unrelated → repeat; clarifying → answer briefly, repeat; skip → score 1, next question). Safety net: `uncounted_in_a_row()`, `config.MAX_UNCOUNTED_IN_A_ROW`, `move_on_note()` / `MOVE_ON_NOTE`, `build_interview_messages(move_on_question=…)`, and `INTERVIEW_TURN_MOVE_ON_SCHEMA` (`off_topic` must be null). Live check in 3 runs recorded in `prompt-experiments.md`. 525 tests. |
 | 2026-10-05 | #31: re-analyse notice when the field changes after an analysis: session key `jd_analysis_domain`, i18n `analyse.stale_field`; one notice and one button when both the language and the field changed. Tests for both cases. 512 tests. |
 | 2026-10-05 | #32: field check with a short, vague JD recorded in `prompt-experiments.md` (8 calls, $0.0133): the plan and questions still follow the JD; the matching field scored the same answer 8 vs 7. `field-selection.md` updated. |

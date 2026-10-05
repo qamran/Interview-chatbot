@@ -1,7 +1,8 @@
 import streamlit as st
 
 from src import config
-from src.interview import answers_given, ensure_jd_index, interview_turn, transcript_markdown
+from src.cards import question_block_card, summary_card
+from src.interview import answers_given, ensure_jd_index, interview_turn, question_blocks, transcript_markdown
 from src.prompts import INTERVIEW_LENGTH
 from src.ui import (
     cost_caption, current_options, domain_label, label_func, locked_section, reset_interview, run_blocking, section, tr,
@@ -41,6 +42,15 @@ def _excerpts(excerpts: list[tuple[str, float]]) -> None:
         for chunk, score in excerpts:
             st.caption(tr("interview.similarity", score=f"{score:.2f}"))
             st.text(chunk)
+
+
+def _extras(meta: dict | None) -> None:
+    """Under a coach turn: what it cost, and for developers the retrieved JD passages."""
+    if not meta:
+        return
+    cost_caption(meta.get("cost"), meta.get("usage"))
+    if st.session_state.get("dev_mode") and meta.get("excerpts"):
+        _excerpts(meta["excerpts"])
 
 
 def _run_turn(answer: str | None = None) -> None:
@@ -109,14 +119,21 @@ def render() -> None:
                 _run_turn()
             return
 
-        for item in history:
-            avatar = ":material/person:" if item["role"] == "user" else ":material/support_agent:"
-            with st.chat_message(item["role"], avatar=avatar):
-                st.markdown(item["display"])
-                if item["role"] == "assistant":
-                    cost_caption(item.get("cost"), item.get("usage"))
-                    if st.session_state.get("dev_mode") and item.get("excerpts"):
-                        _excerpts(item["excerpts"])
+        if any(item.get("parsed") for item in history):
+            # JSON prompts: one bordered box per question (#34).
+            blocks, summary = question_blocks(history)
+            for block in blocks:
+                question_block_card(block, INTERVIEW_LENGTH, _extras)
+            if summary:
+                summary_card(summary, _extras)
+        else:
+            # Free-text prompts (developer mode) have no structure to regroup.
+            for item in history:
+                avatar = ":material/person:" if item["role"] == "user" else ":material/support_agent:"
+                with st.chat_message(item["role"], avatar=avatar):
+                    st.markdown(item["display"])
+                    if item["role"] == "assistant":
+                        _extras(item)
 
         if st.session_state.interview_finished:
             st.success(tr("interview.done"), icon=":material/check_circle:")

@@ -509,6 +509,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "md.strengths": {"en": "Strengths", "de": "Stärken", "fr": "Points forts", "es": "Fortalezas", "ur": "خوبیاں", "ar": "نقاط القوة"},
     "md.improvements": {"en": "To improve", "de": "Verbesserungen", "fr": "À améliorer", "es": "A mejorar", "ur": "بہتری کی ضرورت", "ar": "ما يجب تحسينه"},
     "md.better_answer": {"en": "Stronger answer", "de": "Bessere Antwort", "fr": "Meilleure réponse", "es": "Respuesta mejor", "ur": "بہتر جواب", "ar": "إجابة أقوى"},
+    "md.question_n": {"en": "Question {n} of {total}", "de": "Frage {n} von {total}", "fr": "Question {n} sur {total}", "es": "Pregunta {n} de {total}", "ur": "سوال {n} از {total}", "ar": "السؤال {n} من {total}"},
+    "card.feedback": {"en": "Feedback on your answer", "de": "Feedback zu Ihrer Antwort", "fr": "Retour sur votre réponse", "es": "Comentarios sobre su respuesta", "ur": "آپ کے جواب پر رائے", "ar": "ملاحظات على إجابتك"},
     "md.next_question": {"en": "Next question", "de": "Nächste Frage", "fr": "Question suivante", "es": "Siguiente pregunta", "ur": "اگلا سوال", "ar": "السؤال التالي"},
     "md.qtype.technical": {"en": "technical", "de": "fachlich", "fr": "technique", "es": "técnica", "ur": "تکنیکی", "ar": "تقني"},
     "md.qtype.behavioural": {"en": "behavioural", "de": "verhaltensbezogen", "fr": "comportementale", "es": "de comportamiento", "ur": "رویے سے متعلق", "ar": "سلوكي"},

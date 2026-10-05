@@ -20,6 +20,7 @@ from src.interview import (
     lab_call_count,
     lab_runs,
     prepare_jd,
+    question_blocks,
     retrieve_excerpts,
     run_seed,
     summarise_runs,
@@ -548,3 +549,56 @@ def test_safety_net_turn_requests_a_schema_without_off_topic():
     normal = fake_client(_turn_payload(off_topic=True))
     interview_turn("analysis", [_coach()], PrepOptions(), LLMSettings(), new_usage(), answer="Tell me a joke.", client=normal)
     assert _schema_sent(normal)["name"] == "interview_turn"
+
+
+# --- One block per question (#34) ---------------------------------------------
+
+def _coach_turn(parsed: dict, number: int | None, cost: float = 0.001) -> dict:
+    return {"role": "assistant", "content": json.dumps(parsed), "display": "md", "parsed": parsed,
+            "number": number, "cost": cost, "usage": {}, "excerpts": []}
+
+
+def _q(text: str) -> dict:
+    return {"type": "technical", "text": text}
+
+
+def _fb(score: int) -> dict:
+    return {"score": score, "strengths": [], "improvements": [], "better_answer": "x"}
+
+
+def test_question_blocks_split_feedback_from_the_next_question():
+    history = [
+        _coach_turn({"off_topic": None, "feedback": None, "next_question": _q("Q1"), "finished": False, "summary": None}, 1),
+        {"role": "user", "content": "c", "display": "a recipe", "off_topic": True},
+        _coach_turn({"off_topic": {"reply": "Stay on it."}, "feedback": None, "next_question": _q("Q1"),
+                     "finished": False, "summary": None}, 1),
+        {"role": "user", "content": "c", "display": "my answer"},
+        _coach_turn({"off_topic": None, "feedback": _fb(6), "next_question": _q("Q2"), "finished": False, "summary": None}, 2),
+    ]
+    blocks, summary = question_blocks(history)
+    assert [b["number"] for b in blocks] == [1, 2] and summary is None
+    first, second = blocks
+    assert first["question"]["text"] == "Q1"
+    assert [(e["kind"], e["text"]) for e in first["events"]] == [
+        ("answer", "a recipe"), ("note", "Stay on it."), ("answer", "my answer")]
+    # The turn that gave Q1's feedback also asked Q2: its cost is shown once, with the feedback.
+    assert first["feedback"]["score"] == 6 and first["feedback"]["meta"]["cost"] == 0.001
+    assert second["question"]["text"] == "Q2" and second["meta"] is None and second["feedback"] is None
+
+
+def test_question_blocks_put_the_summary_after_the_last_question():
+    history = [
+        _coach_turn({"off_topic": None, "feedback": None, "next_question": _q("Q6"), "finished": False, "summary": None}, 6),
+        {"role": "user", "content": "c", "display": "answer"},
+        _coach_turn({"off_topic": None, "feedback": _fb(8), "next_question": None, "finished": True,
+                     "summary": "Well done."}, None),
+    ]
+    blocks, summary = question_blocks(history)
+    assert len(blocks) == 1 and blocks[0]["feedback"]["score"] == 8
+    assert summary == {"text": "Well done.", "meta": None}
+
+
+def test_question_blocks_keep_free_text_turns_as_they_are():
+    history = [{"role": "assistant", "content": "Q?", "display": "Plain question?", "cost": 0.001, "usage": {}}]
+    blocks, _ = question_blocks(history)
+    assert blocks[0]["events"][0]["kind"] == "coach" and blocks[0]["events"][0]["text"] == "Plain question?"
