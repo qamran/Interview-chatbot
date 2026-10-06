@@ -90,7 +90,7 @@ The candidate answers by picking one of your options, not by writing. With every
 - one weak answer (score 2 to 4),
 - one wrong or poor answer (score 1).
 For a behavioural question, the options are four short responses the candidate could give, differing in STAR quality (situation, task, action, result).
-Make the options similar in length, detail and tone, so that neither length nor wording gives the best one away. No "all of the above" or "none of the above". Never mention the scores or which option is best in the question text.
+Make the options similar in length, detail and tone, so that neither length nor wording gives the best one away. No "all of the above" or "none of the above". Write only the answer in each "text", with no letter or number in front: the app letters the options. Never mention the scores or which option is best in the question text.
 The candidate's answer names the option they chose (e.g. "I choose option B: ..."). In the feedback, explain why that option is or isn't the best, and put the best option with a short reason in "better_answer". The app fixes the score of a choice and tells you in a note for that turn; use exactly that score."""
 
 # --- The system prompts (five techniques + combined) -------------------------

@@ -30,6 +30,7 @@ from src.schemas import (
     guard_schema,
     JD_ANALYSIS_SCHEMA,
     JUDGE_SCHEMA,
+    clean_option,
     interview_turn_schema,
     interview_turn_to_markdown,
     jd_analysis_to_markdown,
@@ -667,7 +668,8 @@ def interview_turn(
             feedback["score"] = fixed_score  # the click decides, not the model (#41)
         question = turn.parsed.get("next_question")
         if answer_format == "choice" and question:
-            shuffled = list(check_choice_options(question))
+            # The app letters the options after shuffling, so labels the model wrote must go.
+            shuffled = [{**option, "text": clean_option(option["text"])} for option in check_choice_options(question)]
             # Models tend to put the best answer first; shuffle in code, once.
             (rng or random).shuffle(shuffled)
             question["options"] = shuffled

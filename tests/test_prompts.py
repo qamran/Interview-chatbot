@@ -23,6 +23,7 @@ from src.prompts import (
     format_candidate_answer,
 )
 from src.schemas import (
+    clean_option,
     clean_step,
     score_color,
     guard_schema,
@@ -398,3 +399,17 @@ def test_guard_schema_one_boolean_per_question_then_reason(kind):
     _assert_strict(schema)
     assert list(schema["properties"]) == [*questions, "reason"]
     assert all(schema["properties"][q]["type"] == "boolean" for q in questions)
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [("A: Use a cache.", "Use a cache."), ("b) Use a cache.", "Use a cache."), ("Option C. Use a cache.", "Use a cache."),
+     ("D \u2013 Use a cache.", "Use a cache."), ("A cache first.", "A cache first."), ("APIs: REST.", "APIs: REST.")],
+)
+def test_clean_option_drops_only_a_leading_letter_label(raw, clean):
+    # Live check #41: the German run wrote "A: ..." into the texts; words like "A cache" stay.
+    assert clean_option(raw) == clean
+
+
+def test_choice_rule_forbids_letters_in_option_texts():
+    assert "no letter or number in front" in CHOICE_RULE

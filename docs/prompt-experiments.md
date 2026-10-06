@@ -456,6 +456,47 @@ End to end, a real `analyse_jd` made **2** requests (guard + analysis), so the g
 - **Decision: `GUARD_REASONING_EFFORT` set to `low`** (was minimal). The two-question schema plus low reasoning effort is the only setting that got every case right: no real candidate blocked and no unsafe text through. The cost stays negligible ($0.0001 per check). The extra ~2 s comes on top of a main call that took about 16 s for the analysis in this check.
 - **Limits:** 9 texts, 3 runs, English and German only. The guard reads attacker text, so a targeted attack on the classifier itself is possible; the regex filter, the system-prompt guardrail and the output check still apply behind it.
 
+## Multiple-choice live check (#41)
+
+**Question:** in multiple-choice mode the model writes four options with hidden scores. Does it keep the score bands (one best 9–10, one partial 5–7, one weak 2–4, one wrong 1)? Where does it put the best option before the app shuffles? Does the length of an option give the answer away? Does its own feedback score match the score the app fixes from the pick? And does the German run stay in German?
+
+**Method:** a script called the app's own service layer (`analyse_jd`, then `interview_turn` with `answer_format="choice"`), not the UI, on the IT / Software sample JD. Two interviews, English and German; in each, three turns: pick the best option, pick the worst option, skip. The options were read from the raw model output (before the shuffle) and from the stored history (after it).
+
+| Item | Value |
+|---|---|
+| Date | 2026-10-06 |
+| Model / prompt | `openai/gpt-5-mini`, `combined`, reasoning effort `low`; easy / friendly (the new defaults, #42); guard off (#43 default) |
+| Calls | 10 per run: 2 analyses, 2 starts, 6 turns |
+| Cost | $0.0288 for the recorded run (46,679 tokens). A first run made the same calls but crashed while printing (the Windows console couldn't encode a `\u2011` hyphen in the model's text), so the check cost ≈ $0.058 in total |
+
+### Results
+
+| Language | Type | Scores as written | Bands kept | Best at position | Best is longest | Best length vs mean | Pick | Fixed score | Model's score |
+|---|---|---|---|---|---|---|---|---|---|
+| en | technical | 10, 6, 3, 1 | ✅ | 1 | ✅ | 1.61× | best | 10 | 10 |
+| en | technical | 9, 6, 3, 1 | ✅ | 1 | ✅ | 1.56× | worst | 1 | 1 |
+| en | technical | 10, 6, 3, 1 | ✅ | 1 | ✅ | 1.69× | skip | 1 | 1 |
+| de | technical | 9, 6, 3, 1 | ✅ | 1 | ✅ | 1.61× | best | 9 | 9 |
+| de | behavioural | 9, 6, 3, 1 | ✅ | 1 | ✅ | 1.75× | worst | 1 | 1 |
+| de | technical | 9, 6, 3, 1 | ✅ | 1 | ✅ | 1.69× | skip | 1 | 1 |
+
+### Findings
+
+1. **Score bands: kept 6/6, but formulaic.** Every question scored its options 9–10, 6, 3, 1 in exactly that order. The quality spread is clear, as asked; the partial and weak options always sit at the same score.
+2. **Position bias: the best option came first 6/6.** Without the shuffle in code, "always pick A" would score 9–10 every time. The shuffle was necessary, not a precaution.
+3. **Length bias: the best option was the longest 6/6, 1.56–1.75× the average length,** although `CHOICE_RULE` asks for "similar length, detail and tone". The instruction alone doesn't work: "pick the longest" finds the best answer every time. **Not fixed yet;** follow-up below.
+4. **The feedback matched the fixed score 6/6.** The one-turn note ("Give feedback with score N exactly") was enough; the override in code never had to change a score here, but it stays as the guarantee.
+5. **The feedback named the best option correctly**, using the letters shown after the shuffle (e.g. "Option B is best: …"), because the note gives the shown letter.
+6. **German: options, questions and feedback were in German, with the formal "Sie".** One of the three German questions was behavioural (STAR); its options differed in STAR quality as asked (a full incident with result and postmortem vs "I waited until someone else fixed it").
+7. **Bug found: the German options started with "A: …", "B: …" in their text.** After the shuffle an option reading "A: …" could appear as C. **Fixed:** `clean_option()` strips a leading letter label before the shuffle, and `CHOICE_RULE` now says to write no letter or number in front (tests added; the prompt change isn't live-checked).
+8. **Minor:** the German questions repeated their own numbering ("Technische Frage 1/6 — …") next to the app's "Question 1 of 6". Not fixed.
+
+### Decision and follow-ups
+
+- The multiple-choice format works: bands, scoring, feedback and language are as designed, and the shuffle is confirmed as necessary.
+- **Follow-up (length bias, needs a live re-check):** give the options an explicit length range (e.g. 25–45 words each) and ask for wrong options that are as detailed and plausible as the best one. A code check (e.g. flag a best option over 1.3× the average) could measure it in the app.
+- Follow-up (minor): tell the model not to number its questions.
+
 ## Settings experiments (Easy #8)
 
 ### Experiment 1: reasoning effort

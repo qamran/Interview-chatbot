@@ -144,6 +144,16 @@ INTERVIEW_TURN_CHOICE_SCHEMA = _with_choice_options(INTERVIEW_TURN_SCHEMA)
 INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA = _with_choice_options(INTERVIEW_TURN_MOVE_ON_SCHEMA)
 
 
+# "A: ...", "B) ...", "Option C. ..." at the start of an option (#41 live check:
+# the German run wrote them, which is wrong once the app shuffles the options).
+_OPTION_LABEL = re.compile(r"^\s*(?:option\s+)?[A-Da-d]\s*[:).\-\u2013\u2014]\s+", re.IGNORECASE)
+
+
+def clean_option(text: str) -> str:
+    """#41: drops a letter label the model put in front of an option's text."""
+    return _OPTION_LABEL.sub("", text, count=1)
+
+
 def option_letter(index: int) -> str:
     """A, B, C, … for option 0, 1, 2, … (#41)."""
     return chr(ord("A") + index)

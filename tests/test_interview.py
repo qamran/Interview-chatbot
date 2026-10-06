@@ -1007,3 +1007,9 @@ def test_analysis_and_answer_use_the_options_switch():
 def test_lab_call_count_follows_the_session_switch():
     assert lab_call_count(5, 2, judge=False, guard=True) == 11
     assert lab_call_count(5, 2, judge=False, guard=False) == 10
+
+
+def test_letter_labels_in_option_texts_are_removed_before_shuffling():
+    labelled = [{**option, "text": f"{letter}: {option['text']}"} for letter, option in zip("ABCD", OPTIONS)]
+    history = _start_choice(fake_client(_choice_payload(labelled)))
+    assert [o["text"] for o in open_question_options(history)] == [o["text"] for o in reversed(OPTIONS)]
