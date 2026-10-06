@@ -23,11 +23,12 @@ DEFAULTS = {
     "jd_analysis_parsed": None,  # the plan's JSON, drawn as cards (#34); None for free-text prompts
     "jd_analysis_language": config.DEFAULT_LANGUAGE,
     "jd_analysis_domain": config.DEFAULT_DOMAIN,   # field the plan was made for (#31)
-    "jd_analysis_cost": None,   # {"cost", "usage"} of the analysis call (Medium #3)
+    "jd_analysis_cost": None,   # {"cost", "usage", "guard"} of the analysis call (Medium #3, #37)
     "interview": [],            # history items: {"role", "content", "display"}
     "jd_index": None,           # rag.JDIndex of jd_text, built when the interview starts (Medium #6)
     "interview_finished": False,
     "lab_results": [],
+    "lab_guard": None,          # guard_display() of the comparison's one guard check (#37)
     # Open/closed state of the collapsible page sections (#23); all start open.
     "section_field": True,
     "section_jd": True,
@@ -84,20 +85,32 @@ def format_usd(cost: float) -> str:
     return "< $0.0001" if cost < 0.0001 else f"${cost:.4f}"
 
 
-def cost_caption(cost: float | None, usage: dict | None) -> None:
-    """Price of one response (Medium #3). Token details only in developer mode."""
-    if cost is None:
-        return
-    text = tr("cost.response", cost=format_usd(cost))
-    if st.session_state.get("dev_mode") and usage:
-        text += " · " + tr(
-            "cost.tokens",
-            prompt=f"{usage.get('prompt_tokens', 0):,}",
-            completion=f"{usage.get('completion_tokens', 0):,}",
-        )
-        if usage.get("reasoning_tokens") is not None:
-            text += " " + tr("cost.reasoning", reasoning=f"{usage['reasoning_tokens']:,}")
-    st.caption(text)
+def guard_text(guard: dict) -> str:
+    """#37: label None means the guard call failed and the text went through unchecked."""
+    return tr("guard.safe") if guard.get("label") == "SAFE" else tr("guard.failed")
+
+
+def cost_caption(cost: float | None, usage: dict | None, guard: dict | None = None) -> None:
+    """Price of one response (Medium #3). Token details and the guard check
+    (#37) only in developer mode; the guard's reason is the tooltip."""
+    dev = st.session_state.get("dev_mode")
+    parts = []
+    if cost is not None:
+        text = tr("cost.response", cost=format_usd(cost))
+        if dev and usage:
+            text += " · " + tr(
+                "cost.tokens",
+                prompt=f"{usage.get('prompt_tokens', 0):,}",
+                completion=f"{usage.get('completion_tokens', 0):,}",
+            )
+            if usage.get("reasoning_tokens") is not None:
+                text += " " + tr("cost.reasoning", reasoning=f"{usage['reasoning_tokens']:,}")
+        parts.append(text)
+    # Shown even without a price: a failed guard must be visible on its own.
+    if dev and guard:
+        parts.append(guard_text(guard))
+    if parts:
+        st.caption(" · ".join(parts), help=(guard or {}).get("reason") if dev else None)
 
 
 def locked_section(label: str, hint: str) -> None:

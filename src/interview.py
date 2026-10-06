@@ -57,6 +57,7 @@ class Turn:
     finished: bool = False
     blocked: bool = False    # output check replaced the response
     excerpts: list[tuple[str, float]] = field(default_factory=list)  # JD passages retrieved (RAG)
+    guard: dict | None = None  # guard_display() of the check that let the input through (#37)
 
 
 def prepare_jd(text: str | None) -> str:
@@ -143,7 +144,16 @@ def _guard_label(parsed: dict, questions: tuple[str, ...]) -> str | None:
     return "SAFE"
 
 
-def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
+def guard_display(verdict: GuardVerdict | None) -> dict | None:
+    """What developer mode shows about a guard check (#37), as a plain dict for
+    session state: {"label", "reason"}; label None = the check failed and the
+    text went through unchecked (fail open). None = no check (guard off)."""
+    if verdict is None:
+        return None
+    return {"label": verdict.label, "reason": verdict.reason}
+
+
+def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict | None:
     """Second-layer check (#36): a small model labels user text before the main call.
 
     `kind` is a key of `prompts.GUARD_INPUT_KINDS`. Raises `InjectionError`
@@ -151,9 +161,11 @@ def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict:
     Fails open: if the guard call itself fails, the text passes (the regex
     filter and the system-prompt guardrail still apply), so an API hiccup
     doesn't block the app. The rate limit still raises: no budget, no call.
+    Returns None when `GUARD_ENABLED` is off, so "not checked" is never
+    mistaken for "check failed" (label None).
     """
     if not config.GUARD_ENABLED:
-        return GuardVerdict(label=None)
+        return None
     security.check_rate_limit(usage)
     settings = LLMSettings(
         model=config.GUARD_MODEL,
@@ -271,7 +283,7 @@ def analyse_jd(
     """`guard=False` only when the caller already ran `guard_input` on this JD
     (the Prompt lab guards once per comparison, not once per run)."""
     jd = prepare_jd(jd_text)
-    guard_cost = guard_input(jd, "job_description", usage, client).cost if guard else None
+    verdict = guard_input(jd, "job_description", usage, client) if guard else None
     messages = build_jd_analysis_messages(
         jd, options.prompt_name, options.domain, options.difficulty, options.persona, options.language
     )
@@ -280,8 +292,9 @@ def analyse_jd(
         _coach_schema(options, JD_ANALYSIS_SCHEMA), jd_analysis_to_markdown, client,
     )
     # The price of the analysis includes the check that let it through.
-    if turn.cost is not None:
-        turn.cost += guard_cost or 0.0
+    if turn.cost is not None and verdict is not None:
+        turn.cost += verdict.cost or 0.0
+    turn.guard = guard_display(verdict)
     return turn
 
 
@@ -427,7 +440,8 @@ def question_blocks(history: list[dict]) -> tuple[list[dict], dict | None]:
         if item["role"] == "user":
             current()["events"].append({"kind": "answer", "text": item["display"], "meta": None})
             continue
-        meta = {"cost": item.get("cost"), "usage": item.get("usage"), "excerpts": item.get("excerpts") or []}
+        meta = {"cost": item.get("cost"), "usage": item.get("usage"), "excerpts": item.get("excerpts") or [],
+                "guard": item.get("guard")}
         data = item.get("parsed")
         if not data:  # free-text prompt or a blocked reply: show it as it is
             current()["events"].append({"kind": "coach", "text": item["display"], "meta": meta})
@@ -489,11 +503,11 @@ def interview_turn(
     history = list(history)
     excerpts: list[tuple[str, float]] = []
     retrieval_cost = 0.0
-    guard_cost = None
+    verdict = None
     if answer is not None:
         cleaned = security.validate_input(answer, field="field.answer")
         security.ensure_no_injection(cleaned)
-        guard_cost = guard_input(cleaned, "answer", usage, client).cost
+        verdict = guard_input(cleaned, "answer", usage, client)
         if jd_index is not None:
             excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, cleaned, usage, client)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
@@ -527,9 +541,10 @@ def interview_turn(
         turn.display = interview_turn_to_markdown(turn.parsed, options.language, number=number, total=INTERVIEW_LENGTH)
 
     turn.excerpts = excerpts
+    turn.guard = guard_display(verdict)
     # The price of this reply includes the check and the lookup that led to it.
     if turn.cost is not None:
-        turn.cost += retrieval_cost + (guard_cost or 0.0)
+        turn.cost += retrieval_cost + ((verdict.cost or 0.0) if verdict else 0.0)
 
     # Everything except role/content is display-only; api_history() drops it.
     history.append(
@@ -540,6 +555,7 @@ def interview_turn(
             # For the structured card (#34); None for free-text prompts or a blocked reply.
             "parsed": turn.parsed if isinstance(turn.parsed, dict) and not turn.blocked else None,
             "number": number,
+            "guard": turn.guard,  # the check on the answer before it (#37); None at the start
         }
     )
     return history, turn

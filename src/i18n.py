@@ -249,6 +249,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "dev.seed": {"en": "Seed", "de": "Seed", "fr": "Graine (seed)", "es": "Semilla (seed)", "ur": "سیڈ", "ar": "البذرة (seed)"},
     "cost.response": {"en": "This response cost {cost}", "de": "Diese Antwort hat {cost} gekostet", "fr": "Cette réponse a coûté {cost}", "es": "Esta respuesta costó {cost}", "ur": "اس جواب کی لاگت {cost}", "ar": "تكلفة هذا الرد {cost}"},
     "cost.tokens": {"en": "{prompt} input + {completion} output tokens", "de": "{prompt} Eingabe- + {completion} Ausgabe-Tokens", "fr": "{prompt} jetons d'entrée + {completion} de sortie", "es": "{prompt} tokens de entrada + {completion} de salida", "ur": "{prompt} ان پٹ + {completion} آؤٹ پٹ ٹوکن", "ar": "{prompt} رمز إدخال + {completion} رمز إخراج"},
+    "guard.safe": {"en": "guard: safe", "de": "Prüfung: unbedenklich", "fr": "contrôle : sûr", "es": "control: seguro", "ur": "جانچ: محفوظ", "ar": "الفحص: آمن"},
+    "guard.failed": {"en": "guard: failed, not checked", "de": "Prüfung: fehlgeschlagen, nicht geprüft", "fr": "contrôle : échec, non vérifié", "es": "control: falló, sin verificar", "ur": "جانچ: ناکام، جانچ نہیں ہوئی", "ar": "الفحص: فشل، لم يتم التحقق"},
     "cost.reasoning": {"en": "({reasoning} of them reasoning)", "de": "(davon {reasoning} Denk-Tokens)", "fr": "(dont {reasoning} de raisonnement)", "es": "({reasoning} de ellos de razonamiento)", "ur": "(جن میں سے {reasoning} سوچ کے)", "ar": "(منها {reasoning} للتفكير)"},
     "dev.prices": {
         "en": "Live prices for `{model}`: ${prompt} / 1M input · ${completion} / 1M output tokens (reasoning is billed as output).",

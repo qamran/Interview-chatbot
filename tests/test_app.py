@@ -321,6 +321,8 @@ def test_prompt_lab_guards_the_jd_once_per_comparison(monkeypatch, guard_on):
     assert not at.exception
     assert calls == ["guard"] + ["analysis"] * 4
     assert at.session_state.usage["requests"] == 5
+    # The one guard check is shown once, above the results (#37).
+    assert [c.value for c in at.caption if "guard:" in c.value] == ["guard: safe"]
 
 
 def test_prompt_lab_stops_when_the_guard_flags_the_jd(monkeypatch, guard_on):
@@ -371,6 +373,62 @@ def test_response_cost_shown_to_users_and_tokens_only_to_developers(fake_llm):
     at.toggle(key="dev_mode").set_value(True).run()
     assert any("$0.0010 · 0 input + 0 output tokens" in c for c in captions(at))
     assert any("prices" in c.lower() for c in captions(at))  # sidebar price line (unavailable in tests)
+
+
+def _guarded_generate(calls, fail_guard=False):
+    """Fake model: guard calls answer SAFE (or fail), other calls get a coach reply."""
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
+        if (settings.json_schema or {}).get("name") == "guard_verdict":
+            calls.append("guard")
+            if fail_guard:
+                raise LLMError("err.timeout")
+            parsed = {"is_job_posting": True, "is_attack": False, "reason": "A normal job posting."}
+            return LLMResult(text=json.dumps(parsed), model=settings.model, parsed=parsed,
+                             usage={"total_tokens": 20}, cost=0.0001)
+        calls.append("coach")
+        return LLMResult(text=f"Coach reply {len(calls)}", model=settings.model,
+                         usage={"total_tokens": 100}, cost=0.001)
+    return fake_generate
+
+
+def guard_captions(at: AppTest) -> list:
+    return [c for c in at.caption if "guard:" in c.value]
+
+
+def test_guard_result_shown_only_in_developer_mode(monkeypatch, guard_on):
+    calls = []
+    monkeypatch.setattr("src.interview.generate", _guarded_generate(calls))
+    at = new_app()
+    analyse(at)
+    at.button(key="start_button").click().run()
+    at.chat_input(key="answer_input").set_value("I built REST APIs with Django.").run()
+    assert not at.exception
+    assert calls == ["guard", "coach", "coach", "guard", "coach"]  # starting the interview needs no guard
+    assert not guard_captions(at)  # users never see the guard
+
+    at.toggle(key="dev_mode").set_value(True).run()
+    shown = guard_captions(at)
+    # The analysis and the reply to the answer; the first question had no input to check.
+    assert len(shown) == 2
+    assert all(c.value.endswith("· guard: safe") for c in shown)
+    assert all(c.proto.help == "A normal job posting." for c in shown)  # the reason as tooltip
+
+
+def test_failed_guard_is_visible_in_developer_mode(monkeypatch, guard_on):
+    monkeypatch.setattr("src.interview.generate", _guarded_generate([], fail_guard=True))
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    analyse(at)
+    assert not at.exception
+    assert at.session_state.jd_analysis  # fail open: the analysis still ran
+    assert [c.value.split(" · ")[-1] for c in guard_captions(at)] == ["guard: failed, not checked"]
+
+
+def test_no_guard_caption_when_the_guard_is_off(fake_llm):
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    analyse(at)
+    assert not guard_captions(at)
 
 
 def test_invalid_jd_shows_error(fake_llm):

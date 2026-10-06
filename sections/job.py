@@ -31,7 +31,7 @@ def _run_analysis(text: str) -> None:
         st.session_state.jd_analysis_parsed = turn.parsed if isinstance(turn.parsed, dict) and not turn.blocked else None
         st.session_state.jd_analysis_language = st.session_state.language
         st.session_state.jd_analysis_domain = st.session_state.domain
-        st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage}
+        st.session_state.jd_analysis_cost = {"cost": turn.cost, "usage": turn.usage, "guard": turn.guard}
         reset_interview()
         st.session_state.show_plan = True
 
@@ -111,4 +111,4 @@ def render() -> None:
         else:
             st.markdown(st.session_state.jd_analysis)
         if meta := st.session_state.jd_analysis_cost:
-            cost_caption(meta["cost"], meta["usage"])
+            cost_caption(meta["cost"], meta["usage"], meta.get("guard"))

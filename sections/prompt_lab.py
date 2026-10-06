@@ -8,6 +8,7 @@ import streamlit as st
 from src import config
 from src.interview import (
     analyse_jd,
+    guard_display,
     guard_input,
     judge_output,
     lab_call_count,
@@ -18,7 +19,7 @@ from src.interview import (
 )
 from src.prompts import SYSTEM_PROMPTS
 from src.schemas import judge_scores
-from src.ui import current_options, domain_label, handle_errors, label_func, section, tr
+from src.ui import current_options, domain_label, guard_text, handle_errors, label_func, section, tr
 
 MODES = ["prompts", "settings"]
 
@@ -127,10 +128,12 @@ def _run(runs: list[dict], jd_text: str, n_runs: int, judge: bool) -> None:
         progress.progress(done / total, text=tr("lab.progress", i=done, n=total))
 
     # Every run uses the same JD, so the guard checks it once, not once per run (#36).
+    st.session_state.lab_guard = None
     if config.GUARD_ENABLED:
         guarded = False
         with handle_errors():
-            guard_input(prepare_jd(jd_text), "job_description", st.session_state.usage)
+            verdict = guard_input(prepare_jd(jd_text), "job_description", st.session_state.usage)
+            st.session_state.lab_guard = guard_display(verdict)
             guarded = True
         step()
         if not guarded:
@@ -275,4 +278,6 @@ def render() -> None:
             _run(runs, jd_text, n_runs, judge)
 
         if st.session_state.lab_results:
+            if guard := st.session_state.lab_guard:
+                st.caption(guard_text(guard), help=guard.get("reason"))
             _show_results(st.session_state.lab_results)

@@ -48,7 +48,7 @@ def _extras(meta: dict | None) -> None:
     """Under a coach turn: what it cost, and for developers the retrieved JD passages."""
     if not meta:
         return
-    cost_caption(meta.get("cost"), meta.get("usage"))
+    cost_caption(meta.get("cost"), meta.get("usage"), meta.get("guard"))
     if st.session_state.get("dev_mode") and meta.get("excerpts"):
         _excerpts(meta["excerpts"])
 
