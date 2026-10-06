@@ -193,10 +193,13 @@ Rules:
 
 Project skills in `.claude/skills/` — use them when relevant:
 
-- `developing-with-streamlit` — Streamlit UI work
 - `openrouter-models`, `openrouter-generations`, `openrouter-images` — models, pricing, request inspection, images
 - `llm-security` — security review (OWASP Top 10 for LLMs)
 - `ai-prompt-engineering-safety-review` — reviewing system prompts
 - `llm-evaluation` — comparing prompts, LLM-as-a-judge
 - `rag-implementation` — JD / RAG features
 - `llm-prompt-injection` — only for testing this app's own defences
+
+Global skill in `~/.claude/skills/` (installed with `uv run streamlit skills --global`, which also writes `~/.agents/skills/`):
+
+- `developing-with-streamlit` — Streamlit UI work; loads the reference docs bundled with the installed Streamlit version
