@@ -99,6 +99,101 @@ DOMAINS = [
     "Product Management",
 ]
 DEFAULT_DOMAIN = "IT / Software"
+
+# #38: one ready-made JD per field, so the app can be tried (and demoed) without
+# a JD at hand. Kept in English like the prompts; the analysis replies in the UI language.
+SAMPLE_JDS = {
+    "IT / Software": """Senior Backend Developer (Python), Platform Team
+
+We are looking for a Senior Backend Developer to design and run the services behind our B2B logistics platform. You will join a cross-functional team of six engineers, a product manager and a designer.
+
+Responsibilities
+- Design, build and maintain REST APIs in Python (FastAPI) used by web and mobile clients
+- Model data and write efficient queries in PostgreSQL; plan schema migrations
+- Improve reliability: monitoring, alerting, incident follow-ups and on-call (one week in six)
+- Review code, mentor two junior developers and take part in architecture decisions
+- Work with product to break features into small, testable increments
+
+Requirements
+- 5+ years of professional experience in backend development, at least 3 with Python
+- Strong knowledge of SQL, relational data modelling and API design
+- Experience with Docker, CI/CD pipelines and a cloud provider (AWS or GCP)
+- Automated testing habits (pytest or similar)
+- Clear written and spoken communication in English
+
+Nice to have
+- Kubernetes, message queues (RabbitMQ or Kafka), event-driven architecture
+- Experience in logistics or supply-chain software
+
+Benefits: hybrid work (2 office days), learning budget, 30 days of holiday.""",
+    "AI Engineering": """AI Engineer, LLM Applications
+
+We are hiring an AI Engineer to build LLM-powered features for our customer-support product, used by 400 companies. You will work in a team of four engineers and one data scientist, reporting to the Head of AI.
+
+Responsibilities
+- Build and ship features on top of large language models (OpenAI, Anthropic, open-weight models)
+- Design retrieval-augmented generation (RAG) pipelines: chunking, embeddings, vector search and re-ranking
+- Write and version prompts; choose techniques such as few-shot, chain-of-thought and structured JSON output
+- Set up evaluation: test sets, LLM-as-a-judge, regression checks before each release
+- Add guardrails against prompt injection and data leakage; track latency and token cost
+
+Requirements
+- 3+ years of software engineering experience with Python
+- Hands-on experience shipping at least one LLM application to production
+- Knowledge of embeddings and vector databases (pgvector, Qdrant or similar)
+- Understanding of model trade-offs: quality, cost, latency, context length
+- Experience with APIs, Docker and cloud deployment
+
+Nice to have
+- LangChain or LlamaIndex, fine-tuning, OWASP Top 10 for LLM applications
+
+Benefits: fully remote within Europe, conference budget, equity.""",
+    "Data Science / Analytics": """Data Scientist, Growth Analytics
+
+We are looking for a Data Scientist to help our growth team understand customer behaviour on our subscription e-commerce platform (2 million active users). You will work with product managers, marketing and data engineers.
+
+Responsibilities
+- Design, run and analyse A/B tests; advise on sample size, duration and metric choice
+- Build churn and customer-lifetime-value models and explain their drivers to stakeholders
+- Define and maintain core KPIs and dashboards (Looker) with the analytics engineers
+- Run ad-hoc analyses in SQL and Python and turn them into clear recommendations
+- Check data quality and document assumptions and limitations
+
+Requirements
+- 3+ years of experience in data science or product analytics
+- Strong SQL and Python (pandas, scikit-learn); good knowledge of statistics and experiment design
+- Experience presenting results to non-technical audiences
+- Degree in statistics, mathematics, economics, computer science or a related field
+
+Nice to have
+- Causal inference methods (difference-in-differences, uplift modelling)
+- dbt, Airflow, BigQuery or Snowflake
+
+Benefits: hybrid work, annual bonus, learning budget.""",
+    "Product Management": """Product Manager, Mobile Banking App
+
+We are looking for a Product Manager to own the payments area of our mobile banking app (1.5 million customers). You will lead a team of five engineers and one designer and work closely with compliance, marketing and customer support.
+
+Responsibilities
+- Own the product vision, roadmap and backlog for payments and money transfers
+- Run discovery: customer interviews, usability tests, data analysis and competitor research
+- Write clear problem statements and user stories with acceptance criteria
+- Define success metrics, set up tracking and decide based on results
+- Balance customer value, business goals and regulatory requirements (PSD2, strong customer authentication)
+- Communicate plans and trade-offs to stakeholders and senior management
+
+Requirements
+- 4+ years of experience as a product manager for a digital B2C product
+- Proven record of shipping features that moved a measurable metric
+- Experience with agile teams (Scrum or Kanban) and prioritisation frameworks (RICE, MoSCoW)
+- Comfortable with analytics tools (Amplitude, SQL basics) and A/B testing
+- Excellent communication and stakeholder management skills
+
+Nice to have
+- Fintech or banking experience; knowledge of payment systems
+
+Benefits: hybrid work, company pension, 28 days of holiday.""",
+}
 DIFFICULTIES = ["easy", "medium", "hard"]
 DEFAULT_DIFFICULTY = "medium"
 PERSONAS = ["friendly", "neutral", "strict"]

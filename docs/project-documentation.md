@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/qamran/sprint1_project
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-10-05 (V1.1)
+**Last updated:** 2026-10-06 (V1.1)
 
 ## 1. Overview
 
@@ -44,7 +44,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 ### User flow
 
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
-2. **Analyse job description**: role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy, shown as cards (skills as tags, a seniority badge, numbered strategy steps).
+2. **Analyse job description**: paste the JD, upload a file (.txt / .pdf / .docx) or pick the **sample JD** for the chosen field. The analysis gives role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy, shown as cards (skills as tags, a seniority badge, numbered strategy steps).
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer, each in its own bordered box headed "Question x of 6", holding the question, your messages about it and its feedback, so one question never runs into the next. Feedback and a score after each answer: a coloured score badge, strengths and improvements side by side, and the stronger answer behind a click. The transcript can be downloaded as Markdown at any point.
    Each answer is matched against the original job description (RAG): the most relevant passages are given to the coach, so feedback and follow-up questions use the job's exact requirements. Developers can see the passages in developer mode.
    Every plan and interview reply shows what it cost (e.g. "This response cost $0.0038"), calculated from live OpenRouter prices.
@@ -146,6 +146,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-05 | **`guard_input` lives in `src/interview.py`**, not `src/security.py` (#36) | `prompts.py` imports `security.py` (for `GUARDRAIL_INSTRUCTIONS` and `wrap_user_content`), so a guard in `security.py` that builds its messages from `prompts.py` would be a circular import. It also keeps `security.py` a pure, offline module (regex, validation, counters) that tests can call without mocking the LLM, while the use-case layer, which already owns every other model call, owns this one too. |
 | 2026-10-01 | Medium #6 (RAG): retrieve **JD passages** per interview turn, with **in-memory numpy** search and `qwen/qwen3-embedding-8b` | The JD field already exists (section 2), so the work is the retrieval half. Today the interview only sees the JD *analysis*; retrieving the JD passages relevant to each question and answer grounds questions and feedback in the job's exact wording. A JD (≤15,000 characters) would fit in the prompt anyway, so RAG is partly educational here, but it is the pattern that scales to long or multiple documents. numpy (already installed via Streamlit) instead of LangChain or a vector database: one small document per session needs no database, and the mechanics stay visible. qwen3-embedding-8b is the brief's default and the cheapest; all three allowed embedding models were verified to work on the account. A CV upload or a domain knowledge base were considered but add input, privacy and content scope. |
 | 2026-09-30 | Temperature off by default | GPT-5 models are reasoning models and may ignore temperature; reasoning effort `low` is used instead. |
+| 2026-10-06 | **Sample JD** as a third source in section 2: **one per field**, **read-only** (#38) | Lets a user or the demo try the app without a JD at hand. One per field so the sample matches section 1 (a fixed IT sample would trigger the field / JD mismatch for other fields), and adding a field stays data-only (`config.SAMPLE_JDS`). Read-only so it is analysed exactly as shown; to change it, a user copies it into Paste text. The samples stay in English like the prompts; the analysis replies in the selected language. They go through the same checks, guard and cost path as a pasted JD. |
 
 ## 7. Prompt experiments
 

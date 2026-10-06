@@ -46,7 +46,7 @@ def render() -> None:
         # persistence keeps them while conditionally hidden.
         source = st.segmented_control(
             tr("analyse.source"),
-            ["paste", "upload"],
+            ["paste", "upload", "sample"],
             default="paste",
             required=True,
             format_func=label_func("analyse."),
@@ -68,6 +68,11 @@ def render() -> None:
                     jd_text = load_jd_file(upload.name, upload.getvalue())
                     with st.expander(tr("analyse.extracted")):
                         st.text(jd_text[:3000] + ("…" if len(jd_text) > 3000 else ""))
+        elif source == "sample":
+            # Follows the field from section 1; read-only, so it is analysed exactly as shown.
+            jd_text = config.SAMPLE_JDS[st.session_state.domain]
+            with st.expander(tr("analyse.sample_preview", field=domain_label(st.session_state.domain)), expanded=True):
+                st.text(jd_text)
         else:
             if "jd_draft" not in st.session_state:
                 st.session_state.jd_draft = st.session_state.jd_text

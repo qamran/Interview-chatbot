@@ -584,6 +584,36 @@ def test_field_change_after_analysis_offers_reanalysis(fake_llm):
     assert "statistical correctness" in fake_llm[-1][0]["content"]  # the new field's rubric reached the prompt
 
 
+def test_sample_jd_follows_the_field_and_is_analysed(fake_llm):
+    at = new_app()
+    at.text_area(key="jd_draft").set_value("draft JD text").run()
+    at.segmented_control(key="jd_source").set_value("sample").run()
+    assert not at.exception
+    assert at.expander[-1].label == "Sample job description for IT / Software"
+    assert at.expander[-1].proto.expanded  # open by default, so the user sees what will be analysed
+    assert "Senior Backend Developer" in at.text[-1].value
+
+    at.selectbox(key="domain_select").select("Product Management").run()
+    assert at.expander[-1].label == "Sample job description for Product Management"
+    assert "Product Manager, Mobile Banking App" in at.text[-1].value
+
+    at.button(key="analyse_button").click().run()
+    assert at.session_state.jd_text == config.SAMPLE_JDS["Product Management"]
+    assert config.SAMPLE_JDS["Product Management"] in fake_llm[-1][-1]["content"]
+
+    # Back to paste: the draft is still there.
+    at.segmented_control(key="jd_source").set_value("paste").run()
+    assert at.text_area(key="jd_draft").value == "draft JD text"
+
+
+def test_sample_jd_label_is_translated():
+    at = new_app()
+    set_language(at, "de")
+    at.segmented_control(key="jd_source").set_value("sample").run()
+    assert at.segmented_control(key="jd_source").format_func("sample") == "Beispiel-Stellenbeschreibung"
+    assert at.expander[-1].label.startswith("Beispiel-Stellenbeschreibung für")
+
+
 def test_language_and_field_change_share_one_notice(fake_llm):
     at = new_app()
     analyse(at)

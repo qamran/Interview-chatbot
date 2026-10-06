@@ -60,6 +60,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 32 | Core concepts study guide for the demo (`docs/core-concepts.md`) | #35 | ✅ |
 | 33 | LLM guard model (gpt-5-nano, "self-check input") after the regex filter for every JD and answer; NeMo Guardrails evaluated and rejected | #36 | ✅ |
 | 34 | Guard result visible in developer mode ("guard: safe" / "guard: failed, not checked" in the price line) | #37 | 🟨 code done, browser check open |
+| 35 | "Sample JD" as a third source in section 2, one per field, read-only | #38 | ✅ |
 
 ## Notes
 
@@ -68,7 +69,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 
 ## Next up (handoff, 2026-10-06)
 
-All required tasks, all in-scope optional tasks and the bonus target are done. Every piece of work is a GitHub issue with "What to build" and acceptance criteria, linked to its commits (`Refs #n` / `Closes #n`). Issues #1–#36 are closed (#26 as not planned); **#37 is open** until its browser check is done (code, tests and docs are committed). `master` is pushed; 589 tests pass.
+All required tasks, all in-scope optional tasks and the bonus target are done. Every piece of work is a GitHub issue with "What to build" and acceptance criteria, linked to its commits (`Refs #n` / `Closes #n`). Issues #1–#36 and #38 are closed (#26 as not planned); **#37 is open** until its browser check is done (code, tests and docs are committed). `master` is pushed; 594 tests pass.
 
 **Where to look first in a new session:**
 
@@ -94,6 +95,7 @@ All required tasks, all in-scope optional tasks and the bonus target are done. E
 ### Done on 2026-10-06
 
 - **#37:** the guard result shows in developer mode (code, tests, docs committed in `15d9a95`); only the browser check is open (step 4 below).
+- **#38:** "Sample JD" is a third source in section 2, next to Paste text and Upload file: one English sample per field (`config.SAMPLE_JDS`), shown read-only and following the field in section 1, in an expander that is open by default. Checked by the user in the browser; closed.
 - **Tooling (outside the repo):** the official Streamlit skill is now installed globally (`uv run streamlit skills --global --yes`), which stops the "Install the official Streamlit skills" tip at app start; `CLAUDE.md` lists it as a global skill (`ce31c8f`). The `mattpocock-skills` plugin (25 skills, no hooks) is installed at user scope; `superpowers` was evaluated and skipped (its session hook and worktree flow clash with the working agreements).
 
 ### What to do next

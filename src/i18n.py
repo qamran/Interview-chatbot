@@ -73,6 +73,15 @@ STRINGS: dict[str, dict[str, str]] = {
     "analyse.source": {"en": "Job description source", "de": "Quelle der Stellenbeschreibung", "fr": "Source de l'offre d'emploi", "es": "Origen de la oferta", "ur": "ملازمت کی تفصیل کا ذریعہ", "ar": "مصدر وصف الوظيفة"},
     "analyse.paste": {"en": "Paste text", "de": "Text einfügen", "fr": "Coller le texte", "es": "Pegar texto", "ur": "متن پیسٹ کریں", "ar": "لصق النص"},
     "analyse.upload": {"en": "Upload file", "de": "Datei hochladen", "fr": "Importer un fichier", "es": "Subir archivo", "ur": "فائل اپ لوڈ کریں", "ar": "رفع ملف"},
+    "analyse.sample": {"en": "Sample JD", "de": "Beispiel-Stellenbeschreibung", "fr": "Offre d'exemple", "es": "Oferta de ejemplo", "ur": "نمونہ ملازمت کی تفصیل", "ar": "وصف وظيفة نموذجي"},
+    "analyse.sample_preview": {
+        "en": "Sample job description for {field}",
+        "de": "Beispiel-Stellenbeschreibung für {field}",
+        "fr": "Offre d'emploi d'exemple pour {field}",
+        "es": "Oferta de empleo de ejemplo para {field}",
+        "ur": "{field} کے لیے نمونہ ملازمت کی تفصیل",
+        "ar": "وصف وظيفة نموذجي لمجال {field}",
+    },
     "analyse.file_label": {"en": "Job description file", "de": "Datei mit Stellenbeschreibung", "fr": "Fichier de l'offre d'emploi", "es": "Archivo de la oferta", "ur": "ملازمت کی تفصیل کی فائل", "ar": "ملف وصف الوظيفة"},
     "analyse.file_help": {
         "en": "Text-based .txt, .pdf or .docx (scanned PDFs are not supported).",

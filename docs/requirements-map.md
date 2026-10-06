@@ -2,7 +2,7 @@
 
 > Where each task from [TaskDescription.md](../TaskDescription.md) is **implemented**, **documented** and **proven**. Use it to find the evidence for a requirement quickly, for example during the presentation.
 >
-> **Last updated:** 2026-10-05
+> **Last updated:** 2026-10-06
 
 Every entry follows the same pattern:
 
@@ -232,7 +232,7 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 | Feature | Implemented in | Documented in | Tests |
 |---|---|---|---|
 | **4 domains**, each with its own few-shot example and rubric; a re-analyse notice when the field changes after an analysis | `src/prompts.py` (`DOMAIN_GUIDES`), `sections/field.py`, `config.DOMAINS`; notice in `sections/job.py` (`jd_analysis_domain`) | PD decisions log "Domain selector" and "Re-analyse notice when the field changes"; TD `src/prompts.py`; **[field-selection.md](field-selection.md)** (what the field does; field vs JD measured in PE [#30](prompt-experiments.md#field--job-description-mismatch-live-check-30) and [#32](prompt-experiments.md#field-check-with-a-short-vague-jd-32)) | `tests/test_prompts.py::test_every_domain_has_a_guide`; `tests/test_app.py::test_field_change_after_analysis_offers_reanalysis` |
-| **JD by paste or upload** (.txt / .pdf / .docx, type and size checks) | `src/jd_loader.py`, `sections/job.py` | TD [`src/jd_loader.py`](technical-documentation.md#srcjd_loaderpy) | `tests/test_jd_loader.py` |
+| **JD by paste, upload or sample** (.txt / .pdf / .docx, type and size checks; a read-only sample JD per field, #38) | `src/jd_loader.py`, `sections/job.py`, `config.SAMPLE_JDS` | TD [`src/jd_loader.py`](technical-documentation.md#srcjd_loaderpy), [`src/config.py` constants](technical-documentation.md#srcconfigpy-constants); PD decisions log "Sample JD" | `tests/test_jd_loader.py`; `tests/test_interview.py::TestPrepareJd::test_every_field_has_a_valid_sample_jd`; `tests/test_app.py` (`test_sample_jd_follows_the_field_and_is_analysed`, `test_sample_jd_label_is_translated`) |
 | **6 languages** for all UI text and AI answers, whatever the JD's language; formal address ("Sie" / "usted" / "vous") in AI replies and UI text | `src/i18n.py` (`STRINGS`, `t`, `LocalizedError`), `LANGUAGE_RULE` in `src/prompts.py`, `ui.language_selector` | PD decisions log "Language support", "Replies use one formal form of address"; TD [`src/i18n.py`](technical-documentation.md#srci18npy); PE [Combining techniques](prompt-experiments.md#combining-techniques-live-check-21-22) (German check) | `tests/test_i18n.py` (incl. `test_ui_text_uses_the_formal_form_of_address`); `tests/test_app.py::test_language_switch_translates_ui_and_prompt` |
 | **Numbered, collapsible sections**; an analysis collapses 1–2 and opens the plan; 3–4 locked until a JD is analysed | `src/ui.py` (`section`, `apply_show_plan`, `locked_section`) | PD [Layout](project-documentation.md#layout), decisions log #23 / #25 | `tests/test_app.py` (`test_analysis_collapses_field_and_job_sections_and_opens_the_plan`, `test_section_state_survives_language_switch`) |
 | **Blocking "Please wait" dialog** during paid calls, so a click can't cancel them | `src/ui.py` (`run_blocking`, `error_text`) | PD decisions log #24; TD `src/ui.py` | `tests/test_app.py` (`test_failed_analysis_shows_error_in_dialog_and_close_does_not_retry`) |
