@@ -57,6 +57,8 @@ A **single-page website** (as the brief requires) of numbered, collapsible secti
 
 ### Developer mode
 
+The settings used when developer mode is off are listed in one place in [default-settings.md](default-settings.md).
+
 - **Settings** (sidebar): prompt technique (the five single techniques, plus a *combined* prompt that stacks persona, few-shot and JSON), model, reasoning effort, max tokens, seed, temperature (shown but unsupported by the allowed models), session usage and cost.
 - **Prompt lab** (bottom of the page): on the same JD, compare several system prompts, or one prompt at several reasoning efforts (tokens, hidden reasoning tokens, cost, speed, output). Optionally an **LLM judge** (`google/gemini-3.8-flash`, judge calls only) scores every output 1–5 for relevance, depth and structure, and each option can run several times so the table shows averages (Hard #5).
 
@@ -168,6 +170,7 @@ uv run pytest
 - Prompt-injection filters are heuristic and can be bypassed; defence relies on multiple layers.
 - API usage costs money; rate limits cap spend per session.
 - UI translations were written with AI assistance and should be reviewed by native speakers.
+- Settings changed in developer mode (prompt, model, reasoning effort and so on) stay in use after developer mode is switched off, until the page is refreshed; see [default-settings.md](default-settings.md) (#40).
 - Urdu and Arabic text is shown left-aligned (Streamlit has no built-in right-to-left layout); words render correctly but alignment is not RTL.
 - The model is instructed to answer in the selected language; this is not enforced by code, so occasional mixed-language output is possible.
 - Prompt-injection detection is strongest in English; other languages have basic regex patterns only. The LLM guard model (#36) understands all six languages, but it is a model: it can be wrong both ways and can itself be targeted by the text it reads.

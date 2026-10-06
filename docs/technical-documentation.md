@@ -301,6 +301,8 @@ Constants only, no logic. See **Configuration** below.
 
 ## 5. Configuration
 
+A user-level summary of the defaults (what runs when developer mode is off, and why) is in [default-settings.md](default-settings.md).
+
 ### Environment variables
 
 | Variable | Required | Description |
@@ -432,6 +434,7 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-09-30 | Step 5: `jd_loader.py` for .txt/.pdf/.docx uploads with validation and tests. |
 | 2026-09-30 | Steps 6–8: `interview.py` service layer, `ui.py`, `app.py` navigation and five pages in `app_pages/`, AppTest UI tests. |
 | 2026-09-30 | Step 9: V1 QA — 102 tests passing, app boot smoke test, prompt-experiments template. Tagged `v1.0`. |
+| 2026-10-06 | #40: new `docs/default-settings.md`: every setting used when developer mode is off, with its constant and reason; values checked by script. |
 | 2026-10-06 | #39: "System prompts sent" expander in the Prompt lab; new `analysis_system_prompt()`, `judge_system_prompt()` and `prompt_size()` in `src/interview.py` (`judge_output` now uses `judge_system_prompt`); constant `CHARS_PER_TOKEN`; i18n `lab.system_prompts`, `lab.system_prompts_caption`, `lab.judge_tab`, `lab.prompt_size`. 602 tests. |
 | 2026-10-06 | #38: "Sample JD" as a third JD source in section 2: `config.SAMPLE_JDS` (one per field), option `sample` in `jd_source`, i18n `analyse.sample`, `analyse.sample_preview`. 594 tests. |
 | 2026-10-06 | #37: the guard's result is visible in developer mode: `Turn.guard`, `guard_display()`, history key `guard`, `jd_analysis_cost["guard"]`, session key `lab_guard`; `cost_caption(..., guard=None)` and `guard_text()` in `ui.py`; i18n `guard.safe`, `guard.failed`. `guard_input` returns `None` when the guard is off (was `label=None`, which looked like a failed check). 589 tests. |

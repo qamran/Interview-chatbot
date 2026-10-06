@@ -62,6 +62,7 @@ V1 scope: domain selection → JD (paste or upload) analysis → prep strategy �
 | 34 | Guard result visible in developer mode ("guard: safe" / "guard: failed, not checked" in the price line) | #37 | 🟨 code done, browser check open |
 | 35 | "Sample JD" as a third source in section 2, one per field, read-only | #38 | ✅ |
 | 36 | "System prompts sent" expander in the Prompt lab: the exact system message per prompt, plus the judge's | #39 | 🟨 code done, browser check open |
+| 37 | Default settings documented in one place (`docs/default-settings.md`) | #40 | ✅ |
 
 ## Notes
 
@@ -78,6 +79,7 @@ All required tasks, all in-scope optional tasks and the bonus target are done. E
 |---|---|
 | What is done, and where it is proven | [requirements-map.md](requirements-map.md) |
 | Concepts to explain in the demo | [core-concepts.md](core-concepts.md) |
+| Settings used when developer mode is off | [default-settings.md](default-settings.md) |
 | Demo script and talking points | [presentation-guide.md](presentation-guide.md) |
 | Every live experiment and its result | [prompt-experiments.md](prompt-experiments.md) |
 | Decisions and known limitations | [project-documentation.md](project-documentation.md) §6, §9 |
