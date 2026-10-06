@@ -12,7 +12,8 @@ from typing import Any
 
 import streamlit as st
 
-from src.schemas import clean_step, score_color
+from src.interview import SKIP_CHOICE, best_option
+from src.schemas import clean_step, option_letter, score_color
 from src.ui import tr
 
 
@@ -46,11 +47,43 @@ def _feedback(feedback: dict[str, Any]) -> None:
             st.markdown(feedback["better_answer"])
 
 
-def question_block_card(block: dict[str, Any], total: int, extras: Callable[[dict | None], None]) -> None:
+def _option_row(index: int, option: dict[str, Any], letter_color: str, badges: list[tuple[str, str, str]]) -> None:
+    """#41: one option as an aligned row: letter badge, text, then any badges on the right."""
+    with st.container(border=True, horizontal=True, vertical_alignment="center"):
+        st.badge(option_letter(index), color=letter_color)
+        st.markdown(option.get("text", ""), width="stretch")
+        for label, color, icon in badges:
+            st.badge(label, color=color, icon=icon)
+
+
+def _open_options(options: list[dict[str, Any]]) -> None:
+    """#41: the options of the question being asked; no scores before the answer."""
+    for i, option in enumerate(options):
+        _option_row(i, option, "blue", [])
+
+
+def _answered_options(options: list[dict[str, Any]], chosen: int | None) -> None:
+    """#41: after the answer, every option with its score badge; the best one and the pick marked."""
+    best = best_option(options)
+    for i, option in enumerate(options):
+        score = option.get("score")
+        badges = [(f"{score}/10", score_color(score), ":material/grade:")]
+        if i == chosen:
+            badges.append((tr("choice.yours"), "primary", ":material/person:"))
+        if i == best:
+            badges.append((tr("choice.best"), "green", ":material/check_circle:"))
+        letter_color = "green" if i == best else "red" if i == chosen else "gray"
+        _option_row(i, option, letter_color, badges)
+
+
+def question_block_card(
+    block: dict[str, Any], total: int, extras: Callable[[dict | None], None], picker: Callable[[], None] | None = None,
+) -> None:
     """One question in its own bordered box: the question, the messages about it, then its feedback.
 
     `block` comes from `interview.question_blocks()`. `extras(meta)` draws the
     cost caption (and, for developers, the retrieved passages) of a coach turn.
+    `picker` (#41) draws the selectable options and their buttons in the open question's box.
     """
     with st.container(border=True):
         question = block.get("question")
@@ -61,7 +94,10 @@ def question_block_card(block: dict[str, Any], total: int, extras: Callable[[dic
             st.markdown(question.get("text", ""))
             extras(block.get("meta"))
 
+        options = (question or {}).get("options")
         for event in block["events"]:
+            if options and event.get("choice") not in (None, SKIP_CHOICE):
+                continue  # a pick is shown as "your choice" on its option row (#41)
             if event["kind"] == "answer":
                 with st.chat_message("user", avatar=":material/person:"):
                     st.markdown(event["text"])
@@ -74,10 +110,18 @@ def question_block_card(block: dict[str, Any], total: int, extras: Callable[[dic
                     extras(event.get("meta"))
 
         feedback = block.get("feedback")
+        if feedback and options:
+            # Scores are shown only once the question is answered (#41).
+            chosen = next((e["choice"] for e in reversed(block["events"]) if e.get("choice") is not None), None)
+            _answered_options(options, chosen)
         if feedback:
             st.divider()
             _feedback(feedback)
             extras(feedback.get("meta"))
+        elif picker:
+            picker()  # the selectable options and their buttons
+        elif options:
+            _open_options(options)
 
 
 def summary_card(summary: dict[str, Any], extras: Callable[[dict | None], None]) -> None:

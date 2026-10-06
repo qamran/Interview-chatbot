@@ -2,8 +2,12 @@ import streamlit as st
 
 from src import config
 from src.cards import question_block_card, summary_card
-from src.interview import answers_given, ensure_jd_index, interview_turn, question_blocks, transcript_markdown
+from src.interview import (
+    SKIP_CHOICE, answers_given, effective_answer_format, ensure_jd_index, interview_turn, open_question_options,
+    question_blocks, supports_choice, transcript_markdown,
+)
 from src.prompts import INTERVIEW_LENGTH
+from src.schemas import option_letter
 from src.ui import (
     cost_caption, current_options, domain_label, label_func, locked_section, reset_interview, run_blocking, section, tr,
 )
@@ -34,6 +38,20 @@ def _options() -> None:
             help=tr("interview.persona_help"),
             key="persona_select",
         )
+    # Multiple choice needs a JSON prompt; only a developer can pick a free-text one (#41).
+    available = supports_choice(st.session_state.prompt_name)
+    st.session_state.answer_format = st.segmented_control(
+        tr("interview.answer_format"),
+        config.ANSWER_FORMATS,
+        default=st.session_state.answer_format,
+        required=True,
+        format_func=label_func("answer_format."),
+        help=tr("interview.answer_format_help"),
+        disabled=not available,
+        key="answer_format_select",
+    )
+    if not available:
+        st.caption(tr("interview.choice_needs_json"))
 
 
 def _excerpts(excerpts: list[tuple[str, float]]) -> None:
@@ -53,7 +71,39 @@ def _extras(meta: dict | None) -> None:
         _excerpts(meta["excerpts"])
 
 
-def _run_turn(answer: str | None = None) -> None:
+def _select_option(key: str, index: int) -> None:
+    st.session_state[key] = index
+
+
+def _choice_picker(options: list[dict], turn: int) -> None:
+    """#41: each option is a full-width button; clicking one selects it (and
+    unselects any other), so at most one is selected. The selected one is drawn
+    as primary with a check. The state key changes every turn, so a new question
+    starts with nothing selected."""
+    key = f"choice_pick_{turn}"
+    picked = st.session_state.get(key)
+    st.caption(tr("choice.label"))
+    for i, option in enumerate(options):
+        selected = picked == i
+        st.button(
+            f"**{option_letter(i)}.** {option['text']}",
+            type="primary" if selected else "secondary",
+            icon=":material/check_circle:" if selected else ":material/radio_button_unchecked:",
+            width="stretch",
+            wrap=True,
+            on_click=_select_option,
+            args=(key, i),
+            key=f"choice_option_{turn}_{i}",
+        )
+    with st.container(horizontal=True):
+        if st.button(tr("choice.submit"), type="primary", icon=":material/send:",
+                     disabled=picked is None, key="choice_submit"):
+            _run_turn(choice=picked)
+        if st.button(tr("choice.skip"), type="tertiary", icon=":material/skip_next:", key="choice_skip"):
+            _run_turn(choice=SKIP_CHOICE)
+
+
+def _run_turn(answer: str | None = None, choice: int | None = None) -> None:
     def work() -> None:
         # No API call while the JD is unchanged; one embedding call otherwise.
         st.session_state.jd_index = ensure_jd_index(
@@ -67,6 +117,7 @@ def _run_turn(answer: str | None = None) -> None:
             st.session_state.usage,
             answer=answer,
             jd_index=st.session_state.jd_index,
+            choice=choice,
         )
         st.session_state.interview = history
         st.session_state.interview_finished = turn.finished
@@ -119,11 +170,19 @@ def render() -> None:
                 _run_turn()
             return
 
+        # Multiple choice (#41): the open question's options replace the chat input.
+        choice_mode = effective_answer_format(current_options()) == "choice"
+        open_options = None
+        if choice_mode and not st.session_state.interview_finished:
+            open_options = open_question_options(history)
+
         if any(item.get("parsed") for item in history):
             # JSON prompts: one bordered box per question (#34).
             blocks, summary = question_blocks(history)
-            for block in blocks:
-                question_block_card(block, INTERVIEW_LENGTH, _extras)
+            for i, block in enumerate(blocks):
+                is_open = open_options and i == len(blocks) - 1 and not block.get("feedback")
+                picker = (lambda: _choice_picker(open_options, len(history))) if is_open else None
+                question_block_card(block, INTERVIEW_LENGTH, _extras, picker)
             if summary:
                 summary_card(summary, _extras)
         else:
@@ -137,6 +196,8 @@ def render() -> None:
 
         if st.session_state.interview_finished:
             st.success(tr("interview.done"), icon=":material/check_circle:")
+            return
+        if open_options:
             return
 
         # Inside the container, so the chat input sits inline instead of

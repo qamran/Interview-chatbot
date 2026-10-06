@@ -7,7 +7,7 @@ from streamlit.proto.WidgetStates_pb2 import WidgetState
 from streamlit.testing.v1 import AppTest
 
 from src import config
-from src.interview import PrepOptions, analysis_system_prompt, judge_system_prompt, prompt_size
+from src.interview import SKIP_CHOICE, PrepOptions, analysis_system_prompt, judge_system_prompt, prompt_size
 from src.llm_client import EmbedResult, LLMError, LLMResult
 from src.prompts import DIFFICULTY_GUIDES, PERSONA_GUIDES
 
@@ -193,8 +193,8 @@ def test_interview_retrieves_jd_passages_shown_only_in_developer_mode(fake_llm, 
 def test_difficulty_and_persona_shape_interview_prompt(fake_llm):
     at = new_app()
     analyse(at)
-    assert at.segmented_control(key="difficulty_select").value == "medium"
-    assert at.segmented_control(key="persona_select").value == "neutral"
+    assert at.segmented_control(key="difficulty_select").value == "easy"  # #42 defaults
+    assert at.segmented_control(key="persona_select").value == "friendly"
 
     at.segmented_control(key="difficulty_select").set_value("hard").run()
     at.segmented_control(key="persona_select").set_value("strict").run()
@@ -727,3 +727,152 @@ def test_interview_cards_number_the_questions(json_llm):
     assert ":red-badge[:material/grade: 3/10]" in text  # red for 1-4
     assert "Next question" not in text
     assert "Question 2 of 6" in at.session_state.interview[-1]["display"]  # the transcript says it too
+
+
+# --- Multiple-choice answer format (#41) --------------------------------------
+
+CHOICES = [
+    {"text": "Use a cache in front of the database.", "score": 10},
+    {"text": "Add more servers without measuring.", "score": 5},
+    {"text": "Rewrite it in another language.", "score": 3},
+    {"text": "Ignore it until users complain.", "score": 1},
+]
+
+
+@pytest.fixture
+def choice_llm(monkeypatch):
+    """JSON turns with options; the shuffle is replaced by a reversal, so A = score 1 ... D = score 10."""
+    schemas = []
+    turns = iter([
+        {"off_topic": None, "feedback": None, "finished": False, "summary": None,
+         "next_question": {"type": "technical", "text": "Speed up a slow API?", "options": CHOICES}},
+        {"off_topic": None, "finished": False, "summary": None,
+         "feedback": {"score": 9, "strengths": [], "improvements": ["Measure first."], "better_answer": "D: a cache."},
+         "next_question": {"type": "behavioural", "text": "Tell me about a conflict.", "options": CHOICES}},
+        {"off_topic": None, "finished": False, "summary": None,
+         "feedback": {"score": 6, "strengths": [], "improvements": ["Use STAR."], "better_answer": "D."},
+         "next_question": {"type": "technical", "text": "Design a queue.", "options": CHOICES}},
+    ])
+
+    def fake_generate(messages, settings=None, client=None, allowed_models=None):
+        name = (settings.json_schema or {}).get("name")
+        schemas.append(name)
+        data = PLAN if name == "jd_analysis" else next(turns)
+        data = json.loads(json.dumps(data))  # a fresh copy, as from a real response
+        return LLMResult(text=json.dumps(data), model="openai/gpt-5-mini", parsed=data,
+                         usage={"total_tokens": 100}, cost=0.001)
+
+    class Reverse:
+        @staticmethod
+        def shuffle(items):
+            items.reverse()
+
+    monkeypatch.setattr("src.interview.generate", fake_generate)
+    monkeypatch.setattr("src.interview.random", Reverse)
+    return schemas
+
+
+def start_choice_interview(at: AppTest) -> None:
+    analyse(at)
+    at.segmented_control(key="answer_format_select").set_value("choice").run()
+    at.button(key="start_button").click().run()
+
+
+def test_answer_format_is_offered_before_the_start_and_hidden_after(choice_llm):
+    at = new_app()
+    analyse(at)
+    control = at.segmented_control(key="answer_format_select")
+    assert control.value == "written" and control.options == ["Written", "Multiple choice"]
+    at.segmented_control(key="answer_format_select").set_value("choice").run()
+    at.button(key="start_button").click().run()
+    assert not [w for w in at.segmented_control if w.key == "answer_format_select"]
+
+
+def test_choice_interview_shows_options_instead_of_the_chat_input(choice_llm):
+    at = new_app()
+    start_choice_interview(at)
+    assert not at.exception
+    assert choice_llm[-1] == "interview_turn_choice"
+    # One selectable full-width button per option, in the shuffled order; nothing selected yet.
+    labels = [at.button(key=f"choice_option_1_{i}").label for i in range(4)]
+    assert labels == ["**A.** Ignore it until users complain.", "**B.** Rewrite it in another language.",
+                      "**C.** Add more servers without measuring.", "**D.** Use a cache in front of the database."]
+    assert all(at.button(key=f"choice_option_1_{i}").proto.type == "secondary" for i in range(4))
+    assert at.button(key="choice_submit").disabled
+
+
+def test_choice_options_allow_one_selection(choice_llm):
+    at = new_app()
+    start_choice_interview(at)
+    at.button(key="choice_option_1_1").click().run()
+    assert [at.button(key=f"choice_option_1_{i}").proto.type for i in range(4)] == \
+        ["secondary", "primary", "secondary", "secondary"]
+    assert not at.button(key="choice_submit").disabled
+    at.button(key="choice_option_1_3").click().run()  # another click moves the selection
+    assert [at.button(key=f"choice_option_1_{i}").proto.type for i in range(4)] == \
+        ["secondary", "secondary", "secondary", "primary"]
+    assert not [w for w in at.chat_input if w.key == "answer_input"]
+    assert "/10" not in markdown_text(at)  # no scores before the answer
+
+
+def test_choice_submit_scores_the_pick_and_marks_the_best_option(choice_llm):
+    at = new_app()
+    start_choice_interview(at)
+    at.button(key="choice_option_1_2").click().run()  # C, hidden score 5
+    at.button(key="choice_submit").click().run()
+    assert not at.exception
+    text = markdown_text(at)
+    assert ":orange-badge[:material/grade: 5/10]" in text  # the option's score, not the model's 9
+    assert ":red-badge[C]" in text and ":primary-badge[:material/person: your choice]" in text
+    assert ":green-badge[D]" in text and ":green-badge[:material/check_circle: best answer]" in text
+    assert ":green-badge[:material/grade: 10/10]" in text and ":red-badge[:material/grade: 1/10]" in text
+    assert "**C.** Add more servers" not in text  # the pick is marked on its row, not repeated as a bubble
+    assert "**Question 2 of 6**" in text
+    # The next question starts with nothing selected.
+    assert all(at.button(key=f"choice_option_3_{i}").proto.type == "secondary" for i in range(4))
+
+
+def test_choice_skip_scores_one(choice_llm):
+    at = new_app()
+    start_choice_interview(at)
+    at.button(key="choice_skip").click().run()
+    assert ":red-badge[:material/grade: 1/10]" in markdown_text(at)
+    assert at.session_state.interview[-2]["choice"] == SKIP_CHOICE
+
+
+def test_choice_is_disabled_with_a_free_text_prompt(fake_llm):
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.selectbox(key="dev_prompt").select("zero_shot").run()
+    analyse(at)
+    assert at.segmented_control(key="answer_format_select").disabled
+    assert "Multiple choice needs a JSON prompt" in " ".join(c.value for c in at.caption)
+
+
+# --- Guard switch per session (#43) -------------------------------------------
+
+def test_guard_toggle_is_for_everyone_off_by_default_and_switches_the_guard_on(monkeypatch):
+    calls = []
+    monkeypatch.setattr("src.interview.generate", _guarded_generate(calls))
+    at = new_app()
+    # For every user, not only in developer mode; off by default.
+    assert at.toggle(key="guard_toggle").value is False
+    assert "Off: faster" in " ".join(c.value for c in at.caption)
+
+    analyse(at)
+    assert calls == ["coach"]  # no guard call while it is off
+
+    at.toggle(key="guard_toggle").set_value(True).run()
+    assert at.session_state.guard_enabled is True
+    assert "On: safer" in " ".join(c.value for c in at.caption)
+    at.button(key="analyse_button").click().run()
+    assert calls[-2:] == ["guard", "coach"]
+
+
+def test_prompt_lab_counts_the_guard_only_when_it_is_on(fake_llm):
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.pills(key="lab_prompts").set_value(["few_shot"]).run()
+    assert "makes 1 LLM calls" in " ".join(c.value for c in at.caption)
+    at.toggle(key="guard_toggle").set_value(True).run()
+    assert "makes 2 LLM calls" in " ".join(c.value for c in at.caption)

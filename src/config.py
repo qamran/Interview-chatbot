@@ -68,7 +68,8 @@ MAX_JUDGED_CHARS = 30000  # a high-effort analysis can exceed 14,000 characters
 # 23/27 times, low 27/27, for ~$0.0001 and ~2 s more per check. Reasoning
 # tokens count toward max_tokens (low used ~100), so the cap leaves room for
 # them: a truncated verdict fails open.
-GUARD_ENABLED = True  # False skips the guard call (the regex filter still runs)
+# Default for new sessions; developers switch it per session in the sidebar (#43).
+GUARD_ENABLED = False  # False skips the guard call (the regex filter still runs)
 GUARD_MODEL = "openai/gpt-5-nano"
 GUARD_REASONING_EFFORT: str | None = "low"
 GUARD_MAX_TOKENS = 1000
@@ -196,9 +197,14 @@ Nice to have
 Benefits: hybrid work, company pension, 28 days of holiday.""",
 }
 DIFFICULTIES = ["easy", "medium", "hard"]
-DEFAULT_DIFFICULTY = "medium"
+DEFAULT_DIFFICULTY = "easy"  # #42: start gentle; users can raise it
 PERSONAS = ["friendly", "neutral", "strict"]
-DEFAULT_PERSONA = "neutral"
+DEFAULT_PERSONA = "friendly"  # #42
+# #41: how the candidate answers in the mock interview. "choice" = pick one of
+# CHOICE_OPTION_COUNT options, each carrying a hidden 1-10 score from the model.
+ANSWER_FORMATS = ["written", "choice"]
+DEFAULT_ANSWER_FORMAT = "written"
+CHOICE_OPTION_COUNT = 4  # CHOICE_RULE in prompts.py names one score band per option: change both together
 
 # Security limits.
 MAX_INPUT_CHARS = 4000        # a single chat answer / question

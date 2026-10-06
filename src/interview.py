@@ -4,6 +4,7 @@ Each call runs the full pipeline: validate input -> check injection ->
 check rate limit -> build messages -> generate -> check output -> render.
 """
 
+import random
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
@@ -22,17 +23,18 @@ from src.prompts import (
     build_judge_messages,
     build_judge_system_prompt,
     build_system_prompt,
+    choice_note,
     format_candidate_answer,
 )
 from src.schemas import (
     guard_schema,
-    INTERVIEW_TURN_MOVE_ON_SCHEMA,
-    INTERVIEW_TURN_SCHEMA,
     JD_ANALYSIS_SCHEMA,
     JUDGE_SCHEMA,
+    interview_turn_schema,
     interview_turn_to_markdown,
     jd_analysis_to_markdown,
     judge_to_markdown,
+    option_letter,
 )
 
 
@@ -43,6 +45,9 @@ class PrepOptions:
     difficulty: str = config.DEFAULT_DIFFICULTY
     persona: str = config.DEFAULT_PERSONA
     language: str = config.DEFAULT_LANGUAGE
+    answer_format: str = config.DEFAULT_ANSWER_FORMAT  # #41
+    # #43: the session's guard switch; None = config.GUARD_ENABLED (read at call time).
+    guard_enabled: bool | None = None
 
 
 @dataclass
@@ -153,7 +158,14 @@ def guard_display(verdict: GuardVerdict | None) -> dict | None:
     return {"label": verdict.label, "reason": verdict.reason}
 
 
-def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict | None:
+def guard_on(enabled: bool | None) -> bool:
+    """#43: the session's guard switch, or the config default when it isn't set."""
+    return config.GUARD_ENABLED if enabled is None else enabled
+
+
+def guard_input(
+    text: str, kind: str, usage: dict, client=None, enabled: bool | None = None,
+) -> GuardVerdict | None:
     """Second-layer check (#36): a small model labels user text before the main call.
 
     `kind` is a key of `prompts.GUARD_INPUT_KINDS`. Raises `InjectionError`
@@ -161,10 +173,11 @@ def guard_input(text: str, kind: str, usage: dict, client=None) -> GuardVerdict 
     Fails open: if the guard call itself fails, the text passes (the regex
     filter and the system-prompt guardrail still apply), so an API hiccup
     doesn't block the app. The rate limit still raises: no budget, no call.
-    Returns None when `GUARD_ENABLED` is off, so "not checked" is never
-    mistaken for "check failed" (label None).
+    Returns None when the guard is off (`enabled`, the session's switch,
+    #43; None = `config.GUARD_ENABLED`), so "not checked" is never mistaken
+    for "check failed" (label None).
     """
-    if not config.GUARD_ENABLED:
+    if not guard_on(enabled):
         return None
     security.check_rate_limit(usage)
     settings = LLMSettings(
@@ -303,7 +316,7 @@ def analyse_jd(
     """`guard=False` only when the caller already ran `guard_input` on this JD
     (the Prompt lab guards once per comparison, not once per run)."""
     jd = prepare_jd(jd_text)
-    verdict = guard_input(jd, "job_description", usage, client) if guard else None
+    verdict = guard_input(jd, "job_description", usage, client, options.guard_enabled) if guard else None
     messages = build_jd_analysis_messages(
         jd, options.prompt_name, options.domain, options.difficulty, options.persona, options.language
     )
@@ -377,12 +390,13 @@ def run_seed(seed: int | None, index: int) -> int | None:
     return None if seed is None else (seed + index) % 2**31
 
 
-def lab_call_count(options: int, runs: int, judge: bool) -> int:
+def lab_call_count(options: int, runs: int, judge: bool, guard: bool | None = None) -> int:
     """LLM calls a Prompt lab comparison will make (each judged run adds one).
 
-    Plus one guard call (#36): the JD is the same for every run, so it is checked once.
+    Plus one guard call (#36) when the guard is on (#43): the JD is the same
+    for every run, so it is checked once.
     """
-    return options * runs * (2 if judge else 1) + int(config.GUARD_ENABLED)
+    return options * runs * (2 if judge else 1) + int(guard_on(guard))
 
 
 def _mean(values: list) -> float | None:
@@ -444,7 +458,8 @@ def question_blocks(history: list[dict]) -> tuple[list[dict], dict | None]:
     new one. Refusals and the candidate's messages stay in the block of the
     question they were about. Returns (blocks, summary). Each block is
     {"number", "question", "events", "feedback", "meta"}; events are
-    {"kind": "answer" | "note" | "coach", "text", "meta"}; "meta" holds the
+    {"kind": "answer" | "note" | "coach", "text", "meta"} (answers also carry
+    "choice", the multiple-choice pick or None, #41); "meta" holds the
     turn's cost, usage and retrieved excerpts (None where the cost was already
     shown with the feedback).
     """
@@ -458,7 +473,8 @@ def question_blocks(history: list[dict]) -> tuple[list[dict], dict | None]:
 
     for item in history:
         if item["role"] == "user":
-            current()["events"].append({"kind": "answer", "text": item["display"], "meta": None})
+            current()["events"].append({"kind": "answer", "text": item["display"], "meta": None,
+                                        "choice": item.get("choice")})
             continue
         meta = {"cost": item.get("cost"), "usage": item.get("usage"), "excerpts": item.get("excerpts") or [],
                 "guard": item.get("guard")}
@@ -502,6 +518,82 @@ def transcript_markdown(history: list[dict], options: PrepOptions, day: date | N
     return "\n\n".join(parts) + "\n"
 
 
+SKIP_CHOICE = -1  # #41: `choice` value for "skip this question" in multiple choice
+_CHOICE_SKIP_MESSAGE = "I skip this question."
+
+
+def supports_choice(prompt_name: str) -> bool:
+    """#41: multiple choice needs a JSON prompt, because the options come in the schema."""
+    return SYSTEM_PROMPTS[prompt_name].uses_json
+
+
+def effective_answer_format(options: PrepOptions) -> str:
+    """#41: the answer format actually used; with a free-text prompt (developer
+    mode) the interview is written, whatever was chosen."""
+    if options.answer_format == "choice" and supports_choice(options.prompt_name):
+        return "choice"
+    return "written"
+
+
+def _interview_system_prompt(options: PrepOptions, answer_format: str) -> str:
+    # The output check must know every instruction the model was given,
+    # including the multiple-choice rule, to catch a leak of it.
+    return build_system_prompt(
+        options.prompt_name, options.domain, options.difficulty, options.persona, options.language,
+        answer_format=answer_format,
+    )
+
+
+def check_choice_options(question: Any) -> list[dict]:
+    """#41: the options of a question, if there are CHOICE_OPTION_COUNT of them with
+    text and a 1-10 integer score; otherwise a friendly error. Missed score bands
+    (e.g. two 9s) are not rejected: that would turn a paid call into an error."""
+    options = question.get("options") if isinstance(question, dict) else None
+    valid = isinstance(options, list) and len(options) == config.CHOICE_OPTION_COUNT and all(
+        isinstance(option, dict)
+        and isinstance(option.get("text"), str) and option["text"].strip()
+        and type(option.get("score")) is int and 1 <= option["score"] <= 10
+        for option in options
+    )
+    if not valid:
+        raise LLMError("err.bad_options")
+    return options
+
+
+def best_option(options: list[dict]) -> int:
+    """#41: index of the highest-scored option; the first one on a tie."""
+    return max(range(len(options)), key=lambda i: options[i]["score"])
+
+
+def open_question_options(history: list[dict]) -> list[dict] | None:
+    """#41: the options of the question waiting for an answer, as shown (shuffled)."""
+    for item in reversed(history):
+        if item["role"] == "assistant":
+            question = (item.get("parsed") or {}).get("next_question")
+            return question.get("options") if isinstance(question, dict) else None
+    return None
+
+
+def _choice_message(history: list[dict], choice: int, lang: str) -> tuple[dict, str, int]:
+    """#41: the candidate's history item for a pick or skip, the note for this
+    turn and the fixed score. The text is the model's own option, not user
+    input, so it needs no injection filter or guard check."""
+    shown = open_question_options(history)
+    if not shown or not (choice == SKIP_CHOICE or 0 <= choice < len(shown)):
+        raise security.ValidationError("err.bad_choice")
+    best = best_option(shown)
+    if choice == SKIP_CHOICE:
+        score, content, display = 1, _CHOICE_SKIP_MESSAGE, t("choice.skipped", lang)
+        note = choice_note(score, option_letter(best), shown[best]["text"])
+    else:
+        letter, option = option_letter(choice), shown[choice]
+        score, content = option["score"], f"I choose option {letter}: {option['text']}"
+        display = f"**{letter}.** {option['text']}"
+        note = choice_note(score, option_letter(best), shown[best]["text"], letter, option["text"])
+    item = {"role": "user", "content": format_candidate_answer(content), "display": display, "choice": choice}
+    return item, note, score
+
+
 def interview_turn(
     jd_analysis: str,
     history: list[dict],
@@ -511,8 +603,15 @@ def interview_turn(
     answer: str | None = None,
     client=None,
     jd_index: rag.JDIndex | None = None,
+    choice: int | None = None,
+    rng: random.Random | None = None,
 ) -> tuple[list[dict], Turn]:
     """Start the interview (answer=None) or submit an answer.
+
+    Multiple choice (#41): pass `choice` (an option index, or SKIP_CHOICE)
+    instead of `answer`. The score is the chosen option's hidden score, fixed
+    in code; the options of each new question are checked and shuffled once
+    here (`rng` for tests), so the stored order is the order shown.
 
     Returns the new history (with the answer and the coach's reply appended)
     and the coach's Turn. History items are
@@ -524,31 +623,54 @@ def interview_turn(
     excerpts: list[tuple[str, float]] = []
     retrieval_cost = 0.0
     verdict = None
-    if answer is not None:
+    answer_format = effective_answer_format(options)
+    turn_note = fixed_score = None
+    if choice is not None:
+        if answer is not None or answer_format != "choice":
+            raise ValueError("choice is only for a multiple-choice interview, instead of answer")
+        item, turn_note, fixed_score = _choice_message(history, choice, options.language)
+        if jd_index is not None and choice != SKIP_CHOICE:
+            option_text = open_question_options(history)[choice]["text"]
+            excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, option_text, usage, client)
+        history.append(item)
+    elif answer is not None:
         cleaned = security.validate_input(answer, field="field.answer")
         security.ensure_no_injection(cleaned)
-        verdict = guard_input(cleaned, "answer", usage, client)
+        verdict = guard_input(cleaned, "answer", usage, client, options.guard_enabled)
         if jd_index is not None:
             excerpts, retrieval_cost = _retrieve_for_answer(jd_index, history, cleaned, usage, client)
         history.append({"role": "user", "content": format_candidate_answer(cleaned), "display": cleaned})
 
     # Safety net (#33): whatever the model decided before, a candidate must never be
     # stuck on one question. The new answer is already in `history`, so look before it.
-    move_on = answer is not None and uncounted_in_a_row(history[:-1]) >= config.MAX_UNCOUNTED_IN_A_ROW
+    submitted = answer is not None or choice is not None
+    move_on = submitted and uncounted_in_a_row(history[:-1]) >= config.MAX_UNCOUNTED_IN_A_ROW
     stuck_on = next((h.get("question") or h["display"] for h in reversed(history) if h["role"] == "assistant"), "")
     messages = build_interview_messages(
         jd_analysis, api_history(history),
         options.prompt_name, options.domain, options.difficulty, options.persona, options.language,
         excerpts=rag.format_excerpts(excerpts) if excerpts else None,
         move_on_question=stuck_on if move_on else None,
+        answer_format=answer_format,
+        turn_note=turn_note,
     )
     turn = _call(
-        messages, _base_system_prompt(options), options, settings, usage,
-        _coach_schema(options, INTERVIEW_TURN_MOVE_ON_SCHEMA if move_on else INTERVIEW_TURN_SCHEMA),
+        messages, _interview_system_prompt(options, answer_format), options, settings, usage,
+        _coach_schema(options, interview_turn_schema(answer_format, move_on)),
         interview_turn_to_markdown, client,
     )
-    if answer is not None and isinstance(turn.parsed, dict) and turn.parsed.get("off_topic"):
+    if submitted and isinstance(turn.parsed, dict) and turn.parsed.get("off_topic"):
         history[-1]["off_topic"] = True
+    if isinstance(turn.parsed, dict) and not turn.blocked:
+        feedback = turn.parsed.get("feedback")
+        if fixed_score is not None and isinstance(feedback, dict):
+            feedback["score"] = fixed_score  # the click decides, not the model (#41)
+        question = turn.parsed.get("next_question")
+        if answer_format == "choice" and question:
+            shuffled = list(check_choice_options(question))
+            # Models tend to put the best answer first; shuffle in code, once.
+            (rng or random).shuffle(shuffled)
+            question["options"] = shuffled
     if turn.parsed is not None:
         turn.finished = bool(turn.parsed.get("finished"))
     else:

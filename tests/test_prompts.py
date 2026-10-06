@@ -19,6 +19,7 @@ from src.prompts import (
     build_judge_messages,
     build_judge_system_prompt,
     build_system_prompt,
+    CHOICE_RULE,
     format_candidate_answer,
 )
 from src.schemas import (
@@ -26,6 +27,9 @@ from src.schemas import (
     score_color,
     guard_schema,
     INTERVIEW_TURN_SCHEMA,
+    INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA,
+    INTERVIEW_TURN_CHOICE_SCHEMA,
+    interview_turn_schema,
     JD_ANALYSIS_SCHEMA,
     JUDGE_SCHEMA,
     interview_turn_to_markdown,
@@ -134,9 +138,66 @@ def _assert_strict(schema: dict):
             _assert_strict(child)
 
 
-@pytest.mark.parametrize("schema", [JD_ANALYSIS_SCHEMA, INTERVIEW_TURN_SCHEMA, JUDGE_SCHEMA])
+@pytest.mark.parametrize(
+    "schema",
+    [JD_ANALYSIS_SCHEMA, INTERVIEW_TURN_SCHEMA, JUDGE_SCHEMA,
+     INTERVIEW_TURN_CHOICE_SCHEMA, INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA],
+)
 def test_schemas_are_strict(schema):
     _assert_strict(schema["schema"])
+
+
+# --- Multiple-choice answer format (#41) --------------------------------------
+
+def test_choice_schema_adds_scored_options_to_the_next_question():
+    question = INTERVIEW_TURN_CHOICE_SCHEMA["schema"]["properties"]["next_question"]
+    assert "options" in question["required"]
+    option = question["properties"]["options"]["items"]
+    _assert_strict(option)
+    # Text before score: the model writes the answer, then rates it.
+    assert list(option["properties"]) == ["text", "score"]
+    # The written schema is untouched.
+    assert "options" not in INTERVIEW_TURN_SCHEMA["schema"]["properties"]["next_question"]["properties"]
+
+
+def test_choice_move_on_schema_keeps_the_safety_net():
+    props = INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA["schema"]["properties"]
+    assert props["off_topic"] == {"type": "null", "description": "Always null: this turn must move on."}
+    assert "options" in props["next_question"]["properties"]
+
+
+@pytest.mark.parametrize(
+    ("answer_format", "move_on", "name"),
+    [("written", False, "interview_turn"), ("written", True, "interview_turn_move_on"),
+     ("choice", False, "interview_turn_choice"), ("choice", True, "interview_turn_move_on_choice")],
+)
+def test_interview_turn_schema_picks_the_variant(answer_format, move_on, name):
+    assert interview_turn_schema(answer_format, move_on)["name"] == name
+
+
+@pytest.mark.parametrize("name", [n for n, p in SYSTEM_PROMPTS.items() if p.uses_json])
+def test_choice_rule_only_in_choice_mode(name):
+    written = build_system_prompt(name)
+    choice = build_system_prompt(name, answer_format="choice")
+    assert CHOICE_RULE not in written
+    assert written == build_system_prompt(name, answer_format="written")  # written prompts unchanged
+    assert CHOICE_RULE in choice
+    # Before the guardrails and the language rule, which stays last.
+    assert choice.index(CHOICE_RULE) < choice.index(GUARDRAIL_INSTRUCTIONS)
+    assert choice.endswith(LANGUAGE_RULE.format(language="English"))
+
+
+def test_choice_rule_sets_the_quality_spread_and_hides_scores():
+    assert f"exactly {config.CHOICE_OPTION_COUNT} options" in CHOICE_RULE
+    for band in ("score 9 or 10", "score 5 to 7", "score 2 to 4", "score 1"):
+        assert band in CHOICE_RULE
+    assert "similar in length" in CHOICE_RULE and "Never mention the scores" in CHOICE_RULE
+
+
+def test_interview_messages_pass_the_answer_format():
+    system = build_interview_messages("analysis", [], answer_format="choice")[0]["content"]
+    assert CHOICE_RULE in system
+    assert CHOICE_RULE not in build_interview_messages("analysis", [])[0]["content"]
 
 
 def test_jd_analysis_markdown():

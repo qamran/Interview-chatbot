@@ -139,7 +139,8 @@ def _run_once(run: dict, index: int, jd_text: str, judge: bool, step) -> dict | 
 
 def _run(runs: list[dict], jd_text: str, n_runs: int, judge: bool) -> None:
     results = []
-    total = lab_call_count(len(runs), n_runs, judge)
+    guard = st.session_state.guard_enabled
+    total = lab_call_count(len(runs), n_runs, judge, guard)
     done = 0
     progress = st.progress(0.0, text=tr("lab.running"))
 
@@ -150,10 +151,10 @@ def _run(runs: list[dict], jd_text: str, n_runs: int, judge: bool) -> None:
 
     # Every run uses the same JD, so the guard checks it once, not once per run (#36).
     st.session_state.lab_guard = None
-    if config.GUARD_ENABLED:
+    if guard:
         guarded = False
         with handle_errors():
-            verdict = guard_input(prepare_jd(jd_text), "job_description", st.session_state.usage)
+            verdict = guard_input(prepare_jd(jd_text), "job_description", st.session_state.usage, enabled=True)
             st.session_state.lab_guard = guard_display(verdict)
             guarded = True
         step()
@@ -283,7 +284,7 @@ def render() -> None:
 
         _show_system_prompts(runs, judge)
 
-        calls = lab_call_count(len(runs), n_runs, judge)
+        calls = lab_call_count(len(runs), n_runs, judge, st.session_state.guard_enabled)
         left = config.MAX_REQUESTS_PER_SESSION - st.session_state.usage.get("requests", 0)
         over_limit = calls > left
         if over_limit:

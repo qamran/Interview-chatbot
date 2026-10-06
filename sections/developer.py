@@ -1,4 +1,4 @@
-"""Sidebar: language picker and developer settings (Medium #9)."""
+"""Sidebar: language picker, the extra security check (#43) and developer settings (Medium #9)."""
 
 import streamlit as st
 
@@ -99,9 +99,22 @@ def _settings() -> None:
         )
 
 
+def _guard_toggle() -> None:
+    """#43: the extra security check is the user's choice, not a developer setting:
+    it trades safety for speed, which matters to everyone using the app."""
+    st.session_state.guard_enabled = st.toggle(
+        tr("guard.toggle"),
+        value=st.session_state.guard_enabled,
+        help=tr("guard.help"),
+        key="guard_toggle",
+    )
+    st.caption(tr("guard.on" if st.session_state.guard_enabled else "guard.off"))
+
+
 def render() -> None:
     with st.sidebar:
         language_selector()
+        _guard_toggle()
         st.divider()
         st.subheader(tr("dev.sidebar"), anchor=False)
         dev_mode = st.toggle(tr("dev.mode"), help=tr("dev.mode_help"), key="dev_mode")

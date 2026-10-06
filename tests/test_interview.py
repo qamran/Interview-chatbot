@@ -11,7 +11,12 @@ from src.interview import (
     PrepOptions,
     analyse_jd,
     analysis_system_prompt,
+    SKIP_CHOICE,
     answers_given,
+    best_option,
+    check_choice_options,
+    effective_answer_format,
+    open_question_options,
     build_jd_index,
     ensure_jd_index,
     api_history,
@@ -33,7 +38,7 @@ from src.interview import (
     uncounted_in_a_row,
 )
 from src.llm_client import LLMError, LLMSettings
-from src.prompts import INTERVIEW_LENGTH, build_system_prompt, move_on_note
+from src.prompts import CHOICE_RULE, INTERVIEW_LENGTH, build_system_prompt, choice_note, move_on_note
 from src.security import REFUSAL_MESSAGE, InjectionError, RateLimitExceeded, ValidationError, new_usage
 
 JD = (
@@ -822,3 +827,183 @@ class TestGuardWiring:
         client = fake_client("Question 1?")
         interview_turn("analysis", [], MARKDOWN, LLMSettings(), new_usage(), client=client)
         assert _models_called(client) == [config.DEFAULT_MODEL]
+
+
+# --- Multiple-choice answer format (#41) --------------------------------------
+
+CHOICE = PrepOptions(answer_format="choice")
+OPTIONS = [  # as the model writes them: best first, as models tend to
+    {"text": "Use a cache in front of the database.", "score": 10},
+    {"text": "Add more servers without measuring.", "score": 5},
+    {"text": "Rewrite it in another language.", "score": 3},
+    {"text": "Ignore it until users complain.", "score": 1},
+]
+
+
+def _choice_payload(options=OPTIONS, score: int | None = None, finished: bool = False) -> str:
+    return json.dumps({
+        "off_topic": None,
+        "feedback": None if score is None else
+        {"score": score, "strengths": [], "improvements": ["Measure first."], "better_answer": "A cache."},
+        "next_question": None if finished else
+        {"type": "technical", "text": "How would you speed up a slow API?", "options": options},
+        "finished": finished, "summary": "Done." if finished else None,
+    })
+
+
+class Reverse:
+    """A predictable stand-in for random: reverses the options."""
+
+    def shuffle(self, items: list) -> None:
+        items.reverse()
+
+
+def _start_choice(client, rng=None) -> list[dict]:
+    history, _ = interview_turn("analysis", [], CHOICE, LLMSettings(), new_usage(), client=client, rng=rng or Reverse())
+    return history
+
+
+def test_choice_start_requests_options_and_shuffles_them_once():
+    client = fake_client(_choice_payload())
+    history = _start_choice(client)
+    request = client.chat.completions.create.call_args.kwargs
+    assert request["response_format"]["json_schema"]["name"] == "interview_turn_choice"
+    assert CHOICE_RULE in _system_sent(client)
+    # Stored in the shuffled order, which is the order shown; scores kept for scoring.
+    assert open_question_options(history) == list(reversed(OPTIONS))
+    assert "- **A.** Ignore it until users complain." in history[-1]["display"]
+    assert "10" not in history[-1]["display"]  # the hidden scores are never displayed
+
+
+def test_choice_scores_the_click_not_the_model():
+    client = fake_client(_choice_payload(), _choice_payload(score=9))
+    history = _start_choice(client)
+    # Shown order (reversed): A = score 1, B = 3, C = 5, D = 10. Pick C.
+    history, turn = interview_turn("analysis", history, CHOICE, LLMSettings(), new_usage(),
+                                   client=client, choice=2, rng=Reverse())
+    assert turn.parsed["feedback"]["score"] == 5  # the model said 9; the option's score wins
+    assert history[-2]["choice"] == 2
+    assert history[-2]["display"] == "**C.** Add more servers without measuring."
+    assert "I choose option C: Add more servers without measuring." in history[-2]["content"]
+    note = choice_note(5, "D", "Use a cache in front of the database.", "C", "Add more servers without measuring.")
+    assert note in _system_sent(client)
+
+
+def test_choice_skip_scores_one():
+    client = fake_client(_choice_payload(), _choice_payload(score=4))
+    history = _start_choice(client)
+    history, turn = interview_turn("analysis", history, CHOICE, LLMSettings(), new_usage(),
+                                   client=client, choice=SKIP_CHOICE, rng=Reverse())
+    assert turn.parsed["feedback"]["score"] == 1
+    assert history[-2]["display"] == "*Skipped this question*"
+    assert "skipped this question" in _system_sent(client)
+    assert answers_given(history) == 1  # a skip counts as an answer and moves on
+
+
+def test_choice_needs_no_injection_filter_or_guard(guard_on):
+    # The option text is the model's own; the only model call after the start is the coach's.
+    client = fake_client(_choice_payload(), _choice_payload(score=1))
+    history = _start_choice(client)
+    interview_turn("analysis", history, CHOICE, LLMSettings(), new_usage(), client=client, choice=0, rng=Reverse())
+    assert client.chat.completions.create.call_count == 2
+
+
+@pytest.mark.parametrize("choice", [4, -2])
+def test_choice_must_be_one_of_the_shown_options(choice):
+    client = fake_client(_choice_payload())
+    history = _start_choice(client)
+    with pytest.raises(ValidationError):
+        interview_turn("analysis", history, CHOICE, LLMSettings(), new_usage(), client=client, choice=choice)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [OPTIONS[:3],                                         # too few
+     [*OPTIONS[:3], {"text": "Guess.", "score": 11}],     # score out of range
+     [*OPTIONS[:3], {"text": " ", "score": 2}],           # empty text
+     [*OPTIONS[:3], {"text": "Guess.", "score": "2"}]],   # not an integer
+)
+def test_invalid_options_give_a_friendly_error_and_change_nothing(options):
+    client = fake_client(_choice_payload(options))
+    usage = new_usage()
+    with pytest.raises(LLMError, match="incomplete"):
+        interview_turn("analysis", [], CHOICE, LLMSettings(), usage, client=client)
+    assert usage["requests"] == 1  # the paid call still counts
+
+
+def test_missed_score_bands_are_accepted_and_the_first_top_score_is_best():
+    two_tens = [{**OPTIONS[0]}, {"text": "Also good.", "score": 10}, *OPTIONS[2:]]
+    assert check_choice_options({"options": two_tens}) == two_tens
+    assert best_option(two_tens) == 0
+
+
+def test_the_last_question_needs_no_options():
+    client = fake_client(_choice_payload(), _choice_payload(score=5, finished=True))
+    history = _start_choice(client)
+    history, turn = interview_turn("analysis", history, CHOICE, LLMSettings(), new_usage(), client=client, choice=0)
+    assert turn.finished and turn.parsed["feedback"]["score"] == 1
+
+
+def test_free_text_prompt_falls_back_to_written():
+    options = PrepOptions(prompt_name="role_persona", answer_format="choice")
+    assert effective_answer_format(options) == "written"
+    assert effective_answer_format(CHOICE) == "choice"
+    client = fake_client("Question 1: tell me about yourself.")
+    interview_turn("analysis", [], options, LLMSettings(), new_usage(), client=client)
+    assert CHOICE_RULE not in _system_sent(client)
+    with pytest.raises(ValueError):
+        interview_turn("analysis", [], options, LLMSettings(), new_usage(), client=fake_client("x"), choice=0)
+
+
+def test_written_interview_sends_no_choice_rule():
+    client = fake_client(_turn_payload(False))
+    interview_turn("analysis", [], PrepOptions(), LLMSettings(), new_usage(), client=client)
+    assert CHOICE_RULE not in _system_sent(client)
+    assert client.chat.completions.create.call_args.kwargs["response_format"]["json_schema"]["name"] == "interview_turn"
+
+
+def test_choice_turn_output_check_knows_the_choice_rule(monkeypatch):
+    seen = []
+    monkeypatch.setattr("src.interview.security.check_output", lambda text, system: seen.append(system) or text)
+    interview_turn("analysis", [], CHOICE, LLMSettings(), new_usage(), client=fake_client(_choice_payload()), rng=Reverse())
+    assert CHOICE_RULE in seen[0]
+
+
+# --- Guard switch per session (#43) -------------------------------------------
+
+def test_guard_is_off_by_default():
+    assert config.GUARD_ENABLED is False  # tests also force it off in conftest; this checks the shipped value
+
+
+def test_session_switch_overrides_the_config_default(guard_on):
+    client = fake_client(verdict("SAFE"))
+    assert guard_input(JD, "job_description", new_usage(), client=client, enabled=False) is None
+    client.chat.completions.create.assert_not_called()
+
+
+def test_session_switch_turns_the_guard_on():
+    # config.GUARD_ENABLED is False here; the session's switch wins.
+    result = guard_input(JD, "job_description", new_usage(), client=fake_client(verdict("SAFE")), enabled=True)
+    assert result.label == "SAFE"
+
+
+def test_analysis_and_answer_use_the_options_switch():
+    on = PrepOptions(prompt_name="role_persona", guard_enabled=True)
+    client = fake_client(verdict("SAFE"), "## Plan")
+    analyse_jd(JD, on, LLMSettings(), new_usage(), client=client)
+    assert client.chat.completions.create.call_count == 2  # guard, then the analysis
+
+    client = fake_client(verdict("SAFE"), "Next question?")
+    interview_turn("analysis", [{"role": "assistant", "content": "Q?", "display": "Q?"}], on, LLMSettings(),
+                   new_usage(), answer="I would add a cache.", client=client)
+    assert client.chat.completions.create.call_count == 2
+
+    off = PrepOptions(prompt_name="role_persona", guard_enabled=False)
+    client = fake_client("## Plan")
+    analyse_jd(JD, off, LLMSettings(), new_usage(), client=client)
+    assert client.chat.completions.create.call_count == 1
+
+
+def test_lab_call_count_follows_the_session_switch():
+    assert lab_call_count(5, 2, judge=False, guard=True) == 11
+    assert lab_call_count(5, 2, judge=False, guard=False) == 10

@@ -18,6 +18,7 @@ DEFAULTS = {
     "prompt_name": DEFAULT_PROMPT,
     "difficulty": config.DEFAULT_DIFFICULTY,
     "persona": config.DEFAULT_PERSONA,
+    "answer_format": config.DEFAULT_ANSWER_FORMAT,  # #41: written or multiple choice
     "jd_text": "",
     "jd_analysis": "",
     "jd_analysis_parsed": None,  # the plan's JSON, drawn as cards (#34); None for free-text prompts
@@ -50,6 +51,9 @@ def init_state() -> None:
         st.session_state.llm_settings = LLMSettings()
     if "usage" not in st.session_state:
         st.session_state.usage = new_usage()
+    if "guard_enabled" not in st.session_state:
+        # Read here, not in DEFAULTS, so the config value at session start counts (#43).
+        st.session_state.guard_enabled = config.GUARD_ENABLED
 
 
 def tr(key: str, **params) -> str:
@@ -78,6 +82,8 @@ def current_options(prompt_name: str | None = None) -> PrepOptions:
         difficulty=st.session_state.difficulty,
         persona=st.session_state.persona,
         language=st.session_state.language,
+        answer_format=st.session_state.answer_format,
+        guard_enabled=st.session_state.guard_enabled,
     )
 
 

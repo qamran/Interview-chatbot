@@ -103,6 +103,59 @@ INTERVIEW_TURN_MOVE_ON_SCHEMA = {
 }
 
 
+# Multiple choice (#41): each option's text comes before its score, so the model
+# writes the answer first and then rates it. The scores are hidden from the
+# candidate; the app scores the click with them, so grading can't drift later.
+CHOICE_OPTIONS = {
+    "type": "array",
+    "description": f"Exactly {config.CHOICE_OPTION_COUNT} answer options of clearly different quality; the candidate never sees the scores.",
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["text", "score"],
+        "properties": {
+            "text": {"type": "string", "description": "One answer the candidate could give."},
+            "score": {"type": "integer", "description": "1-10: how good this answer would be in a real interview."},
+        },
+    },
+}
+
+
+def _with_choice_options(schema: dict) -> dict:
+    """The same turn schema, with answer options added to the next question."""
+    question = schema["schema"]["properties"]["next_question"]
+    return {
+        "name": schema["name"] + "_choice",
+        "schema": {
+            **schema["schema"],
+            "properties": {
+                **schema["schema"]["properties"],
+                "next_question": {
+                    **question,
+                    "required": [*question["required"], "options"],
+                    "properties": {**question["properties"], "options": CHOICE_OPTIONS},
+                },
+            },
+        },
+    }
+
+
+INTERVIEW_TURN_CHOICE_SCHEMA = _with_choice_options(INTERVIEW_TURN_SCHEMA)
+INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA = _with_choice_options(INTERVIEW_TURN_MOVE_ON_SCHEMA)
+
+
+def option_letter(index: int) -> str:
+    """A, B, C, … for option 0, 1, 2, … (#41)."""
+    return chr(ord("A") + index)
+
+
+def interview_turn_schema(answer_format: str = config.DEFAULT_ANSWER_FORMAT, move_on: bool = False) -> dict:
+    """The interview turn schema for an answer format, with or without the #33 safety net."""
+    if answer_format == "choice":
+        return INTERVIEW_TURN_CHOICE_MOVE_ON_SCHEMA if move_on else INTERVIEW_TURN_CHOICE_SCHEMA
+    return INTERVIEW_TURN_MOVE_ON_SCHEMA if move_on else INTERVIEW_TURN_SCHEMA
+
+
 def _criterion(name: str) -> dict:
     # `reason` comes before `score`: the model writes fields in schema order,
     # so it justifies first and scores second (a small built-in chain of thought).
@@ -216,7 +269,12 @@ def interview_turn_to_markdown(
     if question:
         qtype = t(f"md.qtype.{question.get('type', '')}", lang)
         label = t("md.question_n", lang, n=number, total=total) if number and total else t("md.next_question", lang)
-        parts.append(f"**{label} ({qtype}):**\n\n{question.get('text', '')}")
+        text = f"**{label} ({qtype}):**\n\n{question.get('text', '')}"
+        if question.get("options"):  # #41: the option texts only, never their hidden scores
+            text += "\n\n" + "\n".join(
+                f"- **{option_letter(i)}.** {option.get('text', '')}" for i, option in enumerate(question["options"])
+            )
+        parts.append(text)
     if data.get("finished") and data.get("summary"):
         parts.append(f"### {t('md.summary', lang)}\n{data['summary']}")
     return "\n\n---\n\n".join(parts)

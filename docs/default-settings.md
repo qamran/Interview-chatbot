@@ -27,15 +27,16 @@ Everyone sees and can change these; they are not developer settings.
 | Language | English | `config.DEFAULT_LANGUAGE = "en"` | English, German, French, Spanish, Urdu, Arabic (sidebar) |
 | Field | IT / Software | `config.DEFAULT_DOMAIN` | IT / Software, AI Engineering, Data Science / Analytics, Product Management (section 1) |
 | Job description source | Paste text | `sections/job.py` | Paste text, Upload file, Sample JD (section 2) |
-| Difficulty | medium | `config.DEFAULT_DIFFICULTY` | easy, medium, hard (section 4, before the interview starts) |
-| Interviewer style | neutral | `config.DEFAULT_PERSONA` | friendly, neutral, strict (section 4, before the interview starts) |
+| Difficulty | easy (#42) | `config.DEFAULT_DIFFICULTY` | easy, medium, hard (section 4, before the interview starts) |
+| Interviewer style | friendly (#42) | `config.DEFAULT_PERSONA` | friendly, neutral, strict (section 4, before the interview starts) |
+| Answer format | Written | `config.DEFAULT_ANSWER_FORMAT` | Written, Multiple choice with `config.CHOICE_OPTION_COUNT` = 4 options (section 4, before the interview starts; #41) |
 | Interview length | 6 questions | `INTERVIEW_LENGTH` in `src/prompts.py` | Fixed |
 
 ## Calls in the background
 
 | Call | When | Model | Settings | Where |
 |---|---|---|---|---|
-| Guard check (#36) | Every job description analysis and interview answer, after the regex filter | `openai/gpt-5-nano` | reasoning effort `low`, max 1,000 tokens; **fails open** (if the check itself fails, the text goes through) | `config.GUARD_*` |
+| Guard check (#36) | **Off by default (#43)**; when the user switches on "Extra security check" in the sidebar: every job description analysis and interview answer, after the regex filter | `openai/gpt-5-nano` | reasoning effort `low`, max 1,000 tokens; **fails open** (if the check itself fails, the text goes through) | `config.GUARD_*` |
 | JD retrieval / RAG (Medium #6) | Every interview turn | `qwen/qwen3-embedding-8b` | 500-character chunks, 100 overlapping, top 3 passages | `config.EMBEDDING_MODEL`, `config.RAG_*` |
 | LLM judge (Hard #5) | Prompt lab only, so never outside developer mode | `google/gemini-3.8-flash` | temperature 0, reasoning effort `low`, max 4,000 tokens | `config.JUDGE_*` |
 
@@ -53,7 +54,7 @@ Everyone sees and can change these; they are not developer settings.
 
 | Shown to users | Only in developer mode |
 |---|---|
-| The cost of each response ("This response cost $…") | Input, output and reasoning tokens; the guard result |
+| The cost of each response ("This response cost $…"); the "Extra security check" switch (#43) | Input, output and reasoning tokens; the guard result |
 | The plan and interview as cards | Model, prompt technique, reasoning effort, max tokens, temperature, seed; live model prices; session usage |
 | | Retrieved JD passages per interview turn; section 5, the Prompt lab |
 
