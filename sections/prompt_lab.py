@@ -8,12 +8,15 @@ import streamlit as st
 from src import config
 from src.interview import (
     analyse_jd,
+    analysis_system_prompt,
     guard_display,
     guard_input,
     judge_output,
+    judge_system_prompt,
     lab_call_count,
     lab_runs,
     prepare_jd,
+    prompt_size,
     run_seed,
     summarise_runs,
 )
@@ -80,6 +83,24 @@ def _settings_runs() -> list[dict]:
         for effort in config.REASONING_EFFORTS
         if effort in efforts
     ]
+
+
+def _show_system_prompts(runs: list[dict], judge: bool) -> None:
+    """#39: the exact system messages the comparison will send, built by the same
+    functions as the real calls, for the current field, style and language."""
+    names = list(dict.fromkeys(run["prompt_name"] for run in runs))
+    if not names:
+        return
+    prompts = [(_technique(name), analysis_system_prompt(current_options(name))) for name in names]
+    if judge:
+        prompts.append((tr("lab.judge_tab"), judge_system_prompt(current_options())))
+    with st.expander(tr("lab.system_prompts")):
+        st.caption(tr("lab.system_prompts_caption"))
+        for tab, (_, text) in zip(st.tabs([label for label, _ in prompts]), prompts):
+            with tab:
+                words, tokens = prompt_size(text)
+                st.caption(tr("lab.prompt_size", words=f"{words:,}", tokens=f"{tokens:,}"))
+                st.code(text, language=None, wrap_lines=True)
 
 
 def _run_once(run: dict, index: int, jd_text: str, judge: bool, step) -> dict | None:
@@ -259,6 +280,8 @@ def render() -> None:
                     persist_state="session",
                 )
             )
+
+        _show_system_prompts(runs, judge)
 
         calls = lab_call_count(len(runs), n_runs, judge)
         left = config.MAX_REQUESTS_PER_SESSION - st.session_state.usage.get("requests", 0)

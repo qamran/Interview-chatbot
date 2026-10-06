@@ -84,8 +84,8 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 | **Implemented in** | `src/prompts.py`: `SYSTEM_PROMPTS` (name, technique, description, template), `DEFAULT_PROMPT`, `build_system_prompt`, `DOMAIN_GUIDES` (few-shot examples per domain) |
 | **Documented in** | TD [`src/prompts.py`](technical-documentation.md#srcpromptspy); PD [§5 Requirements tracker](project-documentation.md#5-requirements-tracker) row 4, [§6 Decisions log](project-documentation.md#6-decisions-log) rows "Core 5 prompting techniques", "`structured_json` as the default", "`combined` as the default prompt" |
 | **Evidence** | PE [Setup](prompt-experiments.md#setup), [Results — JD analysis](prompt-experiments.md#results--jd-analysis), [Results — mock interview feedback](prompt-experiments.md#results--mock-interview-feedback), **[Prompt findings](prompt-experiments.md#prompt-findings-required-4)**, **[Conclusion](prompt-experiments.md#conclusion)**; automated second opinion in [LLM-as-a-judge](prompt-experiments.md#llm-as-a-judge-hard-5); the combined prompt in [Combining techniques](prompt-experiments.md#combining-techniques-live-check-21-22) |
-| **Tests** | `tests/test_prompts.py` (≥ 5 distinct techniques, every prompt builds for every domain, combined prompt contents, default is JSON) |
-| **Demo** | Developer mode → **5. Prompt lab** → compare prompts on the same JD; PG talking points "Prompting techniques" and "Choice of technique and settings" |
+| **Tests** | `tests/test_prompts.py` (≥ 5 distinct techniques, every prompt builds for every domain, combined prompt contents, default is JSON); shown prompts = sent prompts (#39): `tests/test_interview.py::test_shown_system_prompts_are_the_ones_sent`, `tests/test_app.py` (`test_prompt_lab_shows_the_system_prompts_it_sends`, `test_prompt_lab_system_prompts_follow_the_settings`) |
+| **Demo** | Developer mode → **5. Prompt lab** → open **System prompts sent** to show each technique's final system message (#39), then compare prompts on the same JD; PG talking points "Prompting techniques" and "Choice of technique and settings" |
 
 ### Required #5 — At least one security guard
 
@@ -210,7 +210,7 @@ Bonus target (≥ 2 medium + ≥ 1 hard): **met**, with 5 medium and 2 hard task
 | **Documented in** | PD decisions log rows "Hard #5" (judge model history, UI); TD [`src/interview.py`](technical-documentation.md#srcinterviewpy), [`src/prompts.py`](technical-documentation.md#srcpromptspy) |
 | **Evidence** | **PE [LLM-as-a-judge](prompt-experiments.md#llm-as-a-judge-hard-5)** (three judges compared), also used in [Combining techniques](prompt-experiments.md#combining-techniques-live-check-21-22) |
 | **Tests** | `tests/test_prompts.py` (rubric, judge prompt); `tests/test_interview.py` (blind judging, score parsing); `tests/test_app.py::test_prompt_lab_judge_scores_repeated_runs` |
-| **Demo** | Developer mode → **5. Prompt lab** → Score with LLM judge; PG likely question "The judge isn't on the Sprint 1 model list. Why?" |
+| **Demo** | Developer mode → **5. Prompt lab** → Score with LLM judge; the **Judge** tab under System prompts sent shows the judge's rubric and instructions (#39); PG likely question "The judge isn't on the Sprint 1 model list. Why?" |
 
 ### Optional tasks not done
 

@@ -10,6 +10,7 @@ from src import config
 from src.interview import (
     PrepOptions,
     analyse_jd,
+    analysis_system_prompt,
     answers_given,
     build_jd_index,
     ensure_jd_index,
@@ -18,10 +19,12 @@ from src.interview import (
     guard_input,
     interview_turn,
     judge_output,
+    judge_system_prompt,
     judge_settings,
     lab_call_count,
     lab_runs,
     prepare_jd,
+    prompt_size,
     question_blocks,
     retrieve_excerpts,
     run_seed,
@@ -284,6 +287,24 @@ def test_judge_output_request_and_result():
     assert turn.parsed == JUDGE_PAYLOAD
     assert "**Relevance: 5/5** — Tailored." in turn.display
     assert usage["requests"] == 1 and usage["tokens"] == 150
+
+
+def test_shown_system_prompts_are_the_ones_sent():
+    # #39: the Prompt lab shows these texts, so they must equal what the real calls send.
+    options = PrepOptions(prompt_name="few_shot", domain="AI Engineering", difficulty="hard",
+                          persona="strict", language="de")
+    client = fake_client("## Analysis", json.dumps(JUDGE_PAYLOAD))
+    analyse_jd(JD, options, LLMSettings(), new_usage(), client=client)
+    judge_output(JD, "## Analysis", options, LLMSettings(), new_usage(), client=client)
+    analysis_call, judge_call = (c.kwargs["messages"][0] for c in client.chat.completions.create.call_args_list)
+    assert analysis_call == {"role": "system", "content": analysis_system_prompt(options)}
+    assert judge_call == {"role": "system", "content": judge_system_prompt(options)}
+    assert "German" in analysis_system_prompt(options) and "AI Engineering" in judge_system_prompt(options)
+
+
+def test_prompt_size_counts_words_and_estimates_tokens():
+    assert prompt_size("You are an interview coach.") == (5, 7)  # 27 characters / 4
+    assert prompt_size("") == (0, 0)
 
 
 def test_judge_output_rejects_empty_analysis():

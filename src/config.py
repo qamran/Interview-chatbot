@@ -5,6 +5,7 @@ OPENROUTER_MODELS_URL = f"{OPENROUTER_BASE_URL}/models"  # public prices (Medium
 PRICING_CACHE_SECONDS = 3600
 PRICING_RETRY_SECONDS = 60
 PRICING_TIMEOUT_SECONDS = 5
+CHARS_PER_TOKEN = 4  # #39: OpenAI's rule of thumb for English, for prompt-size estimates only
 APP_TITLE = "Interview Prep Coach"
 
 # Sprint 1 allow-list (see TaskDescription.md, requirement #3).

@@ -7,6 +7,7 @@ from streamlit.proto.WidgetStates_pb2 import WidgetState
 from streamlit.testing.v1 import AppTest
 
 from src import config
+from src.interview import PrepOptions, analysis_system_prompt, judge_system_prompt, prompt_size
 from src.llm_client import EmbedResult, LLMError, LLMResult
 from src.prompts import DIFFICULTY_GUIDES, PERSONA_GUIDES
 
@@ -245,6 +246,44 @@ def test_prompt_lab_compares_reasoning_efforts(monkeypatch):
     assert results[0]["runs"][0]["reasoning_tokens"] == 40
     # The sidebar settings are not changed by the experiment.
     assert at.session_state.llm_settings.reasoning_effort == "low"
+
+
+def lab_prompt_expander(at: AppTest):
+    return next(e for e in at.expander if e.label == "System prompts sent")
+
+
+def test_prompt_lab_shows_the_system_prompts_it_sends():
+    at = new_app()
+    assert not [e for e in at.expander if e.label == "System prompts sent"]  # developer mode only
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.pills(key="lab_prompts").set_value(["few_shot", "combined"]).run()
+    expander = lab_prompt_expander(at)
+    assert not expander.proto.expanded  # collapsed: each prompt is long
+    assert [t.label for t in expander.tabs] == ["Few-shot", "Combined (JSON + few-shot + persona)"]
+    few_shot = analysis_system_prompt(PrepOptions(prompt_name="few_shot"))
+    assert expander.code[0].value == few_shot
+    words, tokens = prompt_size(few_shot)
+    assert expander.caption[1].value == f"{words:,} words · ≈ {tokens:,} tokens (estimate: characters ÷ 4)"
+
+    at.toggle(key="lab_judge").set_value(True).run()
+    expander = lab_prompt_expander(at)
+    assert [t.label for t in expander.tabs][-1] == "Judge"
+    assert expander.code[-1].value == judge_system_prompt(PrepOptions())
+
+
+def test_prompt_lab_system_prompts_follow_the_settings():
+    at = new_app()
+    at.toggle(key="dev_mode").set_value(True).run()
+    at.segmented_control(key="lab_mode").set_value("settings").run()
+    at.selectbox(key="lab_prompt").select("role_persona").run()
+    at.selectbox(key="domain_select").select("Product Management").run()
+    set_language(at, "de")
+    expander = next(e for e in at.expander if e.label == "Gesendete System-Prompts")
+    assert len(expander.tabs) == 1  # one prompt in a reasoning-effort comparison
+    expected = analysis_system_prompt(
+        PrepOptions(prompt_name="role_persona", domain="Product Management", language="de")
+    )
+    assert expander.code[0].value == expected
 
 
 def test_prompt_lab_judge_scores_repeated_runs(monkeypatch):

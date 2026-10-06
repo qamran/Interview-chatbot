@@ -272,6 +272,26 @@ def _base_system_prompt(options: PrepOptions) -> str:
     )
 
 
+def analysis_system_prompt(options: PrepOptions) -> str:
+    """#39: the system message `analyse_jd` sends for these options, for display in the Prompt lab."""
+    return _base_system_prompt(options)
+
+
+def judge_system_prompt(options: PrepOptions) -> str:
+    """#39: the system message `judge_output` sends for these options."""
+    return build_judge_system_prompt(options.domain, options.language)
+
+
+def prompt_size(text: str) -> tuple[int, int]:
+    """#39: (words, estimated tokens) of a prompt.
+
+    Tokens are estimated from characters, not counted with a tokenizer: close
+    enough to compare prompt sizes, with no dependency and no API call. The
+    real input tokens of a run are in its usage.
+    """
+    return len(text.split()), round(len(text) / config.CHARS_PER_TOKEN)
+
+
 def analyse_jd(
     jd_text: str,
     options: PrepOptions,
@@ -332,7 +352,7 @@ def judge_output(
     text = security.validate_input(analysis, max_chars=config.MAX_JUDGED_CHARS, field="field.analysis")
     messages = build_judge_messages(jd, text, options.domain, options.language)
     return _call(
-        messages, build_judge_system_prompt(options.domain, options.language), options,
+        messages, judge_system_prompt(options), options,
         judge_settings(settings), usage, JUDGE_SCHEMA, judge_to_markdown, client,
         allowed_models=[*config.ALLOWED_MODELS, *config.JUDGE_ONLY_MODELS],
     )
