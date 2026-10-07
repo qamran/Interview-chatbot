@@ -1,6 +1,6 @@
 # Default Settings
 
-> Which settings the app uses when **developer mode is off**, the normal user experience, and why. Users never see or change the model settings; they only choose the options in the main flow. Issue [#40](https://github.com/qamran/sprint1_project/issues/40).
+> Which settings the app uses when **developer mode is off**, the normal user experience, and why. Users never see or change the model settings; they only choose the options in the main flow. Issue [#40](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.1.6/issues/40).
 >
 > **Last updated:** 2026-10-06 · Values checked against the code by script on that date.
 

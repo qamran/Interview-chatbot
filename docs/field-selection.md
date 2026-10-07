@@ -1,6 +1,6 @@
 # Field Selection Investigation
 
-> Tracks what the **"1. Choose your field"** setting does, and what happens when it doesn't match the job description. Update this file as experiments run and decisions are made (issue [#29](https://github.com/qamran/sprint1_project/issues/29)).
+> Tracks what the **"1. Choose your field"** setting does, and what happens when it doesn't match the job description. Update this file as experiments run and decisions are made (issue [#29](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.1.6/issues/29)).
 >
 > **Status:** ✅ Measured with a clear JD (#30) and a vague JD (#32); field-change notice built (#31); mismatch detection dropped · **Last updated:** 2026-10-05
 

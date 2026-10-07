@@ -4,7 +4,7 @@
 > Technical details (files, functions, configuration) live in [technical-documentation.md](technical-documentation.md).
 
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
-**Repository:** https://github.com/qamran/sprint1_project
+**Repository:** https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.1.6
 **Brief:** [TaskDescription.md](../TaskDescription.md)
 **Last updated:** 2026-10-07 (V1.1)
 
