@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/qamran/sprint1_project
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-10-06 (V1.1)
+**Last updated:** 2026-10-07 (V1.1)
 
 ## 1. Overview
 
@@ -159,6 +159,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-06 | **Multiple-choice scoring: a hidden score per option, fixed in code** (#41) | When the model writes the options it also scores each one (bands 9–10 / 5–7 / 2–4 / 1); the app hides the scores, and the click decides the score, which the code writes into the feedback. Rejected: letting the model grade the pick a turn later, because it could grade its own options differently. Options are checked for count and range only (a missed band is not worth failing a paid call) and **shuffled in code** once, because models tend to put the best answer first; asking for options of similar length counters length bias. A pick is the model's own text, so it skips the injection filter and the guard call. |
 | 2026-10-06 | **Show the assembled system prompts in the Prompt lab** (#39), collapsed, one tab per prompt plus the judge | The templates in `prompts.py` are not what is sent: the field's rubric and few-shot example, difficulty, persona, guardrails and language rule are added at run time. Showing the final text makes it possible to explain and justify a technique in the demo without opening the code. The text comes from the same functions the calls use, so what is shown is what is sent (tested). Developer mode only, like everything about prompts; collapsed because each prompt is long. Each tab shows the word count and an **estimated** token count (characters ÷ 4) rather than an exact one: `tiktoken` would be a new dependency, exact only for GPT-5 (not for the Gemini judge), and the real input tokens of a run are already in the comparison table. The estimate is enough to compare sizes: zero-shot ≈ 800 tokens, combined ≈ 1,290, judge ≈ 860 (English, IT / Software). |
 | 2026-10-06 | **Sample JD** as a third source in section 2: **one per field**, **read-only** (#38) | Lets a user or the demo try the app without a JD at hand. One per field so the sample matches section 1 (a fixed IT sample would trigger the field / JD mismatch for other fields), and adding a field stays data-only (`config.SAMPLE_JDS`). Read-only so it is analysed exactly as shown; to change it, a user copies it into Paste text. The samples stay in English like the prompts; the analysis replies in the selected language. They go through the same checks, guard and cost path as a pasted JD. |
+| 2026-10-07 | **Measure test coverage with `pytest-cov`** and record the results in `testing-results.md` (#46) | Reading the tests can show which functions have tests, but not which lines and branches are never run. `pytest-cov` gives real numbers that anyone can re-run with one command; it is a dev-only dependency, so the app itself doesn't change. Coverage shows what isn't tested; it doesn't prove the tests check the right things, so the document also lists the live checks and the gaps. |
 
 ## 7. Prompt experiments
 

@@ -32,6 +32,8 @@ desktop.ini
 dist/
 build/
 coverage/
+.coverage
+htmlcov/
 
 # Python
 __pycache__/

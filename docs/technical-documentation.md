@@ -3,7 +3,7 @@
 > Keep this document current. When a file, public function, setting or dependency is added, changed or removed, update the matching section in the same change.
 > Items marked *(Planned)* are designed but not implemented yet; remove the marker when implemented.
 
-**Last updated:** 2026-10-06
+**Last updated:** 2026-10-07
 
 ## 1. Architecture
 
@@ -39,7 +39,7 @@
 | LLM API | OpenRouter via `openai` SDK | ≥3.22 |
 | Env loading | `python-dotenv` | ≥1.2 |
 | File parsing | `pypdf`, `python-docx` | ≥6.19, ≥1.2 |
-| Tests | pytest | ≥9.1 |
+| Tests | pytest, pytest-cov | ≥9.1, ≥7.1 |
 
 ## 3. Directory structure
 
@@ -74,7 +74,8 @@ sprint1_project/
 │   ├── presentation-guide.md   # demo script + talking points per grading criterion
 │   ├── requirements-map.md     # per task: where implemented, documented, proven
 │   ├── field-selection.md      # investigation: the field setting vs the job description
-│   └── core-concepts.md        # study guide: the concepts behind the app, for the demo
+│   ├── core-concepts.md        # study guide: the concepts behind the app, for the demo
+│   └── testing-results.md      # test strategy, inventory, measured coverage, gaps
 ├── .streamlit/config.toml  # "Professional blue" theme, light + dark (#34)
 ├── .claude/skills/
 ├── .env.example
@@ -421,7 +422,8 @@ The regex filters are heuristic and can be bypassed; the layers are meant to wor
 
 ## 7. Testing
 
-- `uv run pytest`
+- `uv run pytest`; with coverage: `uv run pytest --cov=src --cov=sections --cov=app --cov-report=term-missing` (add `--cov-branch` for branch coverage).
+- Strategy, test inventory, measured coverage (97% lines on 2026-10-07), live checks and gaps: [testing-results.md](testing-results.md).
 - Tests live in `tests/`, mirroring `src/` (e.g. `tests/test_security.py`).
 - `tests/test_app.py` renders every page headlessly with `AppTest` and runs the analyse → interview flow with `src.interview.generate` patched.
 - The LLM client is always mocked; tests never call OpenRouter. `tests/conftest.py` also blocks the pricing endpoint in every test (prices "unavailable" by default; the `live_prices` fixture opts in to fixed prices). The autouse `no_llm_network` fixture replaces `llm_client.get_client` with one that raises, so a forgotten mock fails instead of making a real, billed call; app tests therefore run with retrieval off unless they patch `src.interview.embed` (`fake_embed` in `tests/test_app.py`). The autouse `guard_off` fixture sets `config.GUARD_ENABLED = False`, so fake clients don't need a guard verdict first; guard tests opt in with `guard_on`.
@@ -437,6 +439,7 @@ The regex filters are heuristic and can be bypassed; the layers are meant to wor
 | `python-docx` | Extract text from uploaded DOCX job descriptions |
 | `numpy` | Vector maths for JD retrieval (cosine similarity, Medium #6). Already installed through Streamlit; declared directly because `src/rag.py` imports it. |
 | `pytest` (dev) | Tests |
+| `pytest-cov` (dev) | Line and branch coverage for `docs/testing-results.md` (#46) |
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new ones with `uv add <package>`.
 
@@ -507,3 +510,4 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Add new o
 | 2026-10-01 | Step 11: converted to a **single-page website** as the brief requires: `sections/` render functions replace `app_pages/` and `st.navigation`; developer settings move to the sidebar behind a Developer mode toggle; Prompt lab shown in developer mode. 288 tests. |
 | 2026-10-01 | Step 10 fixes: unsubmitted inputs survive language/page switches (stable keys + `persist_state`); JD analysis moved before the rules in the interview prompt so the language rule stays last; re-analyse notice for plans in another language. 297 tests. |
 | 2026-10-01 | Step 10: language support (en, de, fr, es, ur, ar) for AI responses and all UI text: `i18n.py`, `LocalizedError`, language rule in prompts, translated renderers, multilingual JD keywords and injection patterns, script-safe input cleaning. 287 tests. |
+| 2026-10-07 | `docs/testing-results.md`: test strategy, inventory per file, measured coverage (97% lines, 95% with branches), manual / live checks, gaps and next steps; `pytest-cov` dev dependency (#46). 667 tests. |
