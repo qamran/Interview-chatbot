@@ -46,8 +46,8 @@ def render() -> None:
         # persistence keeps them while conditionally hidden.
         source = st.segmented_control(
             tr("analyse.source"),
-            ["paste", "upload", "sample"],
-            default="paste",
+            config.JD_SOURCES,
+            default=config.DEFAULT_JD_SOURCE,
             required=True,
             format_func=label_func("analyse."),
             key="jd_source",

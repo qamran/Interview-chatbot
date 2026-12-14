@@ -6,7 +6,7 @@
 **Course:** AI Engineering — Sprint 1 (Prompt Engineering)
 **Repository:** https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.1.6
 **Brief:** [TaskDescription.md](../TaskDescription.md)
-**Last updated:** 2026-10-07 (V1.1)
+**Last updated:** 2026-10-15 (V1.1)
 
 ## 1. Overview
 
@@ -44,7 +44,7 @@ The user pastes a job description, gets an analysis and preparation strategy, th
 ### User flow
 
 1. **Choose domain**: IT / Software, AI Engineering, Data Science / Analytics, Product Management.
-2. **Analyse job description**: paste the JD, upload a file (.txt / .pdf / .docx) or pick the **sample JD** for the chosen field. The analysis gives role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy, shown as cards (skills as tags, a seniority badge, numbered strategy steps).
+2. **Analyse job description**: upload a file (.txt / .pdf / .docx, the default), paste the JD or pick the **sample JD** for the chosen field. The analysis gives role, seniority, required skills, focus areas, likely questions, skill gaps, prep strategy, shown as cards (skills as tags, a seniority badge, numbered strategy steps).
 3. **Mock interview** (chat): technical questions, behavioural (STAR) questions, and suggested questions to ask the interviewer, each in its own bordered box headed "Question x of 6", holding the question, your messages about it and its feedback, so one question never runs into the next. Feedback and a score after each answer: a coloured score badge, strengths and improvements side by side, and the stronger answer behind a click. The transcript can be downloaded as Markdown at any point.
    Each answer is matched against the original job description (RAG): the most relevant passages are given to the coach, so feedback and follow-up questions use the job's exact requirements. Developers can see the passages in developer mode.
    Every plan and interview reply shows what it cost (e.g. "This response cost $0.0038"), calculated from live OpenRouter prices.
@@ -160,6 +160,7 @@ Bonus target: ≥2 medium + ≥1 hard.
 | 2026-10-06 | **Show the assembled system prompts in the Prompt lab** (#39), collapsed, one tab per prompt plus the judge | The templates in `prompts.py` are not what is sent: the field's rubric and few-shot example, difficulty, persona, guardrails and language rule are added at run time. Showing the final text makes it possible to explain and justify a technique in the demo without opening the code. The text comes from the same functions the calls use, so what is shown is what is sent (tested). Developer mode only, like everything about prompts; collapsed because each prompt is long. Each tab shows the word count and an **estimated** token count (characters ÷ 4) rather than an exact one: `tiktoken` would be a new dependency, exact only for GPT-5 (not for the Gemini judge), and the real input tokens of a run are already in the comparison table. The estimate is enough to compare sizes: zero-shot ≈ 800 tokens, combined ≈ 1,290, judge ≈ 860 (English, IT / Software). |
 | 2026-10-06 | **Sample JD** as a third source in section 2: **one per field**, **read-only** (#38) | Lets a user or the demo try the app without a JD at hand. One per field so the sample matches section 1 (a fixed IT sample would trigger the field / JD mismatch for other fields), and adding a field stays data-only (`config.SAMPLE_JDS`). Read-only so it is analysed exactly as shown; to change it, a user copies it into Paste text. The samples stay in English like the prompts; the analysis replies in the selected language. They go through the same checks, guard and cost path as a pasted JD. |
 | 2026-10-07 | **Measure test coverage with `pytest-cov`** and record the results in `testing-results.md` (#46) | Reading the tests can show which functions have tests, but not which lines and branches are never run. `pytest-cov` gives real numbers that anyone can re-run with one command; it is a dev-only dependency, so the app itself doesn't change. Coverage shows what isn't tested; it doesn't prove the tests check the right things, so the document also lists the live checks and the gaps. |
+| 2026-10-15 | **Upload file is the default JD source** (Interview-chatbot #46), was Paste text | Most users have the JD as a file, so the uploader is what they see first. Paste text and Sample JD are one click away and keep their input for the session. The default is `config.DEFAULT_JD_SOURCE`. Issue numbers from here on are in the personal repo qamran/Interview-chatbot, whose numbering overlaps the Turing repo's #46–#48. |
 
 ## 7. Prompt experiments
 

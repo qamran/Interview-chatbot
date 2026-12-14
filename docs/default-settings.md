@@ -26,7 +26,7 @@ Everyone sees and can change these; they are not developer settings.
 |---|---|---|---|
 | Language | English | `config.DEFAULT_LANGUAGE = "en"` | English, German, French, Spanish, Urdu, Arabic (sidebar) |
 | Field | IT / Software | `config.DEFAULT_DOMAIN` | IT / Software, AI Engineering, Data Science / Analytics, Product Management (section 1) |
-| Job description source | Paste text | `sections/job.py` | Paste text, Upload file, Sample JD (section 2) |
+| Job description source | Upload file (Interview-chatbot #46) | `config.DEFAULT_JD_SOURCE` | Paste text, Upload file, Sample JD (section 2) |
 | Difficulty | easy (#42) | `config.DEFAULT_DIFFICULTY` | easy, medium, hard (section 4, before the interview starts) |
 | Interviewer style | friendly (#42) | `config.DEFAULT_PERSONA` | friendly, neutral, strict (section 4, before the interview starts) |
 | Answer format | Written | `config.DEFAULT_ANSWER_FORMAT` | Written, Multiple choice with `config.CHOICE_OPTION_COUNT` = 4 options (section 4, before the interview starts; #41) |

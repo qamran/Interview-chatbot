@@ -104,6 +104,10 @@ DEFAULT_DOMAIN = "IT / Software"
 
 # #38: one ready-made JD per field, so the app can be tried (and demoed) without
 # a JD at hand. Kept in English like the prompts; the analysis replies in the UI language.
+# Interview-chatbot #46: most users have the JD as a file, so the uploader is shown first.
+JD_SOURCES = ["paste", "upload", "sample"]
+DEFAULT_JD_SOURCE = "upload"
+
 SAMPLE_JDS = {
     "IT / Software": """Senior Backend Developer (Python), Platform Team
 

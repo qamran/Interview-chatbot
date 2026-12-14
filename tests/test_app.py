@@ -43,7 +43,12 @@ def set_language(at: AppTest, code: str) -> None:
     at.selectbox(key="language_select").select(code).run()
 
 
+def use_paste(at: AppTest) -> None:
+    at.segmented_control(key="jd_source").set_value("paste").run()
+
+
 def analyse(at: AppTest, text: str = JD) -> None:
+    use_paste(at)
     at.text_area(key="jd_draft").set_value(text).run()
     at.button(key="analyse_button").click().run()
 
@@ -515,6 +520,7 @@ def test_language_switch_resets_interview(fake_llm):
 
 def test_unsubmitted_inputs_survive_language_switch(fake_llm):
     at = new_app()
+    use_paste(at)
     at.text_area(key="jd_draft").set_value("draft JD text").run()
     set_language(at, "de")
     assert at.text_area(key="jd_draft").value == "draft JD text"
@@ -625,6 +631,7 @@ def test_field_change_after_analysis_offers_reanalysis(fake_llm):
 
 def test_sample_jd_follows_the_field_and_is_analysed(fake_llm):
     at = new_app()
+    use_paste(at)
     at.text_area(key="jd_draft").set_value("draft JD text").run()
     at.segmented_control(key="jd_source").set_value("sample").run()
     assert not at.exception
@@ -643,6 +650,12 @@ def test_sample_jd_follows_the_field_and_is_analysed(fake_llm):
     # Back to paste: the draft is still there.
     at.segmented_control(key="jd_source").set_value("paste").run()
     assert at.text_area(key="jd_draft").value == "draft JD text"
+
+
+def test_upload_is_the_default_jd_source():
+    at = new_app()
+    assert at.segmented_control(key="jd_source").value == "upload"
+    assert not at.text_area  # no paste box until the user picks "Paste text"
 
 
 def test_sample_jd_label_is_translated():
